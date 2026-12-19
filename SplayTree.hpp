@@ -380,24 +380,49 @@ public:
     
     const_value_type_pointer getMinimum() const
     {
-        return _getMinimumAndSplay(_root);
+        _root = _getMinimumAndSplay(_root); //the splayed node is the new root
+        return _root;
     }
     
     value_type_pointer getMinimum()
     {
-        return _getMinimumAndSplay(_root);
+        _root = _getMinimumAndSplay(_root); //the splayed node is the new root
+        return _root;
     }
      
     const_value_type_pointer getMaximum() const
     {
-        return _getMaximumAndSplay(_root);
+        _root = _getMaximumAndSplay(_root); //the splayed node is the new root
+        return _root;
     }
     
     value_type_pointer getMaximum()
     {
-        return _getMaximumAndSplay(_root);
+        _root = _getMaximumAndSplay(_root); //the splayed node is the new root
+        return _root;
     }
                                    
+    //the node with the largest key smaller than key (which does not need to be in the tree), or nullptr.
+    //Splays the result to the root, so it costs one amortised O(log n) lookup.
+    value_type_pointer getPredecessor(const key_type& key)
+    {
+        _root = _splay(key, _root);
+        if(_root == nullptr)
+            return nullptr;
+        value_type* pred = nullptr;
+        if(_root->first < key)
+            pred = _root;
+        else if(_root->children[LEFT] != nullptr)
+        {
+            pred = _root->children[LEFT];
+            while(pred->children[RIGHT] != nullptr)
+                pred = pred->children[RIGHT];
+        }
+        if(pred != nullptr && pred != _root)
+            _root = _splay(pred->first, _root);
+        return pred;
+    }
+    
     bool contains(const key_type& key) const
     {
         return get(key) != nullptr;

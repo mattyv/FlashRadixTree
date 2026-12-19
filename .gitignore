@@ -39,3 +39,5 @@ FlashRadixTree
 
 # OSX files
 *.DS_Store
+build-linux/
+build-asan/

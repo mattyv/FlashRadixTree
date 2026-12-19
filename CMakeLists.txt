@@ -27,3 +27,6 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 # Link libraries if needed
 # target_link_libraries(FlashRadixTree PRIVATE some_library)
 # target_link_libraries(FlashRadixTreeWithSplay PRIVATE some_library)
+
+# Linux benchmark harness (see bench/bench_linux.cpp)
+add_executable(bench_linux bench/bench_linux.cpp)

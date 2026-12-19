@@ -2,6 +2,11 @@
 #define TEST_HPP
 #include <iostream>
 #include <unordered_map>
+#include <map>
+#include <deque>
+#include <random>
+#include <string>
+#include <vector>
 #include "FlashRadixTree.hpp"
 
 //custom allocator to limit construction to 1 element
@@ -41,6 +46,460 @@ bool operator==(const ThrowingAllocationAllocator<T>&, const ThrowingAllocationA
 
 template <class T, class U>
 bool operator!=(const ThrowingAllocationAllocator<T>&, const ThrowingAllocationAllocator<U>&) { return false; }
+
+
+//---------------------------------------------------------------------------------------------------------------
+// Regression tests for ordering / linked list of word nodes / erase.
+//---------------------------------------------------------------------------------------------------------------
+#define REGRESSION_CHECK(cond, what) \
+    do { if(!(cond)) { \
+        std::cout << "Regression test failed: " << (what) << " @ " << __LINE__ << " in " << __FILE__ << std::endl; \
+        return false; } } while(0)
+
+//Checks forward, reverse, const and decrementing iteration against the keys in ref (a std::map keyed by std::string).
+template <class Tree, class Map>
+bool CheckAgainstMap(Tree& tree, const Map& ref, const char* what)
+{
+    std::vector<std::string> expected;
+    for(const auto& kv : ref)
+        expected.push_back(kv.first);
+    
+    REGRESSION_CHECK(tree.size() == ref.size(), what);
+    REGRESSION_CHECK(tree.empty() == ref.empty(), what);
+    REGRESSION_CHECK((tree.begin() == tree.end()) == ref.empty(), what);
+    REGRESSION_CHECK((tree.rbegin() == tree.rend()) == ref.empty(), what);
+    
+    std::vector<std::string> got;
+    for(auto it = tree.begin(); it != tree.end(); ++it)
+    {
+        got.push_back(std::string(it->getFullKey()));
+        REGRESSION_CHECK(it->value == ref.at(got.back()), what);
+        REGRESSION_CHECK(got.size() <= expected.size(), what);
+    }
+    REGRESSION_CHECK(got == expected, what);
+    
+    got.clear();
+    const Tree& ctree = tree;
+    for(auto it = ctree.begin(); it != ctree.end(); ++it)
+    {
+        got.push_back(std::string(it->getFullKey()));
+        REGRESSION_CHECK(got.size() <= expected.size(), what);
+    }
+    REGRESSION_CHECK(got == expected, what);
+    
+    std::vector<std::string> reversed(expected.rbegin(), expected.rend());
+    got.clear();
+    for(auto it = tree.rbegin(); it != tree.rend(); ++it)
+    {
+        got.push_back(std::string(it->getFullKey()));
+        REGRESSION_CHECK(got.size() <= expected.size(), what);
+    }
+    REGRESSION_CHECK(got == reversed, what);
+    
+    got.clear();
+    for(auto it = ctree.rbegin(); it != ctree.rend(); ++it)
+    {
+        got.push_back(std::string(it->getFullKey()));
+        REGRESSION_CHECK(got.size() <= expected.size(), what);
+    }
+    REGRESSION_CHECK(got == reversed, what);
+    
+    //walk backwards from end() and rend()
+    got.clear();
+    {
+        auto it = tree.end();
+        while(it != tree.begin() && got.size() < expected.size())
+        {
+            --it;
+            got.push_back(std::string(it->getFullKey()));
+        }
+    }
+    REGRESSION_CHECK(got == reversed, what);
+    got.clear();
+    {
+        auto it = tree.rend();
+        while(it != tree.rbegin() && got.size() < expected.size())
+        {
+            --it;
+            got.push_back(std::string(it->getFullKey()));
+        }
+    }
+    REGRESSION_CHECK(got == expected, what);
+    return true;
+}
+
+//random keys over a small alphabet so there are lots of shared prefixes, splits and merges
+inline std::vector<std::string> RandomKeys(std::mt19937& rng, size_t count, bool highBytes)
+{
+    std::string alphabet = "abc";
+    if(highBytes)
+        alphabet += "\x80\xff";
+    std::vector<std::string> keys;
+    while(keys.size() < count)
+    {
+        std::string key;
+        const size_t len = 1 + rng() % 5;
+        for(size_t i = 0; i < len; ++i)
+            key += alphabet[rng() % alphabet.size()];
+        keys.push_back(key);
+    }
+    return keys;
+}
+
+template <MatchMode Mode>
+bool RandomOrderTest(bool highBytes)
+{
+    for(unsigned seed = 1; seed <= 60; ++seed)
+    {
+        std::mt19937 rng(seed);
+        FlashRadixTree<std::string, int, Mode> tree;
+        std::map<std::string, int> ref;
+        
+        //insert in random order (with duplicates), checking after every insert
+        auto keys = RandomKeys(rng, 5 + seed % 40, highBytes);
+        int value = 0;
+        for(const auto& key : keys)
+        {
+            const bool isNew = ref.find(key) == ref.end();
+            auto it = tree.insert(key, int(value));
+            REGRESSION_CHECK((it != tree.end()) == isNew, "insert result");
+            if(isNew)
+                ref[key] = value;
+            ++value;
+            REGRESSION_CHECK(CheckAgainstMap(tree, ref, "random insert order"), "random insert order");
+            //find every key
+            for(const auto& kv : ref)
+            {
+                auto found = tree.find(kv.first);
+                REGRESSION_CHECK(found != tree.end() && found->value == kv.second, "find after insert");
+            }
+        }
+        
+        //erase in random order mixed with inserts, checking after every operation
+        auto more = RandomKeys(rng, 20, highBytes);
+        std::vector<std::string> eraseOrder(keys);
+        eraseOrder.insert(eraseOrder.end(), more.begin(), more.end());
+        std::shuffle(eraseOrder.begin(), eraseOrder.end(), rng);
+        size_t n = 0;
+        for(const auto& key : eraseOrder)
+        {
+            if(++n % 5 == 0)
+            {
+                //re-insert something part way through
+                const std::string& again = keys[rng() % keys.size()];
+                const bool isNew = ref.find(again) == ref.end();
+                tree.insert(again, int(value));
+                if(isNew)
+                    ref[again] = value;
+                ++value;
+                REGRESSION_CHECK(CheckAgainstMap(tree, ref, "insert after erase"), "insert after erase");
+            }
+            const bool exists = ref.erase(key) == 1;
+            REGRESSION_CHECK(tree.erase(key) == exists, "erase result");
+            REGRESSION_CHECK(CheckAgainstMap(tree, ref, "random erase order"), "random erase order");
+        }
+        
+        //erase everything that is left
+        std::vector<std::string> rest;
+        for(const auto& kv : ref)
+            rest.push_back(kv.first);
+        std::shuffle(rest.begin(), rest.end(), rng);
+        for(const auto& key : rest)
+        {
+            REGRESSION_CHECK(tree.erase(key), "erase remaining");
+            ref.erase(key);
+            REGRESSION_CHECK(CheckAgainstMap(tree, ref, "erase remaining"), "erase remaining");
+        }
+        REGRESSION_CHECK(tree.size() == 0 && tree.empty(), "empty after erasing everything");
+        REGRESSION_CHECK(tree.begin() == tree.end(), "begin == end after erasing everything");
+        REGRESSION_CHECK(tree.rbegin() == tree.rend(), "rbegin == rend after erasing everything");
+        
+        //and the tree can be used again
+        tree.insert("abc", 1);
+        ref["abc"] = 1;
+        REGRESSION_CHECK(CheckAgainstMap(tree, ref, "reuse after erasing everything"), "reuse after erasing everything");
+        tree.clear();
+        ref.clear();
+        REGRESSION_CHECK(CheckAgainstMap(tree, ref, "after clear"), "after clear");
+        tree.insert("b", 2);
+        tree.insert("a", 3);
+        ref["b"] = 2;
+        ref["a"] = 3;
+        REGRESSION_CHECK(CheckAgainstMap(tree, ref, "reuse after clear"), "reuse after clear");
+    }
+    return true;
+}
+
+//string_view keys are never unlinked from the tree on erase, only marked as deleted
+bool StringViewMarkEraseTest()
+{
+    for(unsigned seed = 1; seed <= 40; ++seed)
+    {
+        std::mt19937 rng(seed);
+        std::deque<std::string> storage; //keeps the keys alive and at stable addresses
+        FlashRadixTree<std::string_view, int, MatchMode::Exact> tree;
+        std::map<std::string, int> ref;
+        int value = 0;
+        auto keys = RandomKeys(rng, 10 + seed % 30, false);
+        for(int round = 0; round < 3; ++round)
+        {
+            for(const auto& k : keys)
+            {
+                const std::string& stored = storage.emplace_back(k);
+                if(rng() % 3 == 0)
+                {
+                    const bool exists = ref.erase(k) == 1;
+                    REGRESSION_CHECK(tree.erase(stored) == exists, "string_view erase result");
+                }
+                else
+                {
+                    const bool isNew = ref.find(k) == ref.end();
+                    auto it = tree.insert(stored, int(value));
+                    REGRESSION_CHECK((it != tree.end()) == isNew, "string_view insert result");
+                    if(isNew)
+                        ref[k] = value;
+                    ++value;
+                }
+                REGRESSION_CHECK(CheckAgainstMap(tree, ref, "string_view"), "string_view");
+            }
+        }
+    }
+    return true;
+}
+
+
+//Sweeps the point at which an allocation fails across a series of inserts. After every failure the tree must be
+//exactly as it was before the failed insert (including a split which had already happened being undone, so nodes
+//with children are not lost), and everything must be freed afterwards (leaks are caught by LeakSanitizer).
+bool OutOfMemorySweepTest()
+{
+    using OOMTree = FlashRadixTree<std::string, int, MatchMode::Exact, ThrowingAllocationAllocator<FlashRadixTree<std::string, int>::value_type>>;
+    const char* keys[] = {"ABX", "ABY", "AC", "A", "ABXZ", "B", "ABXQ", "AB", "BA", "ABYZ", "C"};
+    bool sawFailure = false;
+    for(int threshold = 1; threshold <= 40; ++threshold)
+    {
+        throwOnAllocCount = 1000000;
+        OOMTree tree;
+        std::map<std::string, int> ref;
+        OOMTree::TreeNodeAllocator::resetCount();
+#ifdef USE_SPLAY_TREE
+        OOMTree::value_type::Children::allocator_type::resetCount();
+#endif
+        throwOnAllocCount = threshold;
+        int value = 0;
+        for(const char* key : keys)
+        {
+            try
+            {
+                tree.insert(key, int(value));
+                ref[key] = value;
+            }
+            catch(const std::bad_alloc&)
+            {
+                sawFailure = true;
+            }
+            ++value;
+            REGRESSION_CHECK(CheckAgainstMap(tree, ref, "tree after out of memory"), "tree after out of memory");
+            for(const auto& kv : ref)
+            {
+                auto it = tree.find(kv.first);
+                REGRESSION_CHECK(it != tree.end() && it->value == kv.second, "find after out of memory");
+            }
+        }
+        throwOnAllocCount = 1000000;
+    }
+    REGRESSION_CHECK(sawFailure, "out of memory sweep never hit a failure");
+    return true;
+}
+
+bool RunRegressionTests()
+{
+    //iteration order must not depend on insertion order (it used to follow insertion order of unsorted keys)
+    {
+        FlashRadixTree<std::string, int> tree;
+        std::map<std::string, int> ref;
+        const char* keys[] = {"SH", "SHLD", "SHPGY", "A", "AA", "AAPL", "ZZ", "B", "SHP"};
+        int value = 0;
+        for(const char* key : keys)
+        {
+            tree.insert(key, int(value));
+            ref[key] = value++;
+        }
+        REGRESSION_CHECK(CheckAgainstMap(tree, ref, "unsorted insert"), "unsorted insert");
+        auto it = tree.begin();
+        REGRESSION_CHECK(it->getFullKey() == "A", "first key is A");
+    }
+    
+    //inserting a key which splits an existing node, in both directions, and one that is an interior non-word node
+    {
+        FlashRadixTree<std::string, int> tree;
+        std::map<std::string, int> ref;
+        const char* keys[] = {"bcd", "bce", "b", "a", "bc", "bcdz", "ab", "abc", "bcf", "bca", "x", "bcdy"};
+        int value = 0;
+        for(const char* key : keys)
+        {
+            REGRESSION_CHECK(tree.insert(key, int(value)) != tree.end(), "insert splitting existing nodes");
+            ref[key] = value++;
+            REGRESSION_CHECK(CheckAgainstMap(tree, ref, "split insert"), "split insert");
+        }
+    }
+    {
+        //a key which ends on an existing interior (non-word) node must be insertable
+        FlashRadixTree<std::string, int> tree;
+        std::map<std::string, int> ref;
+        tree.insert("AB", 1);
+        tree.insert("AC", 2);
+        ref["AB"] = 1;
+        ref["AC"] = 2;
+        REGRESSION_CHECK(tree.insert("A", 3) != tree.end(), "insert key ending on interior node");
+        ref["A"] = 3;
+        REGRESSION_CHECK(tree.size() == 3, "size after insert on interior node");
+        REGRESSION_CHECK(CheckAgainstMap(tree, ref, "insert on interior node"), "insert on interior node");
+        REGRESSION_CHECK(tree.find("A") != tree.end() && tree.find("A")->value == 3, "find key inserted on interior node");
+    }
+    
+    //erasing the first, last and only key leaves begin()/rbegin() consistent
+    {
+        FlashRadixTree<std::string, int> tree;
+        std::map<std::string, int> ref;
+        tree.insert("only", 1);
+        ref["only"] = 1;
+        REGRESSION_CHECK(tree.erase("only"), "erase only key");
+        ref.clear();
+        REGRESSION_CHECK(tree.begin() == tree.end(), "begin == end after erasing only key");
+        REGRESSION_CHECK(tree.rbegin() == tree.rend(), "rbegin == rend after erasing only key");
+        REGRESSION_CHECK(CheckAgainstMap(tree, ref, "erase only key"), "erase only key");
+        
+        const char* keys[] = {"m", "mm", "a", "z", "zz", "ma"};
+        int value = 0;
+        for(const char* key : keys)
+        {
+            tree.insert(key, int(value));
+            ref[key] = value++;
+        }
+        REGRESSION_CHECK(tree.erase("a"), "erase first");
+        ref.erase("a");
+        REGRESSION_CHECK(CheckAgainstMap(tree, ref, "erase first"), "erase first");
+        REGRESSION_CHECK(tree.erase("zz"), "erase last");
+        ref.erase("zz");
+        REGRESSION_CHECK(CheckAgainstMap(tree, ref, "erase last"), "erase last");
+        REGRESSION_CHECK(tree.erase("m"), "erase interior word with children");
+        ref.erase("m");
+        REGRESSION_CHECK(CheckAgainstMap(tree, ref, "erase interior word with children"), "erase interior word with children");
+        REGRESSION_CHECK(!tree.erase("m"), "erase twice");
+        REGRESSION_CHECK(!tree.erase(""), "erase empty key");
+        REGRESSION_CHECK(!tree.erase("q"), "erase missing key");
+    }
+    
+    //erasing from a cleared / default constructed tree must not crash
+    {
+        FlashRadixTree<std::string, int> tree;
+        REGRESSION_CHECK(tree.begin() == tree.end(), "empty begin == end");
+        REGRESSION_CHECK(tree.rbegin() == tree.rend(), "empty rbegin == rend");
+        tree.insert("a", 1);
+        tree.clear();
+        REGRESSION_CHECK(!tree.erase("a"), "erase after clear");
+        REGRESSION_CHECK(tree.find("a") == tree.end(), "find after clear");
+        REGRESSION_CHECK(tree.begin() == tree.end() && tree.rbegin() == tree.rend(), "iterators after clear");
+        const FlashRadixTree<std::string, int>& ctree = tree;
+        REGRESSION_CHECK(ctree.begin() == ctree.end(), "const empty begin == end");
+        REGRESSION_CHECK(ctree.rbegin() == ctree.rend(), "const empty rbegin == rend");
+    }
+    
+    //exact find of a key which ends on an interior node must not find a descendant
+    {
+        FlashRadixTree<std::string, int, MatchMode::Exact> tree;
+        tree.insert("AA", 1);
+        tree.insert("AB", 2);
+        REGRESSION_CHECK(tree.find("A") == tree.end(), "exact find of interior node key");
+        REGRESSION_CHECK(!tree.contains("A"), "exact contains of interior node key");
+        REGRESSION_CHECK(tree.get("A") == nullptr, "exact get of interior node key");
+        REGRESSION_CHECK(tree.find("AA") != tree.end() && tree.find("AB") != tree.end(), "exact find of keys");
+    }
+    {
+        FlashRadixTree<std::string, int, MatchMode::Prefix> tree;
+        tree.insert("AA", 1);
+        tree.insert("AB", 2);
+        REGRESSION_CHECK(tree.get("A") == nullptr, "prefix get of interior node key");
+        REGRESSION_CHECK(tree.find("AA") != tree.end() && tree.find("AA")->value == 1, "prefix find of keys");
+        REGRESSION_CHECK(tree.find("AB") != tree.end() && tree.find("AB")->value == 2, "prefix find of keys");
+    }
+    
+    //iterators are equal only if they refer to the same node, not to nodes which merely look alike
+    {
+        FlashRadixTree<std::string, int> tree;
+        tree.insert("AXB", 1);
+        tree.insert("AXC", 2);
+        tree.insert("AYB", 3);
+        tree.insert("AYC", 4);
+        auto a = tree.find("AXB");
+        auto b = tree.find("AYB");
+        REGRESSION_CHECK(a != tree.end() && b != tree.end(), "find AXB / AYB");
+        REGRESSION_CHECK(a != b, "iterators to different nodes with equal prefixes compare unequal");
+        REGRESSION_CHECK(a == tree.find("AXB"), "iterators to the same node compare equal");
+    }
+    
+    //decrementing end() / rend()
+    {
+        FlashRadixTree<std::string, int> tree;
+        tree.insert("b", 1);
+        tree.insert("a", 2);
+        tree.insert("c", 3);
+        auto it = tree.end();
+        --it;
+        REGRESSION_CHECK(it != tree.end() && it->getFullKey() == "c", "--end() is the last key");
+        auto rit = tree.rend();
+        --rit;
+        REGRESSION_CHECK(rit != tree.rend() && rit->getFullKey() == "a", "--rend() is the first key");
+    }
+    
+    //size bookkeeping for string_view keys, which are only marked as erased
+    {
+        FlashRadixTree<std::string_view, int> tree;
+        std::string a = "AAA", b = "AAB";
+        tree.insert(a, 1);
+        tree.insert(b, 2);
+        REGRESSION_CHECK(tree.size() == 2, "string_view size after inserts");
+        REGRESSION_CHECK(tree.erase(a), "string_view erase");
+        REGRESSION_CHECK(tree.size() == 1, "string_view size after erase");
+        REGRESSION_CHECK(!tree.erase(a), "string_view erase twice");
+        REGRESSION_CHECK(tree.size() == 1, "string_view size after second erase");
+        REGRESSION_CHECK(tree.insert(a, 3) != tree.end(), "string_view reinsert of erased key");
+        REGRESSION_CHECK(tree.size() == 2, "string_view size after reinsert");
+        //a erased key must not be revived by inserting a longer key through it
+        std::string c = "AAC", ab = "AAAZ";
+        tree.erase(a);
+        tree.insert(ab, 9);
+        REGRESSION_CHECK(tree.find(a) == tree.end(), "erased key not revived by longer key");
+        REGRESSION_CHECK(tree.find(ab) != tree.end(), "longer key inserted");
+    }
+    
+    if(!StringViewMarkEraseTest() || !OutOfMemorySweepTest())
+        return false;
+    
+    //random insert / erase orders compared against std::map in both match modes
+    if(!RandomOrderTest<MatchMode::Exact>(false) || !RandomOrderTest<MatchMode::Prefix>(false))
+        return false;
+    //bytes >= 0x80 must also iterate in std::string order
+    if(!RandomOrderTest<MatchMode::Exact>(true) || !RandomOrderTest<MatchMode::Prefix>(true))
+        return false;
+    
+    //getFullKey must stay right (and not touch freed parents) after nodes are merged by erase
+    {
+        FlashRadixTree<std::string, int> tree;
+        tree.insert("abcd", 1);
+        tree.insert("abce", 2);
+        tree.insert("abx", 3);
+        REGRESSION_CHECK(tree.find("abcd")->getFullKey() == "abcd", "full key before erase");
+        REGRESSION_CHECK(tree.find("abx")->getFullKey() == "abx", "full key before erase");
+        tree.erase("abx");  //'ab' now has one child 'c..' and is merged with it
+        tree.erase("abce"); //'abc' merges with 'd'
+        REGRESSION_CHECK(tree.find("abcd")->getFullKey() == "abcd", "full key after merge");
+        REGRESSION_CHECK(tree.begin()->getFullKey() == "abcd", "full key after merge");
+    }
+    return true;
+}
+#undef REGRESSION_CHECK
 
 bool RunTests()
 {
@@ -1202,6 +1661,10 @@ bool RunTests()
         std::cout << "Out of memory test failed @ " << __LINE__ << " in " << __FILE__ << std::endl;
         return false;
     }
+    
+
+    if(!RunRegressionTests())
+        return false;
     
     std::cout << "Unit tests passed" << std::endl;
     return true;
