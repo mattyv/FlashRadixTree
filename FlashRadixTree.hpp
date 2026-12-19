@@ -16,7 +16,6 @@
 #include <map>
 #include <memory>
 #include <string>
-#include <stack>
 #ifdef USE_SPLAY_TREE
 #include "SplayTree.hpp"
 #endif
@@ -102,8 +101,6 @@ template <BasicStringOrBasicStringView Key, Streaming Value, MatchMode MatchMode
                     typename Allocator = std::allocator<std::pair<const Key, std::unique_ptr<Value>>>>
 #endif
 class FlashRadixTree {
-    enum class Sentinal { END, REND, NONE };
-
 private:
     template<class Parent>
     struct FlashRadixTreeNodeBase
@@ -111,9 +108,6 @@ private:
         FlashRadixTreeNodeBase() = default;
         FlashRadixTreeNodeBase(bool isEndOfWord, Value&& value, const Key& prefix, Parent* parent)
         : isEndOfWord(isEndOfWord), value(std::move(value)), prefix(prefix), parent(parent)
-        {};
-        FlashRadixTreeNodeBase(bool isEndOfWord, const Value& value, const Key& prefix, Parent* parent)
-        : isEndOfWord(isEndOfWord), value(value), prefix(prefix), parent(parent)
         {};
         
         //move and move assignment
@@ -200,8 +194,6 @@ private:
         mutable std::optional<std::string> fullKey;
     };
     
-    class FlashRadixTreeNodeNoOwner;
-    
     class FlashRadixTreeNode : public FlashRadixTreeNodeBase<FlashRadixTreeNode> {
         using BaseType = FlashRadixTreeNodeBase<FlashRadixTreeNode>;
     public:
@@ -210,7 +202,7 @@ private:
         using Children = SplayTree<std::make_unsigned_t<typename Key::value_type>, TreeNodePtr, Allocator>; //unsigned: bytes order like std::string
         Children children = Children(Allocator());
 #else
-        using Children = std::map<typename Key::value_type, TreeNodePtr, FlashRadixTreeChildLess<typename Key::value_type>>;//, Allocator>;
+        using Children = std::map<typename Key::value_type, TreeNodePtr, FlashRadixTreeChildLess<typename Key::value_type>>;
         Children children;
 #endif
         
@@ -224,7 +216,6 @@ private:
         
         FlashRadixTreeNode() = default;
         ~FlashRadixTreeNode() = default;
-        FlashRadixTreeNode(const FlashRadixTreeNodeNoOwner& ) = delete;
         FlashRadixTreeNode( FlashRadixTreeNode&& other) noexcept
         : BaseType(std::move(other))
         {
@@ -249,60 +240,6 @@ private:
         }
     };
     
-    class FlashRadixTreeNodeNoOwner : public FlashRadixTreeNodeBase<FlashRadixTreeNode>
-    {
-        using BaseType = FlashRadixTreeNodeBase<FlashRadixTreeNode>;
-    public:
-        using TreeNodePtr = FlashRadixTreeNode*;
-#ifdef USE_SPLAY_TREE
-        using Children = SplayTree<std::make_unsigned_t<typename Key::value_type>, TreeNodePtr, Allocator>; //unsigned: bytes order like std::string
-        Children children = Children(Allocator());
-#else
-        using Children = std::map<typename Key::value_type, TreeNodePtr, FlashRadixTreeChildLess<typename Key::value_type>>;
-        Children children;
-#endif
-        
-        FlashRadixTreeNodeNoOwner(const Key& prefix, Value&& value, FlashRadixTreeNode* parent)
-        : BaseType(false, std::forward<Value>(value), prefix, parent)
-        {};
-        
-        FlashRadixTreeNodeNoOwner(const Key& prefix, const Value& value, bool isEndOfWord, FlashRadixTreeNode* parent)
-        : BaseType(isEndOfWord, value, prefix, parent)
-        {};
-        
-        FlashRadixTreeNodeNoOwner() = default;
-        ~FlashRadixTreeNodeNoOwner() = default;
-        FlashRadixTreeNodeNoOwner(const FlashRadixTreeNodeNoOwner& other)
-        :BaseType(other)
-        {
-            children = other.children;
-        }
-        FlashRadixTreeNodeNoOwner( FlashRadixTreeNodeNoOwner&& other) noexcept
-        : BaseType(std::move(other))
-        {
-            children = std::move(other.children);
-        }
-        //operators
-        FlashRadixTreeNodeNoOwner& operator=(const FlashRadixTreeNodeNoOwner& other )
-        {
-            if(this != &other)
-            {
-                BaseType::operator=(other);
-                children = other.children;
-            }
-            return *this;
-        }
-        
-        FlashRadixTreeNodeNoOwner& operator=(FlashRadixTreeNodeNoOwner&& other) noexcept
-        {
-            if(this != &other)
-            {
-                BaseType::operator=(std::move(other));
-                children = std::move(other.children);
-            }
-            return *this;
-        }
-    };
 public:
     using value_type = FlashRadixTreeNode;
     using value_type_pointer = value_type*;
@@ -324,9 +261,6 @@ private:
         using tree_pointer = std::conditional_t<constness == IteratorConstness::CONST, const FlashRadixTree*, FlashRadixTree*>;
         using value_type_pointer = std::conditional_t<constness == IteratorConstness::CONST, const value_type*, value_type*>;
         using value_type_reference = std::conditional_t<constness == IteratorConstness::CONST, const value_type&, value_type&>;
-        using value = std::conditional_t<constness == IteratorConstness::CONST, const XFlashRadixTreeIterator, XFlashRadixTreeIterator>;
-        using pointer = std::conditional_t<constness == IteratorConstness::CONST, const XFlashRadixTreeIterator*, XFlashRadixTreeIterator*>;
-        using reference = std::conditional_t<constness == IteratorConstness::CONST, const XFlashRadixTreeIterator&, XFlashRadixTreeIterator&>;
         
         value_type_pointer _node = nullptr;
         tree_pointer _tree = nullptr;
@@ -362,7 +296,6 @@ private:
         XFlashRadixTreeIterator& operator=(const XFlashRadixTreeIterator<OtherDirection>&) = delete;
         
         //converter functions to convert form forward to reverse and vice versa
-        //template<IteratorDirection OtherDirection>
         auto get_other_direction() const  noexcept {
             if constexpr (Direction == IteratorDirection::FORWARD) {
                 return XFlashRadixTreeIterator<IteratorDirection::REVERSE>(_node, _tree);
@@ -804,7 +737,6 @@ private:
                     
                     // As we've inserted the rest of the key, we're done
                     remaining = Key();
-                    currentNode = inserted;
                 }
             }
             if(inserted == nullptr)
@@ -1174,40 +1106,6 @@ private:
     FlashRadixTreeNode* _getMaximum() const noexcept
     {
         return _getMaximum(_root.get());
-    }
-    
-    
-    FlashRadixTreeNodeNoOwner _copyFromOwnerNode( FlashRadixTreeNode* node)
-    {
-        FlashRadixTreeNodeNoOwner newNode(node->prefix, node->value, node->isEndOfWord, node->parent);
-        for(auto& it : node->children)
-#if defined( USE_SPLAY_TREE)
-            newNode.children.insert(it.first, it.second.get());
-#else
-            newNode.children.emplace(it.first, it.second.get());
-#endif
-        
-        return newNode;
-    }
-    
-    //move from current node to rollback node if the child existed prior to the insert op
-    FlashRadixTreeNode _mergeFromNoOwnerNode( FlashRadixTreeNodeNoOwner& node, FlashRadixTreeNode* current)
-    {
-        FlashRadixTreeNode newNode( node.prefix, std::move(node.value), node.isEndOfWord, node.parent);
-        for(auto& it :  node.children)
-        {
-#if defined( USE_SPLAY_TREE)
-            auto found = current->children.get(it.first);
-            if(found != nullptr)
-                newNode.children.insert(it.first, std::move(found->second));
-#else
-            auto found = current->children.find(it.first);
-            if(found != current->children.end())
-                newNode.children.emplace(it.first, std::move(found->second));
-#endif
-            
-        }
-        return newNode;
     }
     
 };

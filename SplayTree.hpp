@@ -5,10 +5,7 @@
 #ifndef SPLAYTREE_HPP
 #define SPLAYTREE_HPP
 #include <iostream>
-#include <cstdio>
-#include <cstdlib>
 #include <memory>
-#include <algorithm>
 using namespace std;
 
 template <typename T>
@@ -89,7 +86,6 @@ private:
         using value_type_pointer = std::conditional_t<constness == IteratorConstness::CONST, const value_type*, value_type*>;
         using value_type_reference = std::conditional_t<constness == IteratorConstness::CONST, const value_type&, value_type&>;
         using value = std::conditional_t<constness == IteratorConstness::CONST, const Xiterator, Xiterator>;
-        using pointer = std::conditional_t<constness == IteratorConstness::CONST, const Xiterator*, Xiterator*>;
         using reference = std::conditional_t<constness == IteratorConstness::CONST, const Xiterator&, Xiterator&>;
         
         value_type_pointer _node = nullptr;
@@ -126,7 +122,6 @@ private:
         Xiterator& operator=(const Xiterator<OtherDirection>&) = delete;
         
         //converter functions to convert form forward to reverse and vice versa
-        //template<IteratorDirection OtherDirection>
         auto get_other_direction() const  noexcept {
             if constexpr (direction == IteratorDirection::FORWARD) {
                 return Xiterator<IteratorDirection::REVERSE, constness>(_node, _tree);
@@ -608,9 +603,6 @@ private:
             delete new_node;
             return root;
         }
-        //any bad alloc at this point have not made substantial changes so we're ok to let the go uncaught here
-        if(! new_node)
-            return nullptr;
         
         // Calculate direction: 0 for LEFT, 1 for RIGHT
         const Child dir = static_cast<Child>(new_node->first > root->first);
@@ -693,7 +685,6 @@ private:
         value_type header;
         /* header.children[RIGHT] points to L tree;
          header.children[LEFT] points to R Tree */
-        //header.children[LEFT] = header.children[RIGHT] = nullptr;
         value_type* treesMinOrMax[2] = { &header, &header };
         
         while (true) {
