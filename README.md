@@ -148,6 +148,19 @@ I also focus on the top 10% of keys used to find as typically you may want them 
 [Benchmark Graphs](./Performance/Performance/Performance.md) and
 [Raw Benchmark Data](./Performance/benchmarks)
 
+## Running the tests
+
+```
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j8
+ctest --test-dir build --output-on-failure
+```
+
+`FlashRadixTree` and `FlashRadixTreeWithSplay` run the unit tests first (print "Unit tests passed"; `-t` skips them).
+`alloc_fail_test` and `alloc_fail_test_splay` make every heap allocation inside `insert()` fail in turn and check that
+the tree is unchanged afterwards. They replace the global `operator new`, so they are separate programs. For a
+sanitizer run add `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"` (use a Debug build).
+
 ## Usage
 
 The container comes with many standard map like functions. 

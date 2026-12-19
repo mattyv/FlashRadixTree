@@ -30,3 +30,15 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 
 # Linux benchmark harness (see bench/bench_linux.cpp)
 add_executable(bench_linux bench/bench_linux.cpp)
+
+# Failure injection into every heap allocation (replaces global operator new, so it is separate from the main tests)
+add_executable(alloc_fail_test alloc_fail_test.cpp)
+add_executable(alloc_fail_test_splay alloc_fail_test.cpp)
+target_compile_definitions(alloc_fail_test_splay PRIVATE USE_SPLAY_TREE=1)
+
+# Tests: "ctest" runs the unit tests of both trees (on the sample data file, which main needs) and the failure injection
+enable_testing()
+add_test(NAME FlashRadixTree COMMAND FlashRadixTree -f ${CMAKE_CURRENT_SOURCE_DIR}/sample_data.txt)
+add_test(NAME FlashRadixTreeWithSplay COMMAND FlashRadixTreeWithSplay -f ${CMAKE_CURRENT_SOURCE_DIR}/sample_data.txt)
+add_test(NAME alloc_fail_test COMMAND alloc_fail_test)
+add_test(NAME alloc_fail_test_splay COMMAND alloc_fail_test_splay)

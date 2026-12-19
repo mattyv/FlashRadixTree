@@ -23,6 +23,9 @@
 #include <sstream>
 #include <algorithm>
 #include <optional>
+#include <cassert>
+#include <functional>
+#include <type_traits>
 
 
 
@@ -32,12 +35,6 @@ std::unique_ptr<T, std::function<void(T*)>> make_unique_alloc(Alloc alloc, Args&
     using AllocTraits = std::allocator_traits<Alloc>;
     using pointer = typename AllocTraits::pointer;
 
-    // Allocate space for one object of type T
-    pointer ptr = AllocTraits::allocate(alloc, 1);
-
-    // Construct an object of type T with the provided arguments
-    AllocTraits::construct(alloc, ptr, std::forward<Args>(args)...);
-
     // Create a custom deleter as a lambda function that captures the allocator by value
     auto deleter = [alloc](T* ptr) mutable {
         AllocTraits::destroy(alloc, ptr); // Call destructor
@@ -46,9 +43,27 @@ std::unique_ptr<T, std::function<void(T*)>> make_unique_alloc(Alloc alloc, Args&
 
     // Define the deleter type
     using DeleterType = std::function<void(T*)>;
+    
+    // Made before the allocation: building a std::function can itself allocate (and throw), which would leak
+    // the object if it were done afterwards.
+    DeleterType erasedDeleter(deleter);
+
+    // Allocate space for one object of type T
+    pointer ptr = AllocTraits::allocate(alloc, 1);
+
+    // Construct an object of type T with the provided arguments
+    try
+    {
+        AllocTraits::construct(alloc, ptr, std::forward<Args>(args)...);
+    }
+    catch(...)
+    {
+        AllocTraits::deallocate(alloc, ptr, 1);
+        throw;
+    }
 
     // Create and return a unique_ptr with the custom deleter
-    return std::unique_ptr<T, DeleterType>(ptr, deleter);
+    return std::unique_ptr<T, DeleterType>(ptr, std::move(erasedDeleter));
 }
 
 
@@ -106,8 +121,8 @@ private:
     struct FlashRadixTreeNodeBase
     {
         FlashRadixTreeNodeBase() = default;
-        FlashRadixTreeNodeBase(bool isEndOfWord, Value&& value, const Key& prefix, Parent* parent)
-        : isEndOfWord(isEndOfWord), value(std::move(value)), prefix(prefix), parent(parent)
+        FlashRadixTreeNodeBase(bool isEndOfWord, Value&& value, Key prefix, Parent* parent)
+        : isEndOfWord(isEndOfWord), value(std::move(value)), prefix(std::move(prefix)), parent(parent)
         {};
         
         //move and move assignment
@@ -206,12 +221,12 @@ private:
         Children children;
 #endif
         
-        FlashRadixTreeNode(const Key& prefix, Value&& value, FlashRadixTreeNode* parent)
-        : BaseType(false, std::forward<Value>(value), prefix, parent)
+        FlashRadixTreeNode(Key prefix, Value&& value, FlashRadixTreeNode* parent)
+        : BaseType(false, std::forward<Value>(value), std::move(prefix), parent)
         {};
         
-        FlashRadixTreeNode(const Key& prefix, Value&& value, bool isEndOfWord, FlashRadixTreeNode* parent)
-        : BaseType(isEndOfWord, std::forward<Value>(value), prefix, parent)
+        FlashRadixTreeNode(Key prefix, Value&& value, bool isEndOfWord, FlashRadixTreeNode* parent)
+        : BaseType(isEndOfWord, std::forward<Value>(value), std::move(prefix), parent)
         {};
         
         FlashRadixTreeNode() = default;
@@ -250,6 +265,15 @@ public:
     using pair_type = std::pair<Key, Value>;
 
 private:
+    //A non-owning view of (part of) a key: the "rest of the key" cursors and slices use this, so no copies are made.
+    using KeyView = std::basic_string_view<typename Key::value_type, typename Key::traits_type>;
+    
+    //The only place an owning Key is made from a view: when a node stores a prefix. (For a string_view Key
+    //this is just the view again, as always.)
+    static Key _ownedKey(KeyView v)
+    {
+        return Key(v.data(), v.size());
+    }
 
     
     enum class IteratorDirection { FORWARD, REVERSE};
@@ -617,7 +641,8 @@ private:
         //is the allocation of the leaf, in which case the split is undone exactly (see the catch block).
         FlashRadixTreeNode* splitNode = nullptr;
         FlashRadixTreeNode* splitParent = nullptr;
-        Key splitEdge = Key();
+        //string_view keys only: the old child's prefix view, for the undo. (A string is restored from the split node.)
+        std::conditional_t<IsBasicStringView<Key>, Key, char> splitEdge{};
         typename Key::value_type splitEdgeKey = typename Key::value_type();
         
         if (_root == nullptr) {
@@ -629,7 +654,8 @@ private:
         {
             FlashRadixTreeNode* currentNode = _root.get();
             FlashRadixTreeNode* inserted = nullptr;
-            Key remaining = key;
+            KeyView remaining = key;
+            Key aliasedKeyCopy; //only used if the caller's key is a view of an edge we are about to modify
             
             while (!remaining.empty()) {
                 const typename FlashRadixTreeNode::Children::iterator& it = currentNode->children.find(remaining[0]);
@@ -651,12 +677,11 @@ private:
                     
                     if (commonPrefixLength < edge.length()) {
                         // Split the edge
-                        const Key& commonPrefix = edge.substr(0, commonPrefixLength);
-                        const Key& suffixEdge = edge.substr(commonPrefixLength);
+                        const typename Key::value_type suffixFirst = edge[commonPrefixLength];
                         
-                        
-                        // Create a new node for the common prefix
-                        auto newChild = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, commonPrefix, std::move((lineIsWholePrefix ? std::forward<Value>(value) : Value())), lineIsWholePrefix, currentNode);
+                        // Create a new node for the common prefix (the one owning string this split needs; the old
+                        // child keeps its buffer and just drops the front of its prefix below)
+                        auto newChild = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, _ownedKey(KeyView(edge).substr(0, commonPrefixLength)), std::move((lineIsWholePrefix ? std::forward<Value>(value) : Value())), lineIsWholePrefix, currentNode);
                         inserted = newChild.get();
                         
                         // The new node should adopt the existing child node.
@@ -664,14 +689,32 @@ private:
                         // steps after it cannot throw.
                         typename FlashRadixTreeNode::Children::iterator adoptSlot;
 #if defined( USE_SPLAY_TREE)
-                        adoptSlot = newChild->children.insert(suffixEdge[0], typename FlashRadixTreeNode::TreeNodePtr());
+                        adoptSlot = newChild->children.insert(suffixFirst, typename FlashRadixTreeNode::TreeNodePtr());
 #else
-                        adoptSlot = newChild->children.emplace(suffixEdge[0], typename FlashRadixTreeNode::TreeNodePtr()).first;
+                        adoptSlot = newChild->children.emplace(suffixFirst, typename FlashRadixTreeNode::TreeNodePtr()).first;
 #endif
-                        if(!lineIsWholePrefix)
-                            splitEdge = edge; //what the old child's prefix was, for undoing the split
+                        if constexpr(IsBasicStringView<Key>)
+                        {
+                            if(!lineIsWholePrefix)
+                                splitEdge = edge; //what the old child's prefix was, for undoing the split
+                            childNode->prefix.remove_prefix(commonPrefixLength);
+                        }
+                        else
+                        {
+                            //The caller's key may be a view of this very edge (e.g. insert(node->prefix, ...)): the
+                            //erase would shift the bytes under 'remaining'. That is rare, so only then take a copy
+                            //(before anything is modified, so a throw here leaves the tree untouched).
+                            if(std::less_equal<const typename Key::value_type*>()(edge.data(), remaining.data()) &&
+                               std::less_equal<const typename Key::value_type*>()(remaining.data(), edge.data() + edge.size()))
+                            {
+                                aliasedKeyCopy = Key(remaining);
+                                remaining = KeyView(aliasedKeyCopy);
+                            }
+                            //erase keeps the buffer on all major implementations (not a standard guarantee), so the
+                            //undo can put the front back without allocating
+                            childNode->prefix.erase(0, commonPrefixLength);
+                        }
                         adoptSlot->second = std::move(it->second);
-                        childNode->prefix = suffixEdge;
                         childNode->parent = newChild.get();
                         
                         // Insert the new child with the common prefix in the current node's children
@@ -718,10 +761,10 @@ private:
                     }
                     
                     // Update the remaining part of the key to insert
-                    remaining = remaining.substr(commonPrefixLength);
+                    remaining.remove_prefix(commonPrefixLength);
                 } else {
                     // No common prefix found, create a new edge for the remaining part of the key
-                    auto newNode = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, remaining, std::forward<Value>(value), currentNode);
+                    auto newNode = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, _ownedKey(remaining), std::forward<Value>(value), currentNode);
                     const auto newKey = remaining[0];
 #if defined( USE_SPLAY_TREE)
                     auto itNewNode = currentNode->children.insert(newKey, std::move(newNode));
@@ -736,7 +779,7 @@ private:
                     
                     
                     // As we've inserted the rest of the key, we're done
-                    remaining = Key();
+                    remaining = KeyView();
                 }
             }
             if(inserted == nullptr)
@@ -752,12 +795,21 @@ private:
             if(splitNode != nullptr)
             {
                 //undo the split: hand the old child back to the parent in place of the split node
+                //restore the old child's prefix while it is still in its slot, so a throw would leave a consistent tree
 #if defined( USE_SPLAY_TREE)
-                auto oldChild = std::move(splitNode->children.getMinimum()->second);
+                auto& slot = splitNode->children.getMinimum()->second;
 #else
-                auto oldChild = std::move(splitNode->children.begin()->second);
+                auto& slot = splitNode->children.begin()->second;
 #endif
-                oldChild->prefix = splitEdge;
+                if constexpr(IsBasicStringView<Key>)
+                    slot->prefix = splitEdge;
+                else
+                {
+                    //the erase on the split kept the buffer on all major implementations, so this does not allocate
+                    assert(slot->prefix.capacity() - slot->prefix.size() >= splitNode->prefix.size());
+                    slot->prefix.insert(0, splitNode->prefix);
+                }
+                auto oldChild = std::move(slot);
                 oldChild->parent = splitParent;
                 splitParent->children.find(splitEdgeKey)->second = std::move(oldChild); //frees the split node
             }
@@ -780,7 +832,7 @@ private:
         
         value_type_pointer currentNode = _root.get();
         auto keyPrefix = key[0];
-        Key remaining = key;
+        KeyView remaining = key;
         size_t seen = 0;
         while( currentNode != nullptr)
         {
@@ -808,7 +860,7 @@ private:
                 {
                     //we look for children below looking at the next possible prefix
                     keyPrefix = key[seen];
-                    remaining = key.substr(seen);
+                    remaining.remove_prefix(currentNode->prefix.size());
                 }
                 else
                     return nullptr; //key ends on a node which is not a word
@@ -911,7 +963,7 @@ private:
 
         FlashRadixTreeNode* currentNode = _root.get();
         FlashRadixTreeNode* parentNode = nullptr;
-        Key remainingKey = key;
+        KeyView remainingKey = key;
 
         // Step 1: Find the node
         while (currentNode != nullptr && !remainingKey.empty()) {
@@ -933,7 +985,7 @@ private:
             if (remainingKey.starts_with(nodePrefix)) {
                 // Prefix matches, move to the next node
                 const auto nodePrefixSize = nodePrefix.size();
-                remainingKey = remainingKey.substr(nodePrefixSize);
+                remainingKey.remove_prefix(nodePrefixSize);
                 currentNode = childNode;
             } else {
                 // Prefix does not match the remaining key
@@ -1072,7 +1124,7 @@ private:
         }
         
         node->prefix.append(remainingChild->prefix);
-        node->value = remainingChild->value;
+        node->value = std::move(remainingChild->value);
         node->isEndOfWord = remainingChild->isEndOfWord;
         node->deleted = remainingChild->deleted;
         node->children.clear(); //drops the emptied slot of the child we took (SplayTree move assignment does not free)

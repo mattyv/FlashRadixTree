@@ -6,6 +6,7 @@
 #include <random>
 #include <string>
 #include <vector>
+#include <algorithm>
 #include "FlashRadixTree.hpp"
 
 //custom allocator to limit construction to 1 element
@@ -30,7 +31,7 @@ public:
         return static_cast<T*>(::operator new(n * sizeof(T)));
     }
 
-    void deallocate(T* p, std::size_t n) noexcept {
+    void deallocate(T* p, std::size_t) noexcept {
         ::operator delete(p);
     }
     
@@ -267,48 +268,185 @@ bool StringViewMarkEraseTest()
 }
 
 
-//Sweeps the point at which an allocation fails across a series of inserts. After every failure the tree must be
-//exactly as it was before the failed insert (including a split which had already happened being undone, so nodes
-//with children are not lost), and everything must be freed afterwards (leaks are caught by LeakSanitizer).
-bool OutOfMemorySweepTest()
+//Sweeps the point at which a node allocation fails across a series of inserts. Each insert is retried with the failure
+//armed at every allocation index (0, 1, 2, ...) until it succeeds. After every failure the tree must be exactly as it
+//was before the failed insert (including a split which had already happened being undone, so nodes with children are
+//not lost), and everything must be freed afterwards (leaks are caught by LeakSanitizer).
+template <class Key>
+bool OutOfMemorySweepTest(const std::vector<std::string>& keys)
 {
-    using OOMTree = FlashRadixTree<std::string, int, MatchMode::Exact, ThrowingAllocationAllocator<FlashRadixTree<std::string, int>::value_type>>;
-    const char* keys[] = {"ABX", "ABY", "AC", "A", "ABXZ", "B", "ABXQ", "AB", "BA", "ABYZ", "C"};
+    using OOMTree = FlashRadixTree<Key, int, MatchMode::Exact, ThrowingAllocationAllocator<typename FlashRadixTree<Key, int>::value_type>>;
     bool sawFailure = false;
-    for(int threshold = 1; threshold <= 40; ++threshold)
+    //Two passes. With retry, each insert is retried until it succeeds (every allocation index is tried). Without,
+    //a failed insert is not repeated and the next key goes on from the tree it left behind: a retry re-splits the
+    //same edge and would hide state which the undo got wrong (such as a stale parent pointer).
+    for(int pass = 0; pass < 12; ++pass)
     {
+        const bool retry = pass < 6;
+        const int order = pass % 6;
+        std::deque<std::string> storage; //keeps string_view keys alive at stable addresses
         throwOnAllocCount = 1000000;
         OOMTree tree;
         std::map<std::string, int> ref;
-        OOMTree::TreeNodeAllocator::resetCount();
-#ifdef USE_SPLAY_TREE
-        OOMTree::value_type::Children::allocator_type::resetCount();
-#endif
-        throwOnAllocCount = threshold;
+        std::vector<std::string> ordered = keys;
+        std::mt19937 rng(order);
+        if(order > 0)
+            std::shuffle(ordered.begin(), ordered.end(), rng);
         int value = 0;
-        for(const char* key : keys)
+        for(const std::string& key : ordered)
         {
-            try
+            const std::string& stored = storage.emplace_back(key);
+            const bool isNew = ref.find(key) == ref.end();
+            for(int threshold = retry ? 0 : (value + order) % 5; ; ++threshold)
             {
-                tree.insert(key, int(value));
-                ref[key] = value;
-            }
-            catch(const std::bad_alloc&)
-            {
-                sawFailure = true;
+                throwOnAllocCount = threshold;
+                OOMTree::TreeNodeAllocator::resetCount();
+#ifdef USE_SPLAY_TREE
+                OOMTree::value_type::Children::allocator_type::resetCount();
+#endif
+                bool threw = false;
+                try
+                {
+                    auto it = tree.insert(Key(stored), int(value));
+                    throwOnAllocCount = 1000000;
+                    REGRESSION_CHECK((it != tree.end()) == isNew, "insert result in out of memory sweep");
+                    if(isNew)
+                        ref[key] = value;
+                }
+                catch(const std::bad_alloc&)
+                {
+                    threw = true;
+                    sawFailure = true;
+                }
+                throwOnAllocCount = 1000000;
+                REGRESSION_CHECK(CheckAgainstMap(tree, ref, "tree after out of memory"), "tree after out of memory");
+                for(const auto& kv : ref)
+                {
+                    auto it = tree.find(Key(kv.first));
+                    REGRESSION_CHECK(it != tree.end() && it->value == kv.second, "find after out of memory");
+                }
+                if(!threw || !retry)
+                    break;
+                REGRESSION_CHECK(threshold < 100, "insert never succeeded in out of memory sweep");
             }
             ++value;
-            REGRESSION_CHECK(CheckAgainstMap(tree, ref, "tree after out of memory"), "tree after out of memory");
-            for(const auto& kv : ref)
-            {
-                auto it = tree.find(kv.first);
-                REGRESSION_CHECK(it != tree.end() && it->value == kv.second, "find after out of memory");
-            }
         }
-        throwOnAllocCount = 1000000;
     }
     REGRESSION_CHECK(sawFailure, "out of memory sweep never hit a failure");
     return true;
+}
+
+//The caller's key can be a view of a node's own prefix (e.g. insert(node->prefix, ...)); a split of that very edge
+//must not shift the bytes under the key being inserted.
+template <class Key>
+bool AliasedKeyTest()
+{
+    for(size_t pad : {size_t(0), size_t(20)}) //20: edges longer than the small string buffer
+    {
+        const std::string a(pad + 1, 'a');
+        const std::string b = a + "aab"; //shares the edge with a
+        const std::string expectEdge = b.substr(a.size());
+        FlashRadixTree<Key, int> t;
+        std::string aStore = a, bStore = b; //string_view keys view these
+        t.insert(Key(aStore), 1);
+        t.insert(Key(bStore), 2);
+        auto n = t.get(Key(bStore));
+        REGRESSION_CHECK(n != nullptr && n->prefix == Key(expectEdge), "aliased key setup");
+        //insert the key "aab..." which is a view of the node's own prefix; it first splits that edge
+        auto it = t.insert(n->prefix, 3);
+        REGRESSION_CHECK(it != t.end(), "aliased key inserted");
+        REGRESSION_CHECK(t.size() == 3, "aliased key size");
+        REGRESSION_CHECK(t.contains(Key(expectEdge)), "aliased key found");
+        REGRESSION_CHECK(t.contains(Key(aStore)) && t.contains(Key(bStore)), "aliased key others found");
+        std::map<std::string, int> ref{{a, 1}, {b, 2}, {expectEdge, 3}};
+        REGRESSION_CHECK(CheckAgainstMap(t, ref, "aliased key"), "aliased key");
+    }
+    return true;
+}
+
+//Keys longer than 15 bytes (past the small string buffer): splits inside long edges, erase merges of long edges.
+//Checked against std::map for both match modes and for std::string and std::string_view keys.
+template <class Key, MatchMode Mode>
+bool LongKeyTest()
+{
+    //(a string_view tree in Prefix mode marks the node get() finds, which can be a longer key's node when a
+    //prefix is erased, so erase is not checked for it; this is how it behaved before)
+    constexpr bool canErase = !(std::is_same_v<Key, std::string_view> && Mode == MatchMode::Prefix);
+    const std::string base = "the-quick-brown-fox-jumps-over-the-lazy-dog/0123456789"; //54 bytes
+    for(unsigned seed = 1; seed <= 30; ++seed)
+    {
+        std::mt19937 rng(seed);
+        std::deque<std::string> storage; //keeps string_view keys alive at stable addresses
+        FlashRadixTree<Key, int, Mode> tree;
+        std::map<std::string, int> ref;
+        //keys share long prefixes of varying length, and some are prefixes of others
+        std::vector<std::string> keys;
+        for(int i = 0; i < 60; ++i)
+        {
+            const size_t cut = 1 + rng() % base.size();
+            std::string k = base.substr(0, cut);
+            const size_t tail = rng() % 4; //0 = a prefix of base
+            for(size_t t = 0; t < tail; ++t)
+                k.push_back(char('a' + rng() % 3));
+            if(rng() % 5 == 0)
+                k = std::string(16 + rng() % 20, 'x') + k.substr(0, rng() % 20); //another long family
+            keys.push_back(k);
+        }
+        int value = 0;
+        for(int round = 0; round < 3; ++round)
+        {
+            for(const auto& k : keys)
+            {
+                const std::string& stored = storage.emplace_back(k);
+                if(canErase && rng() % 3 == 0)
+                {
+                    const bool exists = ref.erase(k) == 1;
+                    REGRESSION_CHECK(tree.erase(Key(stored)) == exists, "long key erase result");
+                }
+                else
+                {
+                    const bool isNew = ref.find(k) == ref.end();
+                    auto it = tree.insert(Key(stored), int(value));
+                    REGRESSION_CHECK((it != tree.end()) == isNew, "long key insert result");
+                    if(isNew)
+                        ref[k] = value;
+                    ++value;
+                }
+                REGRESSION_CHECK(CheckAgainstMap(tree, ref, "long keys"), "long keys");
+                for(const auto& kv : ref)
+                {
+                    auto found = tree.find(Key(kv.first));
+                    REGRESSION_CHECK(found != tree.end() && found->value == kv.second, "long key find");
+                }
+                if constexpr(Mode == MatchMode::Exact)
+                {
+                    for(const auto& probe : keys)
+                    {
+                        const bool present = ref.find(probe) != ref.end();
+                        REGRESSION_CHECK((tree.find(Key(probe)) != tree.end()) == present, "long key exact lookup");
+                        const std::string longer = probe + "!"; //never inserted
+                        REGRESSION_CHECK(tree.find(Key(longer)) == tree.end(), "long key exact lookup of absent key");
+                    }
+                }
+            }
+        }
+        //erase everything which is left
+        for(const auto& kv : canErase ? std::map<std::string, int>(ref) : std::map<std::string, int>())
+        {
+            REGRESSION_CHECK(tree.erase(Key(kv.first)), "long key final erase");
+            ref.erase(kv.first);
+            REGRESSION_CHECK(CheckAgainstMap(tree, ref, "long keys erase all"), "long keys erase all");
+        }
+    }
+    return true;
+}
+
+bool LongKeyTests()
+{
+    return LongKeyTest<std::string, MatchMode::Exact>()
+        && LongKeyTest<std::string, MatchMode::Prefix>()
+        && LongKeyTest<std::string_view, MatchMode::Exact>()
+        && LongKeyTest<std::string_view, MatchMode::Prefix>();
 }
 
 bool RunRegressionTests()
@@ -473,7 +611,23 @@ bool RunRegressionTests()
         REGRESSION_CHECK(tree.find(ab) != tree.end(), "longer key inserted");
     }
     
-    if(!StringViewMarkEraseTest() || !OutOfMemorySweepTest())
+    if(!StringViewMarkEraseTest())
+        return false;
+    {
+        const std::vector<std::string> shortKeys = {"ABX", "ABY", "AC", "A", "ABXZ", "B", "ABXQ", "AB", "BA", "ABYZ", "C"};
+        if(!OutOfMemorySweepTest<std::string>(shortKeys) || !OutOfMemorySweepTest<std::string_view>(shortKeys))
+            return false;
+    }
+    if(!AliasedKeyTest<std::string>() || !AliasedKeyTest<std::string_view>())
+        return false;
+    //the same with edges longer than the small string buffer (a failed split must be undone exactly)
+    {
+        const std::string L = "long-shared-edge-longer-than-15-";
+        const std::vector<std::string> longKeys = {L + "ABX", L + "ABY", L + "AC", L + "A", L + "ABXZ", "B", L + "ABXQ", L + "AB", L + "BA", L + "ABYZ", L, L.substr(0, 20)};
+        if(!OutOfMemorySweepTest<std::string>(longKeys) || !OutOfMemorySweepTest<std::string_view>(longKeys))
+            return false;
+    }
+    if(!LongKeyTests())
         return false;
     
     //random insert / erase orders compared against std::map in both match modes
