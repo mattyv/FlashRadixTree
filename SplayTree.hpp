@@ -600,7 +600,7 @@ private:
         
         // If the key is already in the tree, we return the splayed tree without inserting.
         if (new_node->first == root->first) {
-            delete new_node;
+            _destroy_node(new_node);
             return root;
         }
         

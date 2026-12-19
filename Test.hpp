@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include "FlashRadixTree.hpp"
+#include "SplayTree.hpp"
 
 //custom allocator to limit construction to 1 element
 static int throwOnAllocCount = 1;
@@ -226,6 +227,21 @@ bool RandomOrderTest(bool highBytes)
         ref["a"] = 3;
         REGRESSION_CHECK(CheckAgainstMap(tree, ref, "reuse after clear"), "reuse after clear");
     }
+    return true;
+}
+
+//inserting a key that is already present must free the new node through the allocator and keep size unchanged
+bool SplayTreeDuplicateInsertTest()
+{
+    SplayTree<char, std::string> splay;
+    splay.insert('b', std::string("first"));
+    splay.insert('a', std::string("other"));
+    splay.insert('b', std::string("second"));
+    REGRESSION_CHECK(splay.size() == 2, "splay size after duplicate insert");
+    auto found = splay.get('b');
+    REGRESSION_CHECK(found != nullptr && found->second == "first", "splay duplicate insert keeps the first value");
+    splay.insert('a', std::string("third"));
+    REGRESSION_CHECK(splay.size() == 2, "splay size after second duplicate insert");
     return true;
 }
 
@@ -473,7 +489,7 @@ bool RunRegressionTests()
         REGRESSION_CHECK(tree.find(ab) != tree.end(), "longer key inserted");
     }
     
-    if(!StringViewMarkEraseTest() || !OutOfMemorySweepTest())
+    if(!StringViewMarkEraseTest() || !OutOfMemorySweepTest() || !SplayTreeDuplicateInsertTest())
         return false;
     
     //random insert / erase orders compared against std::map in both match modes
