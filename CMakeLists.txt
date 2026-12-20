@@ -24,9 +24,6 @@ target_compile_definitions(FlashRadixTreeWithSplay PRIVATE FRT_SAMPLE_DATA="${CM
 # Set compiler flags for Release build (including -O3 optimization)
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 
-# Include header files if needed
-#include_directories(${PROJECT_SOURCE_DIR}/M1-Cycles)
-
 # Link libraries if needed
 # target_link_libraries(FlashRadixTree PRIVATE some_library)
 # target_link_libraries(FlashRadixTreeWithSplay PRIVATE some_library)

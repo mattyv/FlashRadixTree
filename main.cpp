@@ -26,9 +26,7 @@
 #include <optional>
 #include <memory>
 #include <string.h>
-#if defined(__APPLE__)
-#include "M1-Cycles/m1cycles.h"
-#elif defined(__linux__)
+#if defined(__linux__)
 #include "perf/linux_counters.h"
 #endif
 
@@ -48,7 +46,7 @@ struct Data
 };
 
 
-#if defined(__APPLE__) || defined(__linux__)
+#if defined(__linux__)
 std::string paddedString(const std::string& str, size_t minWidth) {
     if (str.length() >= minWidth) return str;
     return str + std::string(minWidth - str.length(), ' ');
@@ -192,7 +190,7 @@ bool runTest(int numOfRuns, performance_counters_holder& stats, performance_coun
 
 bool runPerformance(int messageSize, const std::string& sampled_data_file)
 {
-#if defined(__APPLE__) || defined(__linux__)
+#if defined(__linux__)
     std::vector<std::string> symbols;
     std::ifstream file;
     file.open(sampled_data_file);
@@ -562,6 +560,10 @@ bool runPerformance(int messageSize, const std::string& sampled_data_file)
     for (unsigned int i = 0; i < topKeys.size(); ++i) {
         std::cout << sorted[i].second << std::endl;
     }
+#else
+    (void)messageSize; (void)sampled_data_file;
+    std::cerr << "timings need Linux perf_event" << std::endl;
+    return false;
 #endif
     return true;
 }
@@ -570,8 +572,6 @@ int main(int argc, const char * argv[]) {
     
 #if defined(FRT_SAMPLE_DATA)
     std::string sample_data_file = FRT_SAMPLE_DATA;   // set by CMake: sample_data.txt in the source tree
-#elif defined(__APPLE__)
-    std::string sample_data_file = "/Users/matthew/Documents/Code/CPP/FlashRadixTree/FlashRadixTree/sample_data.txt";
 #else
     std::string sample_data_file = "sample_data.txt";
 #endif
@@ -599,11 +599,7 @@ int main(int argc, const char * argv[]) {
             std::cout << "Options:" << std::endl;
             std::cout << "-m messageMultiplier: The number of times to repeat the sample data file. Default is 1." << std::endl;
             std::cout << "-f sample_data_file: The file to read the sample data from. Default is the sample_data.txt of the source tree." << std::endl;
-#if defined(__linux__)
-            std::cout << "-t: Run the per-operation timings instead of the unit tests (needs perf_event_open access and a process pinned to one core type, e.g. taskset -c 2)." << std::endl;
-#else
-            std::cout << "-t: Do not run unit tests." << std::endl;
-#endif
+            std::cout << "-t: Run the per-operation timings instead of the unit tests (Linux only; needs perf_event_open access and a process pinned to one core type, e.g. taskset -c 2)." << std::endl;
             std::cout << "-h: Display this help message." << std::endl;
             return 0;
         }
@@ -613,12 +609,10 @@ int main(int argc, const char * argv[]) {
     if(runUnitTests && !RunTests())
         return 1;
     
-#if defined(__linux__)
-    // On Linux the timings need perf_event_open access, so they only run when asked for with -t
+    // The timings need Linux perf_event_open access, so they only run when asked for with -t
     // (without -t only the unit tests run, which keeps ctest independent of perf_event_paranoid).
     if(runUnitTests)
         return 0;
-#endif
     if(!runPerformance(messageMultiplier, sample_data_file))
         return 1;
  

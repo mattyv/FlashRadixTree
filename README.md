@@ -7,10 +7,7 @@ Fast key value pair data structure with ordered traversal. On par with std::map 
 If you have keys such as "go" "google" "goggles", "hell", "hello" "hollow" and you need to keep them in an ordered container, it turns out a nice way to find the key is to break the keys up into prefixes and store them in a tree structure. If you know you keys will be there i.e your keys space doesn't change after you fill the container, you can search even faster by checking the first letter of parts of the tree... see below for details.
 
 ## Performance Overview
-### Apple M2 (ARM 64), Somoma 14.3.1 (23D60) CPU Cycles Comparison
-![Find() performance Flash Radix Tree](Performance/Performance/tree_prefix_match_cycles_metrics_find().png)
-![Find() performance map](Performance/Performance/map_cycles_metrics_find().png)
-![Find() performance unordered_map](Performance/Performance/hash_map_cycles_metrics_find().png)
+Timings: see below (regenerated on Linux)
 
 ## Overview
 It's hard to beat STL's' unordered_map for raw speed. Especially lookup speed.
@@ -139,8 +136,8 @@ A lot of research has been done into this data structure and to this day it rema
 So in the FlashRadixTree i offer two options. To use the use of the Splay tree or the use of the map. The Splay tree or map is used to populate the child nodes of reach level of our radix tree. As for which is better? It may depend on your key set, and I leave it to you to test which one works better. 
 
 
-## Example Timings (Apple M2 (ARM 64), Somoma 14.3.1 (23D60)) 
-... will aim to get some linux test soon. Sorry for now we timings can only be done on apple silicon. Will add intel soon hopefully.
+## Example Timings
+Timings: see below (regenerated on Linux)
 
 Large messages FlashRadixTree performs well against unordered_map and map for find() in these tests. (again i encourage your own testing).
 I also focus on the top 10% of keys used to find as typically you may want them to be performant.

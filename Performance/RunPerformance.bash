@@ -42,9 +42,9 @@ fi
 
 SAMPLE_FILE="../sample_data.txt"
 
-# On Linux the counters only work on one core type and the timings are only meaningful on one
+# The counters only work on one core type and the timings are only meaningful on one
 # pinned core, so refuse to run unpinned.
-if [ "$(uname)" = "Linux" ] && [ -z "$RUN_PREFIX" ]
+if [ -z "$RUN_PREFIX" ]
 then
     echo "RUN_PREFIX is not set. Pin the run to one core, for example:"
     echo "    RUN_PREFIX=\"taskset -c 2\" ./RunPerformance.bash ../build/FlashRadixTreeWithSplay"

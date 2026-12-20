@@ -1,9 +1,8 @@
 // linux_counters.h
 //
-// Linux counterpart of M1-Cycles/m1cycles.h (a submodule, Apple only): the same names
-// (performance_counters, performance_counters_holder, setup_performance_counters(),
-// get_counters()) so main.cpp's -t mode runs unchanged. The interface follows the one in
-// M1-Cycles/m1cycles.h for compatibility; the structs and code below are written
+// Hardware counters for the -t timing mode of main.cpp (performance_counters,
+// performance_counters_holder, setup_performance_counters(), get_counters()). The
+// interface originally followed Apple's M1-Cycles helper; the code here is written
 // independently. performance_counters_holder is the repository author's own code from
 // his M1-Cycles fork, kept in the same shape.
 //
@@ -17,7 +16,7 @@
 // Both give absolute counts since setup; callers subtract two samples.
 //
 // Overhead: an empty get_counters() pair is not free, and the cost is NOT subtracted
-// (same as the Apple path). setup_performance_counters() measures it and prints min and
+// setup_performance_counters() measures it and prints min and
 // median instructions and cycles to stderr. Measured on an i7-13700 P-core (user-space
 // counts, one pair of back-to-back get_counters() calls):
 //   rdpmc : about 119 instructions, about 55 cycles (min 65-100 instructions, 43-47 cycles)
@@ -79,7 +78,7 @@ struct performance_counters {
 };
 
 // Collects samples per counter and reports min / max / average / percentiles
-// (each counter sorted independently, as in the Apple version).
+// (each counter sorted independently).
 struct performance_counters_holder {
   std::vector<double> cycles;
   std::vector<double> branches;
