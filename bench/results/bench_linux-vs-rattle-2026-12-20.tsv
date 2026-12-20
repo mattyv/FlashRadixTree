@@ -1,340 +1,241 @@
-1	cpp_fix2_mi:tree_exact	1	insert	46.41
-1	cpp_fix2_mi:tree_exact	1	find	23.02
-1	cpp_fix2_mi:tree_exact	1	iterate	2.90
-1	cpp_fix2_mi:tree_exact	1	erase	45.96
-1	cpp_fix2_mi:tree_exact	17	insert	51.90
-1	cpp_fix2_mi:tree_exact	17	find	24.14
-1	cpp_fix2_mi:tree_exact	17	iterate	3.26
-1	cpp_fix2_mi:tree_exact	17	erase	45.46
-1	rattle_new:tree_exact	1	insert	33.22
-1	rattle_new:tree_exact	1	find	19.64
-1	rattle_new:tree_exact	1	iterate	1.89
-1	rattle_new:tree_exact	1	erase	28.58
-1	rattle_new:tree_exact	17	insert	48.25
-1	rattle_new:tree_exact	17	find	30.86
-1	rattle_new:tree_exact	17	iterate	2.55
-1	rattle_new:tree_exact	17	erase	42.79
-1	cpp_fix2:map	1	insert	63.34
-1	cpp_fix2:map	1	find	36.37
-1	cpp_fix2:map	1	iterate	2.62
-1	cpp_fix2:map	1	erase	57.88
-1	cpp_fix2:map	17	insert	52.54
-1	cpp_fix2:map	17	find	36.76
-1	cpp_fix2:map	17	iterate	2.93
-1	cpp_fix2:map	17	erase	53.14
-1	cpp_fix2_mi:map	1	insert	67.88
-1	cpp_fix2_mi:map	1	find	42.45
-1	cpp_fix2_mi:map	1	iterate	2.61
-1	cpp_fix2_mi:map	1	erase	58.77
-1	cpp_fix2_mi:map	17	insert	47.96
-1	cpp_fix2_mi:map	17	find	36.26
-1	cpp_fix2_mi:map	17	iterate	3.07
-1	cpp_fix2_mi:map	17	erase	47.24
-1	cpp_fix2_mi:tree_prefix	1	insert	54.71
-1	cpp_fix2_mi:tree_prefix	1	find	18.82
-1	cpp_fix2_mi:tree_prefix	1	iterate	2.85
-1	cpp_fix2_mi:tree_prefix	1	erase	53.27
-1	cpp_fix2_mi:tree_prefix	17	insert	64.47
-1	cpp_fix2_mi:tree_prefix	17	find	19.34
-1	cpp_fix2_mi:tree_prefix	17	iterate	3.19
-1	cpp_fix2_mi:tree_prefix	17	erase	52.46
-1	rattle_new:tree_prefix	1	insert	33.41
-1	rattle_new:tree_prefix	1	find	14.46
-1	rattle_new:tree_prefix	1	iterate	1.88
-1	rattle_new:tree_prefix	1	erase	28.45
-1	rattle_new:tree_prefix	17	insert	47.79
-1	rattle_new:tree_prefix	17	find	14.60
-1	rattle_new:tree_prefix	17	iterate	2.58
-1	rattle_new:tree_prefix	17	erase	44.64
-1	cpp_sv_mi:tree_exact	1	insert	51.85
-1	cpp_sv_mi:tree_exact	1	find	23.05
-1	cpp_sv_mi:tree_exact	1	iterate	2.87
-1	cpp_sv_mi:tree_exact	1	erase	48.65
-1	cpp_sv_mi:tree_exact	17	insert	64.97
-1	cpp_sv_mi:tree_exact	17	find	25.50
-1	cpp_sv_mi:tree_exact	17	iterate	3.26
-1	cpp_sv_mi:tree_exact	17	erase	51.53
-1	cpp_fix2:tree_exact	1	insert	62.29
-1	cpp_fix2:tree_exact	1	find	23.09
-1	cpp_fix2:tree_exact	1	iterate	2.98
-1	cpp_fix2:tree_exact	1	erase	60.81
-1	cpp_fix2:tree_exact	17	insert	89.03
-1	cpp_fix2:tree_exact	17	find	24.38
-1	cpp_fix2:tree_exact	17	iterate	3.46
-1	cpp_fix2:tree_exact	17	erase	82.21
-1	cpp_fix2:clear	dict	clear	96.56
-1	cpp_fix2:clear	s17	clear	39.34
-1	cpp_fix2_mi:clear	dict	clear	35.72
-1	cpp_fix2_mi:clear	s17	clear	22.16
-2	rattle_new:tree_exact	1	insert	32.76
-2	rattle_new:tree_exact	1	find	19.46
-2	rattle_new:tree_exact	1	iterate	1.86
-2	rattle_new:tree_exact	1	erase	28.66
-2	rattle_new:tree_exact	17	insert	45.86
-2	rattle_new:tree_exact	17	find	30.97
-2	rattle_new:tree_exact	17	iterate	2.57
-2	rattle_new:tree_exact	17	erase	42.86
-2	cpp_fix2:map	1	insert	63.35
-2	cpp_fix2:map	1	find	36.71
-2	cpp_fix2:map	1	iterate	2.65
-2	cpp_fix2:map	1	erase	58.57
-2	cpp_fix2:map	17	insert	55.59
-2	cpp_fix2:map	17	find	36.57
-2	cpp_fix2:map	17	iterate	3.08
-2	cpp_fix2:map	17	erase	55.24
-2	cpp_fix2_mi:map	1	insert	66.79
-2	cpp_fix2_mi:map	1	find	42.44
-2	cpp_fix2_mi:map	1	iterate	2.64
-2	cpp_fix2_mi:map	1	erase	59.93
-2	cpp_fix2_mi:map	17	insert	48.94
-2	cpp_fix2_mi:map	17	find	35.38
-2	cpp_fix2_mi:map	17	iterate	2.96
-2	cpp_fix2_mi:map	17	erase	48.28
-2	cpp_fix2_mi:tree_prefix	1	insert	54.17
-2	cpp_fix2_mi:tree_prefix	1	find	18.88
-2	cpp_fix2_mi:tree_prefix	1	iterate	2.83
-2	cpp_fix2_mi:tree_prefix	1	erase	52.90
-2	cpp_fix2_mi:tree_prefix	17	insert	63.38
-2	cpp_fix2_mi:tree_prefix	17	find	19.36
-2	cpp_fix2_mi:tree_prefix	17	iterate	3.17
-2	cpp_fix2_mi:tree_prefix	17	erase	53.63
-2	rattle_new:tree_prefix	1	insert	33.72
-2	rattle_new:tree_prefix	1	find	14.42
-2	rattle_new:tree_prefix	1	iterate	1.89
-2	rattle_new:tree_prefix	1	erase	28.73
-2	rattle_new:tree_prefix	17	insert	46.18
-2	rattle_new:tree_prefix	17	find	14.69
-2	rattle_new:tree_prefix	17	iterate	2.56
-2	rattle_new:tree_prefix	17	erase	42.10
-2	cpp_sv_mi:tree_exact	1	insert	53.79
-2	cpp_sv_mi:tree_exact	1	find	23.06
-2	cpp_sv_mi:tree_exact	1	iterate	2.87
-2	cpp_sv_mi:tree_exact	1	erase	48.65
-2	cpp_sv_mi:tree_exact	17	insert	65.76
-2	cpp_sv_mi:tree_exact	17	find	25.76
-2	cpp_sv_mi:tree_exact	17	iterate	3.25
-2	cpp_sv_mi:tree_exact	17	erase	53.08
-2	cpp_fix2:tree_exact	1	insert	61.68
-2	cpp_fix2:tree_exact	1	find	22.85
-2	cpp_fix2:tree_exact	1	iterate	2.97
-2	cpp_fix2:tree_exact	1	erase	60.23
-2	cpp_fix2:tree_exact	17	insert	87.23
-2	cpp_fix2:tree_exact	17	find	24.57
-2	cpp_fix2:tree_exact	17	iterate	3.47
-2	cpp_fix2:tree_exact	17	erase	80.32
-2	cpp_fix2_mi:tree_exact	1	insert	46.78
-2	cpp_fix2_mi:tree_exact	1	find	22.78
-2	cpp_fix2_mi:tree_exact	1	iterate	2.87
-2	cpp_fix2_mi:tree_exact	1	erase	45.20
-2	cpp_fix2_mi:tree_exact	17	insert	52.53
-2	cpp_fix2_mi:tree_exact	17	find	24.17
-2	cpp_fix2_mi:tree_exact	17	iterate	3.27
-2	cpp_fix2_mi:tree_exact	17	erase	45.90
-2	cpp_fix2:clear	dict	clear	95.68
-2	cpp_fix2:clear	s17	clear	37.49
-2	cpp_fix2_mi:clear	dict	clear	42.70
-2	cpp_fix2_mi:clear	s17	clear	22.39
-3	cpp_fix2:map	1	insert	63.62
-3	cpp_fix2:map	1	find	36.50
-3	cpp_fix2:map	1	iterate	2.67
-3	cpp_fix2:map	1	erase	57.93
-3	cpp_fix2:map	17	insert	53.81
-3	cpp_fix2:map	17	find	35.90
-3	cpp_fix2:map	17	iterate	3.00
-3	cpp_fix2:map	17	erase	53.02
-3	cpp_fix2_mi:map	1	insert	67.31
-3	cpp_fix2_mi:map	1	find	42.80
-3	cpp_fix2_mi:map	1	iterate	2.61
-3	cpp_fix2_mi:map	1	erase	58.98
-3	cpp_fix2_mi:map	17	insert	48.70
-3	cpp_fix2_mi:map	17	find	35.61
-3	cpp_fix2_mi:map	17	iterate	2.99
-3	cpp_fix2_mi:map	17	erase	47.50
-3	cpp_fix2_mi:tree_prefix	1	insert	54.54
-3	cpp_fix2_mi:tree_prefix	1	find	18.90
-3	cpp_fix2_mi:tree_prefix	1	iterate	2.84
-3	cpp_fix2_mi:tree_prefix	1	erase	53.02
-3	cpp_fix2_mi:tree_prefix	17	insert	65.91
-3	cpp_fix2_mi:tree_prefix	17	find	19.53
-3	cpp_fix2_mi:tree_prefix	17	iterate	3.19
-3	cpp_fix2_mi:tree_prefix	17	erase	54.13
-3	rattle_new:tree_prefix	1	insert	33.03
-3	rattle_new:tree_prefix	1	find	14.55
-3	rattle_new:tree_prefix	1	iterate	1.89
-3	rattle_new:tree_prefix	1	erase	28.63
-3	rattle_new:tree_prefix	17	insert	49.63
-3	rattle_new:tree_prefix	17	find	14.85
-3	rattle_new:tree_prefix	17	iterate	2.56
-3	rattle_new:tree_prefix	17	erase	43.26
-3	cpp_sv_mi:tree_exact	1	insert	52.85
-3	cpp_sv_mi:tree_exact	1	find	22.91
-3	cpp_sv_mi:tree_exact	1	iterate	2.86
-3	cpp_sv_mi:tree_exact	1	erase	48.39
-3	cpp_sv_mi:tree_exact	17	insert	63.09
-3	cpp_sv_mi:tree_exact	17	find	25.42
-3	cpp_sv_mi:tree_exact	17	iterate	3.24
-3	cpp_sv_mi:tree_exact	17	erase	51.88
-3	cpp_fix2:tree_exact	1	insert	64.48
-3	cpp_fix2:tree_exact	1	find	23.12
-3	cpp_fix2:tree_exact	1	iterate	2.97
-3	cpp_fix2:tree_exact	1	erase	60.25
-3	cpp_fix2:tree_exact	17	insert	87.81
-3	cpp_fix2:tree_exact	17	find	24.56
-3	cpp_fix2:tree_exact	17	iterate	3.48
-3	cpp_fix2:tree_exact	17	erase	83.67
-3	cpp_fix2_mi:tree_exact	1	insert	46.46
-3	cpp_fix2_mi:tree_exact	1	find	23.10
-3	cpp_fix2_mi:tree_exact	1	iterate	2.87
-3	cpp_fix2_mi:tree_exact	1	erase	45.96
-3	cpp_fix2_mi:tree_exact	17	insert	53.30
-3	cpp_fix2_mi:tree_exact	17	find	24.31
-3	cpp_fix2_mi:tree_exact	17	iterate	3.27
-3	cpp_fix2_mi:tree_exact	17	erase	46.25
-3	rattle_new:tree_exact	1	insert	32.89
-3	rattle_new:tree_exact	1	find	19.95
-3	rattle_new:tree_exact	1	iterate	1.88
-3	rattle_new:tree_exact	1	erase	28.61
-3	rattle_new:tree_exact	17	insert	50.78
-3	rattle_new:tree_exact	17	find	31.05
-3	rattle_new:tree_exact	17	iterate	2.57
-3	rattle_new:tree_exact	17	erase	47.07
-3	cpp_fix2:clear	dict	clear	96.21
-3	cpp_fix2:clear	s17	clear	39.09
-3	cpp_fix2_mi:clear	dict	clear	34.90
-3	cpp_fix2_mi:clear	s17	clear	22.46
-4	cpp_fix2_mi:map	1	insert	67.55
-4	cpp_fix2_mi:map	1	find	43.98
-4	cpp_fix2_mi:map	1	iterate	2.61
-4	cpp_fix2_mi:map	1	erase	59.59
-4	cpp_fix2_mi:map	17	insert	49.37
-4	cpp_fix2_mi:map	17	find	35.71
-4	cpp_fix2_mi:map	17	iterate	3.00
-4	cpp_fix2_mi:map	17	erase	48.50
-4	cpp_fix2_mi:tree_prefix	1	insert	54.28
-4	cpp_fix2_mi:tree_prefix	1	find	18.80
-4	cpp_fix2_mi:tree_prefix	1	iterate	2.84
-4	cpp_fix2_mi:tree_prefix	1	erase	53.26
-4	cpp_fix2_mi:tree_prefix	17	insert	62.55
-4	cpp_fix2_mi:tree_prefix	17	find	19.40
-4	cpp_fix2_mi:tree_prefix	17	iterate	3.19
-4	cpp_fix2_mi:tree_prefix	17	erase	52.76
-4	rattle_new:tree_prefix	1	insert	32.10
-4	rattle_new:tree_prefix	1	find	14.58
-4	rattle_new:tree_prefix	1	iterate	1.87
-4	rattle_new:tree_prefix	1	erase	27.70
-4	rattle_new:tree_prefix	17	insert	52.68
-4	rattle_new:tree_prefix	17	find	14.67
-4	rattle_new:tree_prefix	17	iterate	2.57
-4	rattle_new:tree_prefix	17	erase	46.46
-4	cpp_sv_mi:tree_exact	1	insert	52.08
-4	cpp_sv_mi:tree_exact	1	find	23.11
-4	cpp_sv_mi:tree_exact	1	iterate	2.88
-4	cpp_sv_mi:tree_exact	1	erase	48.36
-4	cpp_sv_mi:tree_exact	17	insert	64.50
-4	cpp_sv_mi:tree_exact	17	find	25.43
-4	cpp_sv_mi:tree_exact	17	iterate	3.24
-4	cpp_sv_mi:tree_exact	17	erase	52.89
-4	cpp_fix2:tree_exact	1	insert	62.33
-4	cpp_fix2:tree_exact	1	find	22.86
-4	cpp_fix2:tree_exact	1	iterate	2.97
-4	cpp_fix2:tree_exact	1	erase	60.68
-4	cpp_fix2:tree_exact	17	insert	87.45
-4	cpp_fix2:tree_exact	17	find	24.96
-4	cpp_fix2:tree_exact	17	iterate	3.45
-4	cpp_fix2:tree_exact	17	erase	80.30
-4	cpp_fix2_mi:tree_exact	1	insert	46.07
-4	cpp_fix2_mi:tree_exact	1	find	22.98
-4	cpp_fix2_mi:tree_exact	1	iterate	2.87
-4	cpp_fix2_mi:tree_exact	1	erase	45.78
-4	cpp_fix2_mi:tree_exact	17	insert	52.53
-4	cpp_fix2_mi:tree_exact	17	find	24.19
-4	cpp_fix2_mi:tree_exact	17	iterate	3.27
-4	cpp_fix2_mi:tree_exact	17	erase	45.69
-4	rattle_new:tree_exact	1	insert	32.80
-4	rattle_new:tree_exact	1	find	19.62
-4	rattle_new:tree_exact	1	iterate	1.89
-4	rattle_new:tree_exact	1	erase	28.74
-4	rattle_new:tree_exact	17	insert	48.64
-4	rattle_new:tree_exact	17	find	30.94
-4	rattle_new:tree_exact	17	iterate	2.58
-4	rattle_new:tree_exact	17	erase	43.56
-4	cpp_fix2:map	1	insert	63.80
-4	cpp_fix2:map	1	find	36.45
-4	cpp_fix2:map	1	iterate	2.73
-4	cpp_fix2:map	1	erase	58.42
-4	cpp_fix2:map	17	insert	56.83
-4	cpp_fix2:map	17	find	35.62
-4	cpp_fix2:map	17	iterate	3.08
-4	cpp_fix2:map	17	erase	55.31
-4	cpp_fix2:clear	dict	clear	95.91
-4	cpp_fix2:clear	s17	clear	38.31
-4	cpp_fix2_mi:clear	dict	clear	41.03
-4	cpp_fix2_mi:clear	s17	clear	22.42
-5	cpp_fix2_mi:tree_prefix	1	insert	53.52
-5	cpp_fix2_mi:tree_prefix	1	find	18.82
-5	cpp_fix2_mi:tree_prefix	1	iterate	2.84
-5	cpp_fix2_mi:tree_prefix	1	erase	52.52
-5	cpp_fix2_mi:tree_prefix	17	insert	65.92
-5	cpp_fix2_mi:tree_prefix	17	find	19.16
-5	cpp_fix2_mi:tree_prefix	17	iterate	3.19
-5	cpp_fix2_mi:tree_prefix	17	erase	54.31
-5	rattle_new:tree_prefix	1	insert	32.63
-5	rattle_new:tree_prefix	1	find	14.51
-5	rattle_new:tree_prefix	1	iterate	1.88
-5	rattle_new:tree_prefix	1	erase	29.03
-5	rattle_new:tree_prefix	17	insert	50.19
-5	rattle_new:tree_prefix	17	find	14.74
-5	rattle_new:tree_prefix	17	iterate	2.56
-5	rattle_new:tree_prefix	17	erase	42.63
-5	cpp_sv_mi:tree_exact	1	insert	51.26
-5	cpp_sv_mi:tree_exact	1	find	23.07
-5	cpp_sv_mi:tree_exact	1	iterate	2.87
-5	cpp_sv_mi:tree_exact	1	erase	48.64
-5	cpp_sv_mi:tree_exact	17	insert	64.98
-5	cpp_sv_mi:tree_exact	17	find	25.61
-5	cpp_sv_mi:tree_exact	17	iterate	3.25
-5	cpp_sv_mi:tree_exact	17	erase	52.67
-5	cpp_fix2:tree_exact	1	insert	64.90
-5	cpp_fix2:tree_exact	1	find	22.75
-5	cpp_fix2:tree_exact	1	iterate	2.99
-5	cpp_fix2:tree_exact	1	erase	61.67
-5	cpp_fix2:tree_exact	17	insert	87.34
-5	cpp_fix2:tree_exact	17	find	24.55
-5	cpp_fix2:tree_exact	17	iterate	3.47
-5	cpp_fix2:tree_exact	17	erase	80.89
-5	cpp_fix2_mi:tree_exact	1	insert	45.92
-5	cpp_fix2_mi:tree_exact	1	find	22.99
-5	cpp_fix2_mi:tree_exact	1	iterate	2.87
-5	cpp_fix2_mi:tree_exact	1	erase	46.06
-5	cpp_fix2_mi:tree_exact	17	insert	52.89
-5	cpp_fix2_mi:tree_exact	17	find	24.13
-5	cpp_fix2_mi:tree_exact	17	iterate	3.27
-5	cpp_fix2_mi:tree_exact	17	erase	46.60
-5	rattle_new:tree_exact	1	insert	32.38
-5	rattle_new:tree_exact	1	find	19.98
-5	rattle_new:tree_exact	1	iterate	1.89
-5	rattle_new:tree_exact	1	erase	28.63
-5	rattle_new:tree_exact	17	insert	52.76
-5	rattle_new:tree_exact	17	find	30.94
-5	rattle_new:tree_exact	17	iterate	2.57
-5	rattle_new:tree_exact	17	erase	43.39
-5	cpp_fix2:map	1	insert	63.61
-5	cpp_fix2:map	1	find	36.43
-5	cpp_fix2:map	1	iterate	2.71
-5	cpp_fix2:map	1	erase	57.98
-5	cpp_fix2:map	17	insert	52.40
-5	cpp_fix2:map	17	find	36.76
-5	cpp_fix2:map	17	iterate	3.04
-5	cpp_fix2:map	17	erase	52.97
-5	cpp_fix2_mi:map	1	insert	67.80
-5	cpp_fix2_mi:map	1	find	42.80
-5	cpp_fix2_mi:map	1	iterate	2.61
-5	cpp_fix2_mi:map	1	erase	59.78
-5	cpp_fix2_mi:map	17	insert	47.58
-5	cpp_fix2_mi:map	17	find	35.52
-5	cpp_fix2_mi:map	17	iterate	3.00
-5	cpp_fix2_mi:map	17	erase	47.77
-5	cpp_fix2:clear	dict	clear	95.12
-5	cpp_fix2:clear	s17	clear	39.73
-5	cpp_fix2_mi:clear	dict	clear	35.22
-5	cpp_fix2_mi:clear	s17	clear	22.36
+pass	binary	mode	m	phase	ns_per_op	checksum
+1	bench_linux_mi	tree_exact	1	insert	46.01	0
+1	bench_linux_mi	tree_exact	1	find	23.02	573157000
+1	bench_linux_mi	tree_exact	1	iterate	2.87	9137482432728104422
+1	bench_linux_mi	tree_exact	1	erase	46.10	0
+1	bench_linux_mi	tree_exact	17	insert	54.63	0
+1	bench_linux_mi	tree_exact	17	find	24.11	573157000
+1	bench_linux_mi	tree_exact	17	iterate	3.23	9137482432728104422
+1	bench_linux_mi	tree_exact	17	erase	46.69	0
+1	rattle_new	tree_exact	1	insert	33.14	0
+1	rattle_new	tree_exact	1	find	19.46	573157000
+1	rattle_new	tree_exact	1	iterate	1.89	9137482432728104422
+1	rattle_new	tree_exact	1	erase	28.36	0
+1	rattle_new	tree_exact	17	insert	49.84	0
+1	rattle_new	tree_exact	17	find	31.03	573157000
+1	rattle_new	tree_exact	17	iterate	2.57	9137482432728104422
+1	rattle_new	tree_exact	17	erase	44.50	0
+1	bench_linux	tree_prefix	1	insert	74.75	0
+1	bench_linux	tree_prefix	1	find	18.89	573157000
+1	bench_linux	tree_prefix	1	iterate	3.04	9137482432728104422
+1	bench_linux	tree_prefix	1	erase	67.03	0
+1	bench_linux	tree_prefix	17	insert	96.77	0
+1	bench_linux	tree_prefix	17	find	19.41	573157000
+1	bench_linux	tree_prefix	17	iterate	3.43	9137482432728104422
+1	bench_linux	tree_prefix	17	erase	84.70	0
+1	bench_linux_mi	tree_prefix	1	insert	54.51	0
+1	bench_linux_mi	tree_prefix	1	find	18.83	573157000
+1	bench_linux_mi	tree_prefix	1	iterate	2.84	9137482432728104422
+1	bench_linux_mi	tree_prefix	1	erase	52.84	0
+1	bench_linux_mi	tree_prefix	17	insert	66.64	0
+1	bench_linux_mi	tree_prefix	17	find	19.39	573157000
+1	bench_linux_mi	tree_prefix	17	iterate	3.18	9137482432728104422
+1	bench_linux_mi	tree_prefix	17	erase	54.34	0
+1	rattle_new	tree_prefix	1	insert	32.56	0
+1	rattle_new	tree_prefix	1	find	14.65	573157000
+1	rattle_new	tree_prefix	1	iterate	1.90	9137482432728104422
+1	rattle_new	tree_prefix	1	erase	28.13	0
+1	rattle_new	tree_prefix	17	insert	48.96	0
+1	rattle_new	tree_prefix	17	find	14.64	573157000
+1	rattle_new	tree_prefix	17	iterate	2.57	9137482432728104422
+1	rattle_new	tree_prefix	17	erase	46.47	0
+1	bench_linux	tree_exact	1	insert	64.18	0
+1	bench_linux	tree_exact	1	find	22.64	573157000
+1	bench_linux	tree_exact	1	iterate	3.00	9137482432728104422
+1	bench_linux	tree_exact	1	erase	61.10	0
+1	bench_linux	tree_exact	17	insert	94.36	0
+1	bench_linux	tree_exact	17	find	24.43	573157000
+1	bench_linux	tree_exact	17	iterate	3.44	9137482432728104422
+1	bench_linux	tree_exact	17	erase	82.34	0
+2	rattle_new	tree_exact	1	insert	35.60	0
+2	rattle_new	tree_exact	1	find	19.63	573157000
+2	rattle_new	tree_exact	1	iterate	1.89	9137482432728104422
+2	rattle_new	tree_exact	1	erase	28.58	0
+2	rattle_new	tree_exact	17	insert	47.92	0
+2	rattle_new	tree_exact	17	find	30.99	573157000
+2	rattle_new	tree_exact	17	iterate	2.57	9137482432728104422
+2	rattle_new	tree_exact	17	erase	43.35	0
+2	bench_linux	tree_prefix	1	insert	73.78	0
+2	bench_linux	tree_prefix	1	find	18.86	573157000
+2	bench_linux	tree_prefix	1	iterate	3.03	9137482432728104422
+2	bench_linux	tree_prefix	1	erase	66.37	0
+2	bench_linux	tree_prefix	17	insert	97.94	0
+2	bench_linux	tree_prefix	17	find	19.60	573157000
+2	bench_linux	tree_prefix	17	iterate	3.45	9137482432728104422
+2	bench_linux	tree_prefix	17	erase	84.66	0
+2	bench_linux_mi	tree_prefix	1	insert	54.30	0
+2	bench_linux_mi	tree_prefix	1	find	18.89	573157000
+2	bench_linux_mi	tree_prefix	1	iterate	2.83	9137482432728104422
+2	bench_linux_mi	tree_prefix	1	erase	53.40	0
+2	bench_linux_mi	tree_prefix	17	insert	65.89	0
+2	bench_linux_mi	tree_prefix	17	find	19.57	573157000
+2	bench_linux_mi	tree_prefix	17	iterate	3.19	9137482432728104422
+2	bench_linux_mi	tree_prefix	17	erase	53.70	0
+2	rattle_new	tree_prefix	1	insert	34.66	0
+2	rattle_new	tree_prefix	1	find	14.77	573157000
+2	rattle_new	tree_prefix	1	iterate	1.89	9137482432728104422
+2	rattle_new	tree_prefix	1	erase	29.23	0
+2	rattle_new	tree_prefix	17	insert	51.80	0
+2	rattle_new	tree_prefix	17	find	14.71	573157000
+2	rattle_new	tree_prefix	17	iterate	2.57	9137482432728104422
+2	rattle_new	tree_prefix	17	erase	45.60	0
+2	bench_linux	tree_exact	1	insert	63.71	0
+2	bench_linux	tree_exact	1	find	22.95	573157000
+2	bench_linux	tree_exact	1	iterate	3.00	9137482432728104422
+2	bench_linux	tree_exact	1	erase	60.13	0
+2	bench_linux	tree_exact	17	insert	86.94	0
+2	bench_linux	tree_exact	17	find	24.56	573157000
+2	bench_linux	tree_exact	17	iterate	3.47	9137482432728104422
+2	bench_linux	tree_exact	17	erase	80.92	0
+2	bench_linux_mi	tree_exact	1	insert	45.74	0
+2	bench_linux_mi	tree_exact	1	find	22.83	573157000
+2	bench_linux_mi	tree_exact	1	iterate	2.84	9137482432728104422
+2	bench_linux_mi	tree_exact	1	erase	45.39	0
+2	bench_linux_mi	tree_exact	17	insert	52.95	0
+2	bench_linux_mi	tree_exact	17	find	24.12	573157000
+2	bench_linux_mi	tree_exact	17	iterate	3.24	9137482432728104422
+2	bench_linux_mi	tree_exact	17	erase	45.69	0
+3	bench_linux	tree_prefix	1	insert	72.65	0
+3	bench_linux	tree_prefix	1	find	18.88	573157000
+3	bench_linux	tree_prefix	1	iterate	3.04	9137482432728104422
+3	bench_linux	tree_prefix	1	erase	66.90	0
+3	bench_linux	tree_prefix	17	insert	99.79	0
+3	bench_linux	tree_prefix	17	find	19.42	573157000
+3	bench_linux	tree_prefix	17	iterate	3.44	9137482432728104422
+3	bench_linux	tree_prefix	17	erase	84.09	0
+3	bench_linux_mi	tree_prefix	1	insert	54.25	0
+3	bench_linux_mi	tree_prefix	1	find	18.99	573157000
+3	bench_linux_mi	tree_prefix	1	iterate	2.83	9137482432728104422
+3	bench_linux_mi	tree_prefix	1	erase	53.16	0
+3	bench_linux_mi	tree_prefix	17	insert	64.27	0
+3	bench_linux_mi	tree_prefix	17	find	19.31	573157000
+3	bench_linux_mi	tree_prefix	17	iterate	3.18	9137482432728104422
+3	bench_linux_mi	tree_prefix	17	erase	53.52	0
+3	rattle_new	tree_prefix	1	insert	33.20	0
+3	rattle_new	tree_prefix	1	find	14.35	573157000
+3	rattle_new	tree_prefix	1	iterate	1.88	9137482432728104422
+3	rattle_new	tree_prefix	1	erase	28.40	0
+3	rattle_new	tree_prefix	17	insert	50.41	0
+3	rattle_new	tree_prefix	17	find	14.62	573157000
+3	rattle_new	tree_prefix	17	iterate	2.58	9137482432728104422
+3	rattle_new	tree_prefix	17	erase	44.94	0
+3	bench_linux	tree_exact	1	insert	64.92	0
+3	bench_linux	tree_exact	1	find	23.04	573157000
+3	bench_linux	tree_exact	1	iterate	3.01	9137482432728104422
+3	bench_linux	tree_exact	1	erase	61.76	0
+3	bench_linux	tree_exact	17	insert	87.80	0
+3	bench_linux	tree_exact	17	find	24.54	573157000
+3	bench_linux	tree_exact	17	iterate	3.43	9137482432728104422
+3	bench_linux	tree_exact	17	erase	80.64	0
+3	bench_linux_mi	tree_exact	1	insert	46.70	0
+3	bench_linux_mi	tree_exact	1	find	23.02	573157000
+3	bench_linux_mi	tree_exact	1	iterate	2.87	9137482432728104422
+3	bench_linux_mi	tree_exact	1	erase	46.29	0
+3	bench_linux_mi	tree_exact	17	insert	52.54	0
+3	bench_linux_mi	tree_exact	17	find	24.21	573157000
+3	bench_linux_mi	tree_exact	17	iterate	3.24	9137482432728104422
+3	bench_linux_mi	tree_exact	17	erase	45.76	0
+3	rattle_new	tree_exact	1	insert	32.74	0
+3	rattle_new	tree_exact	1	find	19.65	573157000
+3	rattle_new	tree_exact	1	iterate	1.88	9137482432728104422
+3	rattle_new	tree_exact	1	erase	28.39	0
+3	rattle_new	tree_exact	17	insert	47.65	0
+3	rattle_new	tree_exact	17	find	31.07	573157000
+3	rattle_new	tree_exact	17	iterate	2.57	9137482432728104422
+3	rattle_new	tree_exact	17	erase	43.70	0
+4	bench_linux_mi	tree_prefix	1	insert	54.87	0
+4	bench_linux_mi	tree_prefix	1	find	18.82	573157000
+4	bench_linux_mi	tree_prefix	1	iterate	2.84	9137482432728104422
+4	bench_linux_mi	tree_prefix	1	erase	52.93	0
+4	bench_linux_mi	tree_prefix	17	insert	64.58	0
+4	bench_linux_mi	tree_prefix	17	find	19.34	573157000
+4	bench_linux_mi	tree_prefix	17	iterate	3.18	9137482432728104422
+4	bench_linux_mi	tree_prefix	17	erase	52.45	0
+4	rattle_new	tree_prefix	1	insert	33.82	0
+4	rattle_new	tree_prefix	1	find	14.48	573157000
+4	rattle_new	tree_prefix	1	iterate	1.88	9137482432728104422
+4	rattle_new	tree_prefix	1	erase	28.59	0
+4	rattle_new	tree_prefix	17	insert	48.52	0
+4	rattle_new	tree_prefix	17	find	14.83	573157000
+4	rattle_new	tree_prefix	17	iterate	2.57	9137482432728104422
+4	rattle_new	tree_prefix	17	erase	47.12	0
+4	bench_linux	tree_exact	1	insert	63.35	0
+4	bench_linux	tree_exact	1	find	22.91	573157000
+4	bench_linux	tree_exact	1	iterate	3.00	9137482432728104422
+4	bench_linux	tree_exact	1	erase	60.97	0
+4	bench_linux	tree_exact	17	insert	87.33	0
+4	bench_linux	tree_exact	17	find	24.50	573157000
+4	bench_linux	tree_exact	17	iterate	3.49	9137482432728104422
+4	bench_linux	tree_exact	17	erase	80.53	0
+4	bench_linux_mi	tree_exact	1	insert	46.52	0
+4	bench_linux_mi	tree_exact	1	find	23.00	573157000
+4	bench_linux_mi	tree_exact	1	iterate	2.86	9137482432728104422
+4	bench_linux_mi	tree_exact	1	erase	45.49	0
+4	bench_linux_mi	tree_exact	17	insert	53.71	0
+4	bench_linux_mi	tree_exact	17	find	23.94	573157000
+4	bench_linux_mi	tree_exact	17	iterate	3.24	9137482432728104422
+4	bench_linux_mi	tree_exact	17	erase	46.48	0
+4	rattle_new	tree_exact	1	insert	33.28	0
+4	rattle_new	tree_exact	1	find	20.00	573157000
+4	rattle_new	tree_exact	1	iterate	1.89	9137482432728104422
+4	rattle_new	tree_exact	1	erase	28.74	0
+4	rattle_new	tree_exact	17	insert	50.61	0
+4	rattle_new	tree_exact	17	find	30.73	573157000
+4	rattle_new	tree_exact	17	iterate	2.58	9137482432728104422
+4	rattle_new	tree_exact	17	erase	43.40	0
+4	bench_linux	tree_prefix	1	insert	73.02	0
+4	bench_linux	tree_prefix	1	find	18.94	573157000
+4	bench_linux	tree_prefix	1	iterate	3.04	9137482432728104422
+4	bench_linux	tree_prefix	1	erase	66.34	0
+4	bench_linux	tree_prefix	17	insert	98.61	0
+4	bench_linux	tree_prefix	17	find	19.35	573157000
+4	bench_linux	tree_prefix	17	iterate	3.45	9137482432728104422
+4	bench_linux	tree_prefix	17	erase	85.06	0
+5	rattle_new	tree_prefix	1	insert	33.44	0
+5	rattle_new	tree_prefix	1	find	14.62	573157000
+5	rattle_new	tree_prefix	1	iterate	1.89	9137482432728104422
+5	rattle_new	tree_prefix	1	erase	28.43	0
+5	rattle_new	tree_prefix	17	insert	50.12	0
+5	rattle_new	tree_prefix	17	find	14.68	573157000
+5	rattle_new	tree_prefix	17	iterate	2.57	9137482432728104422
+5	rattle_new	tree_prefix	17	erase	43.13	0
+5	bench_linux	tree_exact	1	insert	63.03	0
+5	bench_linux	tree_exact	1	find	22.98	573157000
+5	bench_linux	tree_exact	1	iterate	3.00	9137482432728104422
+5	bench_linux	tree_exact	1	erase	61.22	0
+5	bench_linux	tree_exact	17	insert	87.76	0
+5	bench_linux	tree_exact	17	find	24.35	573157000
+5	bench_linux	tree_exact	17	iterate	3.48	9137482432728104422
+5	bench_linux	tree_exact	17	erase	81.09	0
+5	bench_linux_mi	tree_exact	1	insert	46.85	0
+5	bench_linux_mi	tree_exact	1	find	22.93	573157000
+5	bench_linux_mi	tree_exact	1	iterate	2.85	9137482432728104422
+5	bench_linux_mi	tree_exact	1	erase	46.61	0
+5	bench_linux_mi	tree_exact	17	insert	53.26	0
+5	bench_linux_mi	tree_exact	17	find	24.11	573157000
+5	bench_linux_mi	tree_exact	17	iterate	3.23	9137482432728104422
+5	bench_linux_mi	tree_exact	17	erase	46.60	0
+5	rattle_new	tree_exact	1	insert	34.36	0
+5	rattle_new	tree_exact	1	find	19.50	573157000
+5	rattle_new	tree_exact	1	iterate	1.89	9137482432728104422
+5	rattle_new	tree_exact	1	erase	28.71	0
+5	rattle_new	tree_exact	17	insert	49.29	0
+5	rattle_new	tree_exact	17	find	30.99	573157000
+5	rattle_new	tree_exact	17	iterate	2.55	9137482432728104422
+5	rattle_new	tree_exact	17	erase	42.35	0
+5	bench_linux	tree_prefix	1	insert	73.02	0
+5	bench_linux	tree_prefix	1	find	18.89	573157000
+5	bench_linux	tree_prefix	1	iterate	3.03	9137482432728104422
+5	bench_linux	tree_prefix	1	erase	66.38	0
+5	bench_linux	tree_prefix	17	insert	99.61	0
+5	bench_linux	tree_prefix	17	find	19.33	573157000
+5	bench_linux	tree_prefix	17	iterate	3.45	9137482432728104422
+5	bench_linux	tree_prefix	17	erase	84.40	0
+5	bench_linux_mi	tree_prefix	1	insert	54.92	0
+5	bench_linux_mi	tree_prefix	1	find	18.80	573157000
+5	bench_linux_mi	tree_prefix	1	iterate	2.83	9137482432728104422
+5	bench_linux_mi	tree_prefix	1	erase	53.49	0
+5	bench_linux_mi	tree_prefix	17	insert	65.41	0
+5	bench_linux_mi	tree_prefix	17	find	19.47	573157000
+5	bench_linux_mi	tree_prefix	17	iterate	3.20	9137482432728104422
+5	bench_linux_mi	tree_prefix	17	erase	52.62	0
