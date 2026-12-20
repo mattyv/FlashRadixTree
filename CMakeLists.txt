@@ -42,3 +42,27 @@ add_test(NAME FlashRadixTree COMMAND FlashRadixTree -f ${CMAKE_CURRENT_SOURCE_DI
 add_test(NAME FlashRadixTreeWithSplay COMMAND FlashRadixTreeWithSplay -f ${CMAKE_CURRENT_SOURCE_DIR}/sample_data.txt)
 add_test(NAME alloc_fail_test COMMAND alloc_fail_test)
 add_test(NAME alloc_fail_test_splay COMMAND alloc_fail_test_splay)
+
+# Google Benchmark suite (opt-in, so the normal build and CI download nothing): cmake -DFRT_BENCHMARKS=ON
+# Uses an installed Google Benchmark if found, otherwise fetches a pinned release.
+option(FRT_BENCHMARKS "Build the Google Benchmark suite (bench/gbench.cpp)" OFF)
+if(FRT_BENCHMARKS)
+  find_package(benchmark QUIET)
+  if(NOT benchmark_FOUND)
+    include(FetchContent)
+    set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+    set(BENCHMARK_ENABLE_GTEST_TESTS OFF CACHE BOOL "" FORCE)
+    set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+    set(BENCHMARK_DOWNLOAD_DEPENDENCIES OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(benchmark
+      GIT_REPOSITORY https://github.com/google/benchmark.git
+      GIT_TAG v1.9.5)
+    FetchContent_MakeAvailable(benchmark)
+  endif()
+  add_executable(frt_gbench bench/gbench.cpp)
+  target_link_libraries(frt_gbench PRIVATE benchmark::benchmark)
+  # USE_SPLAY_TREE changes the tree's types, so the splay variant is a separate program
+  add_executable(frt_gbench_splay bench/gbench.cpp)
+  target_compile_definitions(frt_gbench_splay PRIVATE USE_SPLAY_TREE=1)
+  target_link_libraries(frt_gbench_splay PRIVATE benchmark::benchmark)
+endif()
