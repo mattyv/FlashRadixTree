@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.14)
 
 # Set the project name and version
 project(MyProject VERSION 1.0)
@@ -12,14 +12,15 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# Release flags: -O3 (set before any target or fetched dependency is added; this used to end up as "-O3 -DNDEBUG -O2")
+set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
+
 # Add the executable without USE_SPLAY_TREE defined
 add_executable(FlashRadixTree main.cpp)
 # Add another executable with USE_SPLAY_TREE defined
 add_executable(FlashRadixTreeWithSplay main.cpp) # Use the same main.cpp file
 target_compile_definitions(FlashRadixTreeWithSplay PRIVATE USE_SPLAY_TREE=1)
 
-# Set compiler flags for Release build (including -O3 optimization)
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 
 # Include header files if needed
 #include_directories(${PROJECT_SOURCE_DIR}/M1-Cycles)
@@ -47,11 +48,12 @@ add_test(NAME alloc_fail_test_splay COMMAND alloc_fail_test_splay)
 # Uses an installed Google Benchmark if found, otherwise fetches a pinned release.
 option(FRT_BENCHMARKS "Build the Google Benchmark suite (bench/gbench.cpp)" OFF)
 if(FRT_BENCHMARKS)
-  find_package(benchmark QUIET)
+  find_package(benchmark 1.8 QUIET)
   if(NOT benchmark_FOUND)
     include(FetchContent)
     set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
     set(BENCHMARK_ENABLE_GTEST_TESTS OFF CACHE BOOL "" FORCE)
+    set(BENCHMARK_ENABLE_WERROR OFF CACHE BOOL "" FORCE)
     set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
     set(BENCHMARK_DOWNLOAD_DEPENDENCIES OFF CACHE BOOL "" FORCE)
     FetchContent_Declare(benchmark

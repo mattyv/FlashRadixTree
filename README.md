@@ -164,7 +164,7 @@ sanitizer run add `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"` (use a Debu
 ### Google Benchmark suite (optional)
 
 `bench/gbench.cpp` times insert, find, iterate and erase of `std::map`, `std::unordered_map` and the tree (exact and
-prefix match, plus the splay variant) on the same workload as `bench/bench_linux.cpp`. It is off by default; turning it on
+prefix match, plus the splay variant) on the key workload of `bench/bench_linux.cpp` (find over the file's lines, insert/iterate/erase over the unique keys). It is not a replica of that harness: insert builds a fresh container each time instead of reusing one over 1000 cycles, and insert/erase are timed in batches of containers. It is off by default; turning it on
 uses an installed Google Benchmark or downloads v1.9.5.
 
 ```
@@ -176,7 +176,7 @@ python3 bench/gbench_table.py a.json b.json      # Markdown tables, ns per op, o
 ```
 
 `FRT_KEYS` (default `sample_data.txt`) and `FRT_MULT` (default `1,17,51`) pick the key file and multipliers. The splay
-variant is a separate program because `USE_SPLAY_TREE` changes the tree's types. The usual Google Benchmark flags
+variant is a separate program because `USE_SPLAY_TREE` changes the tree's types. The JSON, via `gbench_table.py`, is the source of truth (it uses the median when `--benchmark_repetitions` is given); the console output uses Google Benchmark's own time unit. The usual Google Benchmark flags
 (`--benchmark_filter`, `--benchmark_repetitions`, `--benchmark_min_time`) work.
 
 ## Usage

@@ -3,8 +3,11 @@
 
 usage: gbench_table.py a.json [b.json ...]   (several files are merged, e.g. normal + splay)
 Rows are containers, columns are insert/find/iterate/erase in ns per op (the `ns_per_op` counter).
+With --benchmark_repetitions the median over the repetitions is used (the `median` aggregate if the file has one).
+Exits non-zero if no usable rows are found, if the same benchmark appears in two files, or if a benchmark errored.
 """
 import json
+import statistics
 import sys
 from collections import defaultdict
 
@@ -14,21 +17,48 @@ OPS = ["insert", "find", "iterate", "erase"]
 def main(paths):
     if not paths:
         sys.exit(__doc__)
-    tables = defaultdict(lambda: defaultdict(dict))  # mult -> container -> op -> ns
-    order = []
+    iters = defaultdict(list)   # name -> ns_per_op of each repetition
+    medians = {}                # name -> median aggregate
+    owner = {}                  # name -> file
+    problems = []
     for p in paths:
         with open(p) as f:
             data = json.load(f)
         for b in data["benchmarks"]:
-            if b.get("run_type") == "aggregate" or "error_occurred" in b:
+            name = b.get("run_name", b["name"])
+            parts = name.split("/")  # <op>/<container>/m<mult>[/real_time]
+            name = "/".join(parts[:3])
+            if len(parts) < 3 or parts[0] not in OPS or not parts[2].startswith("m"):
                 continue
-            parts = b["name"].split("/")
-            if len(parts) < 3 or parts[0] not in OPS:
+            if "error_occurred" in b or b.get("error_message"):
+                problems.append(f"{name}: {b.get('error_message', 'error')}")
                 continue
-            op, cont, mult = parts[0], parts[1], int(parts[2].lstrip("m"))
-            if cont not in order:
-                order.append(cont)
-            tables[mult][cont][op] = b["ns_per_op"]
+            if owner.setdefault(name, p) != p:
+                problems.append(f"{name}: appears in both {owner[name]} and {p}")
+                continue
+            if b.get("run_type") == "aggregate":
+                if b.get("aggregate_name") == "median":
+                    medians[name] = b["ns_per_op"]
+            else:
+                iters[name].append(b["ns_per_op"])
+    values = {}
+    for name in set(iters) | set(medians):
+        values[name] = medians.get(name, None)
+        if values[name] is None:
+            values[name] = statistics.median(iters[name])
+    tables = defaultdict(lambda: defaultdict(dict))
+    order = []
+    for name, v in values.items():
+        op, cont, mult = name.split("/")
+        mult = int(mult[1:])
+        if cont not in order:
+            order.append(cont)
+        tables[mult][cont][op] = v
+    for pr in problems:
+        print("error: " + pr, file=sys.stderr)
+    if not values:
+        print("error: no usable benchmark rows", file=sys.stderr)
+        sys.exit(1)
     for mult in sorted(tables):
         print(f"### Key multiplier m={mult} (ns per op)\n")
         print("| container | " + " | ".join(OPS) + " |")
@@ -36,9 +66,10 @@ def main(paths):
         for cont in order:
             if cont in tables[mult]:
                 row = tables[mult][cont]
-                cells = [f"{row[o]:.1f}" if o in row else "-" for o in OPS]
-                print(f"| {cont} | " + " | ".join(cells) + " |")
+                print(f"| {cont} | " + " | ".join(f"{row[o]:.1f}" if o in row else "-" for o in OPS) + " |")
         print()
+    if problems:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
