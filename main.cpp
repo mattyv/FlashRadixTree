@@ -17,13 +17,19 @@
 #include <map>
 #include <iostream>
 #include <fstream>
+#include <iomanip>
+#include <sstream>
+#include <functional>
+#include <algorithm>
 #include <vector>
 #include <string>
 #include <optional>
 #include <memory>
 #include <string.h>
-#ifdef __APPLE__
+#if defined(__APPLE__)
 #include "M1-Cycles/m1cycles.h"
+#elif defined(__linux__)
+#include "perf/linux_counters.h"
 #endif
 
 //struct to simulate a payload
@@ -42,7 +48,7 @@ struct Data
 };
 
 
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__linux__)
 std::string paddedString(const std::string& str, size_t minWidth) {
     if (str.length() >= minWidth) return str;
     return str + std::string(minWidth - str.length(), ' ');
@@ -186,7 +192,7 @@ bool runTest(int numOfRuns, performance_counters_holder& stats, performance_coun
 
 bool runPerformance(int messageSize, const std::string& sampled_data_file)
 {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__linux__)
     std::vector<std::string> symbols;
     std::ifstream file;
     file.open(sampled_data_file);
@@ -593,6 +599,12 @@ int main(int argc, const char * argv[]) {
     if(runUnitTests && !RunTests())
         return 1;
     
+#if defined(__linux__)
+    // On Linux the timings need perf_event_open access, so they only run when asked for with -t
+    // (without -t only the unit tests run, which keeps ctest independent of perf_event_paranoid).
+    if(runUnitTests)
+        return 0;
+#endif
     if(!runPerformance(messageMultiplier, sample_data_file))
         return 1;
  
