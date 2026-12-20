@@ -17,6 +17,8 @@ OPS = ["insert", "find", "iterate", "erase"]
 def main(paths):
     if not paths:
         sys.exit(__doc__)
+    if len(set(paths)) != len(paths):
+        sys.exit('error: the same file is given twice')
     iters = defaultdict(list)   # name -> ns_per_op of each repetition
     medians = {}                # name -> median aggregate
     owner = {}                  # name -> file
@@ -42,7 +44,7 @@ def main(paths):
             else:
                 iters[name].append(b["ns_per_op"])
     values = {}
-    for name in set(iters) | set(medians):
+    for name in list(dict.fromkeys(list(iters) + list(medians))):
         values[name] = medians.get(name, None)
         if values[name] is None:
             values[name] = statistics.median(iters[name])
