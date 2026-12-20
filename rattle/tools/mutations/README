@@ -1,0 +1,16 @@
+The lists of code mutations and contract negatives that were run against the proofs (results in ../../NOTES.md,
+build rows in ../../PROOF_TIMES.md, outputs of the goal-level set in ../../results/mutations_goal_level/).
+mut3.py: first set (2026-12-19, before erase). mut4.py: erase, absorb_only_child, unlink_word, and contract negatives.
+mut5.py: one goal-level mutation per function that had only a term-mismatch refusal, and free_all.
+mut.py applies one mutation, builds, reports and restores. It calls prooflog.sh beside it, which runs bazel on the
+compact cores (PROOF_CPUS, default 4-11,16-23) and appends a row to PROOF_TIMES.md. BAZEL names another bazel command,
+such as a sandboxed wrapper. Run the scripts from anywhere: paths are relative to this folder. Some old-text strings in mut3.py and mut4.py predate
+later edits (drop -> free_all) and no longer match.
+neg6.py, neg7.py: layer 6, the cleared tree and find_exact. neg8.py: layer 6, insert (with link_word, the helpers
+under it, new and clear): contract negatives and code mutations; outputs in ../../results/mutations_insert/.
+neg9.py: layer 6, erase (with absorb_only_child), and three mutations of the ordering helpers that change no name;
+outputs in ../../results/mutations_erase/. replay_order.py: wrong-neighbour mutants of link_word, prev_word_node and
+prev_sibling with the other goals' answers adapted, so that the ordering goal is the one left unproved; outputs in
+../../results/replay_order/.
+neg10.py: layer 6, iteration (words, Words::next, Words::key), len, is_empty and get_prefix; outputs in
+../../results/mutations_walk/.

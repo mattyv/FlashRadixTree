@@ -1,0 +1,143 @@
+-- The abstract model of a FlashRadixTree: the list of its entries, with the keys in strictly increasing bytewise
+-- order. Nothing here has been checked (the compiler was not built when this was written).
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, take, true, not, ℕ, ⊤, ◌&&◌, ◌++◌, ◌∷◌, ◌≡◌, ◌≤◌
+from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering, text_cmp
+from RattleOwnership.References use RefValue
+from std.List use map
+
+-- `text_cmp` is the lexicographic order on lists of numbers, which is the bytewise order of keys.
+
+abbrev pub Entries : Type 0 → Type 0
+Entries V = List (List ℕ × V)
+
+-- What a contract sees of a node: its edge, and the entries below it. Their keys start with the edge.
+pub record Shape (V : Type 0) : Type 0 where
+  pub prefix : List ℕ
+  pub entries : Entries V
+
+mod _ {A : Type 0} where
+  abbrev pub pick : Ordering → (less equal greater : A) → A
+  pick Less x _ _ = x
+  pick Equal _ x _ = x
+  pick Greater _ _ x = x
+
+  abbrev pub is_some : Option A → Bool
+  is_some None = false
+  is_some (Some _) = true
+
+  abbrev pub seen : Option (RefValue A) → Option A
+  seen None = None
+  seen (Some value) = Some value.now
+
+mod _ {V : Type 0} where
+  -- ---- Lookup and update, on the list of entries
+
+  abbrev pub same : List ℕ → List ℕ → Bool
+  same [] [] = true
+  same [] (_ ∷ _) = false
+  same (_ ∷ _) [] = false
+  same (x ∷ xs) (y ∷ ys) = eqb x y && same xs ys
+
+  abbrev pub is_empty : List ℕ → Bool
+  is_empty [] = true
+  is_empty (_ ∷ _) = false
+
+  abbrev pub lookup : Entries V → List ℕ → Option V
+  lookup [] _ = None
+  lookup (e ∷ rest) key = cond (same e.0 key) (Some e.1) (lookup rest key)
+
+  abbrev pub has : Entries V → List ℕ → Bool
+  has entries key = is_some (lookup entries key)
+
+  -- Puts the entry where its key belongs, unless the key is there already, in which case the old value stays.
+  abbrev pub put : List ℕ → V → Entries V → Entries V
+  put key value [] = [ (key, value) ]
+  put key value (e ∷ rest) =
+      pick (text_cmp key e.0) ((key, value) ∷ e ∷ rest) (e ∷ rest) (e ∷ put key value rest)
+
+  -- The empty key can't be stored.
+  abbrev pub added : List ℕ → V → Entries V → Entries V
+  added key value entries = cond (is_empty key) entries (put key value entries)
+
+  abbrev pub is_new : List ℕ → Entries V → Bool
+  is_new key entries = not (is_empty key) && not (has entries key)
+
+  abbrev pub without : List ℕ → Entries V → Entries V
+  without _ [] = []
+  without key (e ∷ rest) = cond (same e.0 key) rest (e ∷ without key rest)
+
+  abbrev pub Stored : Entries V → V → Type 0
+  Stored entries v = (k : List ℕ) × (lookup entries k ≡ Some v)
+
+  -- ---- Order
+
+  abbrev pub All : (List ℕ × V → Type 0) → Entries V → Type 0
+  All _ [] = ⊤
+  All P (e ∷ rest) = P e × All P rest
+
+  abbrev pub Ascending : Entries V → Type 0
+  Ascending [] = ⊤
+  Ascending (e ∷ rest) = All (λ (f : List ℕ × V). text_cmp e.0 f.0 ≡ Less) rest × Ascending rest
+
+  -- ---- Nodes. A node's entries have its whole edge in front.
+
+  abbrev pub prefixed : List ℕ → Entries V → Entries V
+  prefixed p entries = map (λ (e : List ℕ × V). (p ++ e.0, e.1)) entries
+
+  abbrev pub own : Option V → Entries V
+  own None = []
+  own (Some value) = [ ([], value) ]
+
+  -- The entries of children, in the order of their first bytes. Each child's already start with its edge.
+  abbrev pub joined : List (ℕ × Shape V) → Entries V
+  joined [] = []
+  joined (c ∷ rest) = c.1.entries ++ joined rest
+
+  abbrev pub node : List ℕ → Option V → List (ℕ × Shape V) → Shape V
+  node prefix value children =
+      record { prefix = prefix; entries = prefixed prefix (own value ++ joined children) }
+
+  abbrev pub blank : Shape V
+  blank = record { prefix = []; entries = [] }
+
+  abbrev pub HeadIs : ℕ → List ℕ → Type 0
+  HeadIs _ [] = ⊥
+  HeadIs b (x ∷ _) = x ≡ b
+
+  abbrev pub StartsWith : List ℕ → Entries V → Type 0
+  StartsWith p entries = All (λ (e : List ℕ × V). (rest : List ℕ) × (e.0 ≡ p ++ rest)) entries
+
+  -- What a node knows of its children: each is under the first byte of its edge, and is well formed.
+  abbrev pub Edges : List (ℕ × Shape V) → Type 0
+  Edges [] = ⊤
+  Edges (c ∷ rest) =
+      (HeadIs c.0 c.1.prefix × Ascending c.1.entries × StartsWith c.1.prefix c.1.entries) × Edges rest
+
+  abbrev pub Ordered : List ℕ → Option V → List (ℕ × Shape V) → Type 0
+  Ordered prefix value children = Ascending (node prefix value children).entries
+
+  -- What a tree knows of its root: no edge, no entry for the empty key, and sorted.
+  abbrev pub Rooted : Shape V → Type 0
+  Rooted root = (root.prefix ≡ []) × (lookup root.entries [] ≡ None) × Ascending root.entries
+
+  -- ---- Cursors. A frame is what is left of one node's children, and how long the key was at that node.
+
+  abbrev pub KeyLens : List (List (ℕ × Shape V) × ℕ) → List ℕ → Type 0
+  KeyLens [] _ = ⊤
+  KeyLens (f ∷ rest) key = (f.1 ≤ length key) × KeyLens rest key
+
+  -- The entries still to come. The last frame is the deepest, and its children come first.
+  abbrev pub pending : List (List (ℕ × Shape V) × ℕ) → List ℕ → Entries V
+  pending [] _ = []
+  pending (f ∷ rest) key = pending rest key ++ prefixed (take f.1 key) (joined f.0)
+
+  abbrev pub viewed : Option (RefValue (List ℕ) × RefValue V) → Option (List ℕ × V)
+  viewed None = None
+  viewed (Some p) = Some (p.0.now, p.1.now)
+
+  -- `next` gives the first entry that was left, or `None` if none was, and leaves the rest.
+  abbrev pub Steps : Entries V → Entries V → Option (RefValue (List ℕ) × RefValue V) → Type 0
+  Steps [] after result = (viewed result ≡ None) × (after ≡ [])
+  Steps (e ∷ rest) after result = (viewed result ≡ Some e) × (after ≡ rest)

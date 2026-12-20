@@ -1,0 +1,80 @@
+MUTATION: insert: makes a second root when there is one
+--- replaced:
+        if self.root.is_null() {
+            // If the root doesn't exist, create it.
+--- with:
+        if !self.root.is_null() {
+            // If the root doesn't exist, create it.
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[47 / 86] checking cached actions
+[79 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-insert-known-2` has no field `if-is_null` (did you mean `is_null`?)
+    --> flash_radix_tree/proofs/Tree.antt:2184:21
+     |
+2184 |           elim known.if-is_null.branch [
+     |                     ^^^^^^^^^^^
+      the fields that can be named here are `before`, `if-not-is_null`, `this-call`, `args`, `target`, `target-width`, `wide_words`, `ranges`, `is_null`
+
+error: `impl-FlashRadixTree-V-2-insert` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:285:5
+    |
+285 |     pub fn insert(&mut self, key: &[u8], value: V) -> bool
+    |     ^
+      this-call : ThisCall
+      args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : generics.V.Value; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.old; self-size : args.self.old.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = args.self.old.root, result = is_null.result; }; }
+      if-not-is_null : { self-root : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); branch :
+      | inl way
+        if-not-is_null : { is : is_null.result ≡ false; }
+        new : { result : Edge-Value; ensures : { value : ⟦result ≡ []⟧ where result = new.result; }; }
+        null_mut : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut.result; }; }
+        tree_node : { result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : { value : ⟦result.value ≡ specs.tree.fresh value prefix parent⟧ where value = option-Option-make-None generics.V.Value, prefix = new.result, parent = null_mut.result, result = tree_node.result; }; }
+        borrow-insert : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        insert-root : { result : PointerValue; ensures : { value : ⟦self.new ≡ specs.linked.with_one self.old index (specs.linked.entry result node)⟧ where self = { old = args.self.old.nodes; new = borrow-insert.new; }, index = 0, node = tree_node.result, result = insert-root.result; }; }
+        borrow-apart : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        apart : { result : ⊤; ensures : ⟦same : self.new ≡ self.old; apart : specs.apart.AreApart self.old; real : specs.apart.AreReal self.old; in_space : specs.apart.AreBelow (2 ^ 64) self.old⟧ where self = { old = borrow-insert.new; new = borrow-apart.new; }; }
+        self-root-is : if-not-is_null.self-root ≡ insert-root.result
+        self-nodes-is : if-not-is_null.self-nodes ≡ borrow-apart.new
+      | inr way
+        if-not-is_null : { is : is_null.result ≡ true; }
+        self-root-is : if-not-is_null.self-root ≡ args.self.old.root
+        self-nodes-is : if-not-is_null.self-nodes ≡ args.self.old.nodes
+      }
+      borrow-insert_rooted : { new : FlashRadixTree-Value generics.V.Value; }
+      ranges-self : { value-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } { root = if-not-is_null.self-root; first_word = args.self.old.first_word; size = args.self.old.size; nodes = if-not-is_null.self-nodes; }; }
+    goal insert_rooted-requires-clause-rooted, line 293 : ⟦self.old.root.address ≢ 0⟧ where self = { old = { root = if-not-is_null.self-root; first_word = args.self.old.first_word; size = args.self.old.size; nodes = if-not-is_null.self-nodes; }; new = borrow-insert_rooted.new; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-insert-insert_rooted-requires-clause-rooted-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-insert-insert_rooted-requires-clause-rooted {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-insert-insert_rooted-requires-clause-rooted-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-insert-insert_rooted-requires-clause-rooted generics known = grind_qf
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.131s, Critical Path: 6.14s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

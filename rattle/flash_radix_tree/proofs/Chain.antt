@@ -1,0 +1,1075 @@
+-- Lemmas on blocks whose links are rewritten one node at a time (layer 4). No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Apart use AreApart, IsNew
+from Rattle.blocks.specs.Linked use Entry, IsAt, Links, Node, entry, with_one, without
+from Rattle.core.specs.Lemmas.Unsafe.Elements use
+    at_back, at_bound, at_front, at_set_other, at_set_same, at_take, has_some
+from Rattle.flash_radix_tree.specs.Words use
+    AreDistinct, CanLink, FirstLinked, FirstMoved, FirstPlaced, IsFree, IsOut, IsWord, Linking, NodeAt, PointsTo,
+    Retied, SameValues,
+    Step, Steps, WordList, before, relinked, set_next, set_previous
+from RattleGenerated.Prelude use Bool, false, true, ⊤, ◌↔◌
+from RattleLanguage.Value use Pointer
+from native.List use drop, get_elem?, get_elem?-eq-none, length, length-set, lengths, set, take
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- Names the two sides of an equation, for a tactic.
+as_same : (a b : ℕ) → a ≡ b → a ≡ b
+as_same _ _ is = is
+
+-- ---- Blocks at distinct addresses
+
+mod _ {A : Type 0} where
+  new_at : (a : ℕ) (ms : List (Entry A)) (j : ℕ) (y : Entry A)
+      → IsNew a ms → get_elem? ms j ≡ some y → a ≢ y.address.address
+  new_at _ [] _ _ _ found = absurd (grind only found)
+  new_at _ (_ ∷ _) zero _ is found = grind only (is.0, found)
+  new_at a (_ ∷ rest) (suc j) y is found = new_at a rest j y is.1 found
+
+  -- Two entries at one address are one entry.
+  pub same_at : (ms : List (Entry A)) (i j : ℕ) (x y : Entry A)
+      → AreApart ms → get_elem? ms i ≡ some x → get_elem? ms j ≡ some y
+      → x.address.address ≡ y.address.address → i ≡ j
+  same_at [] _ _ _ _ _ found _ _ = absurd (grind only found)
+  same_at (_ ∷ _) zero zero _ _ _ _ _ _ = refl
+  same_at (_ ∷ rest) zero (suc j) x y are fx fy same =
+      absurd (new_at _ rest j y are.0 fy (grind only (fx, same)))
+  same_at (_ ∷ rest) (suc i) zero x y are fx fy same =
+      absurd (new_at _ rest i x are.0 fx (grind only (fy, same)))
+  same_at (_ ∷ rest) (suc i) (suc j) x y are fx fy same = ap suc (same_at rest i j x y are.1 fx fy same)
+
+  new_set : (a : ℕ) (ms : List (Entry A)) (i : ℕ) (x e : Entry A)
+      → IsNew a ms → get_elem? ms i ≡ some x → x.address ≡ e.address → IsNew a (set ms i e)
+  new_set _ [] _ _ _ _ _ _ = tt
+  new_set _ (_ ∷ _) zero _ _ is found same = (grind only (is.0, found, same), is.1)
+  new_set a (_ ∷ rest) (suc i) x e is found same = (is.0, new_set a rest i x e is.1 found same)
+
+  -- Writing an entry back at its own address keeps the addresses apart.
+  pub apart_set : (ms : List (Entry A)) (i : ℕ) (x e : Entry A)
+      → AreApart ms → get_elem? ms i ≡ some x → x.address ≡ e.address → AreApart (set ms i e)
+  apart_set [] _ _ _ _ _ _ = tt
+  apart_set (h ∷ rest) zero _ e are found same =
+      let moved : h.address.address ≡ e.address.address = grind only (found, same) in
+      (subst (λ (a : ℕ). IsNew a rest) moved are.0, are.1)
+  apart_set (h ∷ rest) (suc i) x e are found same =
+      (new_set h.address.address rest i x e are.0 found same, apart_set rest i x e are.1 found same)
+
+  pub is_at : (ms : List (Entry A)) (k : ℕ) (a : Pointer) (v : A)
+      → get_elem? ms k ≡ some (entry a v) → IsAt ms k a
+  is_at ms k a v found = (at_bound ms k found, λ it also. grind only (found, also))
+
+-- ---- One node's links changed
+
+mod _ {A : Type 0} where
+  -- What `get_mut_at` and a write to a link give.
+  pub retied_of : (old new : List (Entry (Node Links A))) (k : ℕ) (b : Pointer) (f : Links → Links)
+      (before after : Node Links A)
+      → IsAt old k b
+      → ((index : ℕ) → IsAt old index b → get_elem? old index ≡ some (entry b before))
+      → ((index : ℕ) → IsAt old index b → new ≡ set old index (entry b after))
+      → after ≡ relinked f before
+      → Retied old new k b f
+  retied_of old new k b f before after is_at value writes same =
+      (before, value k is_at, writes k is_at ∙ ap (λ (m : Node Links A). set old k (entry b m)) same)
+
+  pub same_refl : (ms : List (Entry (Node Links A))) → SameValues ms ms
+  same_refl ms = (refl, λ index it found. (it.value.links, grind only found))
+
+  pub same_retied : (first old new : List (Entry (Node Links A))) (k : ℕ) (b : Pointer) (f : Links → Links)
+      → SameValues first old → Retied old new k b f → SameValues first new
+  same_retied first old new k b f same (o, found_b, is) =
+      ( grind only (same.0, is, length-set old k (entry b (relinked f o)))
+      , λ index it found.
+          let step = same.1 index it found in
+          let split : (index ≡ k) ⊎ (index ≢ k) = omega in
+          elim split [
+            | inl here ↦
+                ( f step.0
+                , grind only (
+                    step.1, found_b, here, is,
+                    at_set_same old k (entry b (relinked f o)) (at_bound old k found_b)) )
+            | inr other ↦
+                (step.0, grind only (step.1, is, at_set_other old k index (entry b (relinked f o)) other))
+          ] )
+
+  pub apart_retied : (old new : List (Entry (Node Links A))) (k : ℕ) (b : Pointer) (f : Links → Links)
+      → AreApart old → Retied old new k b f → AreApart new
+  apart_retied old new k b f are (o, found_b, is) =
+      subst (λ (m : List (Entry (Node Links A))). AreApart m) (sym is)
+        (apart_set old k (entry b o) (entry b (relinked f o)) are found_b refl)
+
+  -- A block that is held stays held, at the same index.
+  pub held_same : (old new : List (Entry (Node Links A))) (j : ℕ) (b : Pointer)
+      → SameValues old new → IsAt old j b → IsAt new j b
+  held_same old new j b same is_at =
+      let (it, found) = has_some old j is_at.0 in
+      let step = same.1 j it found in
+      (omega only (same.0, is_at.0), λ other also. grind only (step.1, also, is_at.1 it found))
+
+-- ---- Lists with one item taken out or put in
+
+mod _ {A : Type 0} where
+  at_dropped : (list : List A) (n i : ℕ) → get_elem? (drop n list) i ≡ get_elem? list (n + i)
+  at_dropped list zero i = ap (get_elem? list) omega
+  at_dropped [] (suc _) _ = refl
+  at_dropped (x ∷ rest) (suc n) i =
+      let later : suc (n + i) ≡ suc n + i = omega in
+      at_dropped rest n i ∙ ap (get_elem? (x ∷ rest)) later
+
+  pub without_low : (list : List A) (i j : ℕ) → i < length list → j < i
+      → get_elem? (without list i) j ≡ get_elem? list j
+  without_low list i j inside below =
+      at_front (take i list) (drop (suc i) list) j (grind only (lengths, inside, below)) ∙ at_take list i j below
+
+  pub without_high : (list : List A) (i j : ℕ) → i < length list → i ≤ j
+      → get_elem? (without list i) j ≡ get_elem? list (suc j)
+  without_high list i j inside above =
+      at_back (take i list) (drop (suc i) list) j (j - i) (grind only (lengths, inside, above))
+      ∙ at_dropped list (suc i) (j - i)
+      ∙ ap (get_elem? list) (omega only above)
+
+  pub with_low : (list : List A) (i j : ℕ) (x : A) → i ≤ length list → j < i
+      → get_elem? (with_one list i x) j ≡ get_elem? list j
+  with_low list i j x inside below =
+      at_front (take i list) (x ∷ drop i list) j (grind only (lengths, inside, below)) ∙ at_take list i j below
+
+  pub with_here : (list : List A) (i : ℕ) (x : A) → i ≤ length list → get_elem? (with_one list i x) i ≡ some x
+  with_here list i x inside =
+      at_back (take i list) (x ∷ drop i list) i 0 (grind only (lengths, inside))
+
+  pub with_high : (list : List A) (i j : ℕ) (x : A) → i ≤ length list → i ≤ j
+      → get_elem? (with_one list i x) (suc j) ≡ get_elem? list j
+  with_high list i j x inside above =
+      at_back (take i list) (x ∷ drop i list) (suc j) (suc (j - i)) (grind only (lengths, inside, above))
+      ∙ at_dropped list i (j - i)
+      ∙ ap (get_elem? list) (omega only above)
+
+-- ---- Links that point into the list
+
+pub points_some : (p : Pointer) (o : Option Pointer) → PointsTo p o → p.address ≢ 0 → o ≡ some p
+points_some _ (some _) is _ = ap some (sym is)
+points_some _ none is not_null = absurd (not_null is)
+
+pub before_some : (order : List Pointer) (i : ℕ) (p : Pointer)
+    → before order i ≡ some p → (j : ℕ) × (i ≡ suc j) × (get_elem? order j ≡ some p)
+before_some _ zero _ is = absurd (grind only is)
+before_some _ (suc j) _ is = (j, refl, is)
+
+mod _ {A : Type 0} where
+  abbrev pub HasPrevious : List (Entry (Node Links A)) → Pointer → Option Pointer → Type 0
+  HasPrevious ms a P = (n : Node Links A) × NodeAt ms a n × PointsTo n.links.previous P
+
+  abbrev pub HasNext : List (Entry (Node Links A)) → Pointer → Option Pointer → Type 0
+  HasNext ms a N = (n : Node Links A) × NodeAt ms a n × PointsTo n.links.next N
+
+  abbrev pub Linked : List (Entry (Node Links A)) → Pointer → (P N : Option Pointer) → Type 0
+  Linked ms a P N =
+      (n : Node Links A) × NodeAt ms a n × PointsTo n.links.previous P × PointsTo n.links.next N
+
+  -- A change to another node's links.
+  pub linked_keep : (old new : List (Entry (Node Links A))) (k : ℕ) (b : Pointer) (f : Links → Links)
+      (a : Pointer) (P N : Option Pointer)
+      → Retied old new k b f → b.address ≢ a.address → Linked old a P N → Linked new a P N
+  linked_keep old new k b f a P N (o, found_b, is) differs (n, (ka, found), pp, pn) =
+      let other : ka ≢ k = λ same. differs (grind only (found, found_b, same)) in
+      (n, (ka, grind only (found, is, at_set_other old k ka (entry b (relinked f o)) other)), pp, pn)
+
+  pub previous_set : (old new : List (Entry (Node Links A))) (k : ℕ) (a q : Pointer) (P : Option Pointer)
+      → Retied old new k a (set_previous q) → PointsTo q P → HasPrevious new a P
+  previous_set old new k a q P (o, found, is) points =
+      ( relinked (set_previous q) o
+      , ( k
+        , grind only (is, at_set_same old k (entry a (relinked (set_previous q) o)) (at_bound old k found)) )
+      , points )
+
+  pub linked_next : (old new : List (Entry (Node Links A))) (k : ℕ) (a q : Pointer) (P N : Option Pointer)
+      → AreApart old → Retied old new k a (set_next q) → HasPrevious old a P → PointsTo q N
+      → Linked new a P N
+  linked_next old new k a q P N are (o, found, is) (n, (ka, also), pp) points =
+      let same : ka ≡ k = same_at old ka k (entry a n) (entry a o) are also found refl in
+      let one : n ≡ o = grind only (same, also, found) in
+      ( relinked (set_next q) o
+      , (k, grind only (is, at_set_same old k (entry a (relinked (set_next q) o)) (at_bound old k found)))
+      , subst (λ (m : Node Links A). PointsTo m.links.previous P) one pp
+      , points )
+
+  pub linked_previous : (old new : List (Entry (Node Links A))) (k : ℕ) (a q : Pointer) (P N : Option Pointer)
+      → AreApart old → Retied old new k a (set_previous q) → HasNext old a N → PointsTo q P
+      → Linked new a P N
+  linked_previous old new k a q P N are (o, found, is) (n, (ka, also), pn) points =
+      let same : ka ≡ k = same_at old ka k (entry a n) (entry a o) are also found refl in
+      let one : n ≡ o = grind only (same, also, found) in
+      ( relinked (set_previous q) o
+      , (k, grind only (is, at_set_same old k (entry a (relinked (set_previous q) o)) (at_bound old k found)))
+      , points
+      , subst (λ (m : Node Links A). PointsTo m.links.next N) one pn )
+
+  pub step_same : (first old new : List (Entry (Node Links A))) (b : Pointer) (f : Links → Links)
+      → SameValues first old → Step old new b f → SameValues first new
+  step_same first old new b f same (inl (_, (k, retied))) = same_retied first old new k b f same retied
+  step_same first old new b f same (inr (_, is)) =
+      subst (λ (m : List (Entry (Node Links A))). SameValues first m) (sym is) same
+
+  pub step_apart : (old new : List (Entry (Node Links A))) (b : Pointer) (f : Links → Links)
+      → AreApart old → Step old new b f → AreApart new
+  step_apart old new b f are (inl (_, (k, retied))) = apart_retied old new k b f are retied
+  step_apart old new b f are (inr (_, is)) =
+      subst (λ (m : List (Entry (Node Links A))). AreApart m) (sym is) are
+
+  pub step_keep : (old new : List (Entry (Node Links A))) (b : Pointer) (f : Links → Links)
+      (a : Pointer) (P N : Option Pointer)
+      → Step old new b f → (b.address ≢ 0 → b.address ≢ a.address) → Linked old a P N → Linked new a P N
+  step_keep old new b f a P N (inl (not_null, (k, retied))) differs linked =
+      linked_keep old new k b f a P N retied (differs not_null) linked
+  step_keep old new b f a P N (inr (_, is)) _ linked =
+      subst (λ (m : List (Entry (Node Links A))). Linked m a P N) (sym is) linked
+
+  pub member_held : (ms : List (Entry (Node Links A))) (first : Pointer) (order : List Pointer) (j : ℕ) (p : Pointer)
+      → WordList ms first order → get_elem? order j ≡ some p → (k : ℕ) × IsAt ms k p
+  member_held ms first order j p (_, _, words) found =
+      let (_, (n, (k, at_k), _, _)) = words j p found in
+      (k, is_at ms k p n at_k)
+
+-- ---- Taking a node out of the list
+
+before_without_low : (order : List Pointer) (i j : ℕ) → i < length order → j ≤ i
+    → before (without order i) j ≡ before order j
+before_without_low _ _ zero _ _ = refl
+before_without_low order i (suc j) inside below = without_low order i j inside (omega only below)
+
+before_without_high : (order : List Pointer) (i j : ℕ) → i < length order → i < j
+    → before (without order i) j ≡ before order (suc j)
+before_without_high _ _ zero _ above = absurd (omega only above)
+before_without_high order i (suc j) inside above = without_high order i j inside (omega only above)
+
+mod _ {A : Type 0} where
+  -- A link of the first node in the list is null.
+  pub null_before : (ms : List (Entry (Node Links A))) (first : Pointer) (order : List Pointer) (i : ℕ) (prev : Pointer)
+      → WordList ms first order → i ≤ length order → PointsTo prev (before order i) → prev.address ≡ 0
+      → i ≡ 0
+  null_before _ _ _ zero _ _ _ _ _ = refl
+  null_before ms first order (suc j) prev (_, _, words) inside to_prev null =
+      let (p, found) = has_some order j (omega only inside) in
+      let (not_null, _) = words j p found in
+      let is : prev ≡ p = subst (λ (o : Option Pointer). PointsTo prev o) found to_prev in
+      absurd (not_null (ap (λ (q : Pointer). q.address) (sym is) ∙ null))
+
+  -- The word at `j'` of `order`, which is the one at `j` of `rest`, after the node at `i` is unlinked.
+  rest_word :
+      (ms ms1 ms2 ms3 ms4 : List (Entry (Node Links A))) (prev next node : Pointer)
+      (order rest : List Pointer) (i k3 k4 : ℕ) (f3 f4 : Links → Links) (j j' : ℕ) (a : Pointer)
+      → AreApart ms → AreApart ms1 → AreDistinct order → get_elem? order i ≡ some node
+      → PointsTo prev (before order i) → PointsTo next (get_elem? order (i + 1))
+      → Step ms ms1 prev (set_next next) → Step ms1 ms2 next (set_previous prev)
+      → Retied ms2 ms3 k3 node f3 → Retied ms3 ms4 k4 node f4
+      → get_elem? order j' ≡ some a → j' ≢ i → IsWord ms order j' a
+      → (j' + 1 ≢ i → get_elem? order (j' + 1) ≡ get_elem? rest (j + 1))
+      → (j' + 1 ≡ i → get_elem? order (i + 1) ≡ get_elem? rest (j + 1))
+      → (j' ≢ i + 1 → before order j' ≡ before rest j)
+      → (j' ≡ i + 1 → before order i ≡ before rest j)
+      → IsWord ms4 rest j a
+  rest_word ms ms1 ms2 ms3 ms4 prev next node order rest i k3 k4 f3 f4 j j' a
+      are are1 distinct at_i to_prev to_next step1 step2 step3 step4 old_at not_i (not_null, linked0)
+      next_same next_moved before_same before_moved =
+      let not_node : node.address ≢ a.address = λ same. not_i (distinct j' i a node old_at at_i (sym same)) in
+      let split1 : (j' + 1 ≡ i) ⊎ (j' + 1 ≢ i) = omega in
+      let linked1 : Linked ms1 a (before order j') (get_elem? rest (j + 1)) =
+          elim split1 [
+            | inl is_prev ↦
+                let prev_at : before order i ≡ some a =
+                    subst (λ (n : ℕ). before order n ≡ some a) (as_same (suc j') (i) (omega only is_prev)) old_at in
+                let prev_is : prev ≡ a = subst (λ (o : Option Pointer). PointsTo prev o) prev_at to_prev in
+                elim step1 [
+                  | inl (_, (k, retied)) ↦
+                      let (n, at_n, pp, _) = linked0 in
+                      linked_next ms ms1 k a next (before order j') (get_elem? rest (j + 1)) are
+                        (subst (λ (p : Pointer). Retied ms ms1 k p (set_next next)) prev_is retied)
+                        (n, at_n, pp)
+                        (subst (λ (o : Option Pointer). PointsTo next o) (next_moved is_prev) to_next)
+                  | inr (null, _) ↦ absurd (not_null (ap (λ (q : Pointer). q.address) (sym prev_is) ∙ null))
+                ]
+            | inr not_prev ↦
+                subst (λ (o : Option Pointer). Linked ms1 a (before order j') o) (next_same not_prev)
+                  (step_keep ms ms1 prev (set_next next) a (before order j') (get_elem? order (j' + 1)) step1
+                    (λ prev_not_null same.
+                      let (jp, is_suc, at_p) =
+                          before_some order i prev (points_some prev (before order i) to_prev prev_not_null) in
+                      not_prev (omega only (is_suc, distinct jp j' prev a at_p old_at same)))
+                    linked0)
+          ] in
+      let split2 : (j' ≡ i + 1) ⊎ (j' ≢ i + 1) = omega in
+      let linked2 : Linked ms2 a (before rest j) (get_elem? rest (j + 1)) =
+          elim split2 [
+            | inl is_next ↦
+                let next_at : get_elem? order (i + 1) ≡ some a =
+                    subst (λ (n : ℕ). get_elem? order n ≡ some a) is_next old_at in
+                let next_is : next ≡ a = subst (λ (o : Option Pointer). PointsTo next o) next_at to_next in
+                elim step2 [
+                  | inl (_, (k, retied)) ↦
+                      let (n, at_n, _, pn) = linked1 in
+                      linked_previous ms1 ms2 k a prev (before rest j) (get_elem? rest (j + 1)) are1
+                        (subst (λ (p : Pointer). Retied ms1 ms2 k p (set_previous prev)) next_is retied)
+                        (n, at_n, pn)
+                        (subst (λ (o : Option Pointer). PointsTo prev o) (before_moved is_next) to_prev)
+                  | inr (null, _) ↦ absurd (not_null (ap (λ (q : Pointer). q.address) (sym next_is) ∙ null))
+                ]
+            | inr not_next ↦
+                subst (λ (o : Option Pointer). Linked ms2 a o (get_elem? rest (j + 1))) (before_same not_next)
+                  (step_keep ms1 ms2 next (set_previous prev) a (before order j') (get_elem? rest (j + 1)) step2
+                    (λ next_not_null same.
+                      not_next
+                        (sym
+                          (distinct (i + 1) j' next a
+                            (points_some next (get_elem? order (i + 1)) to_next next_not_null) old_at same)))
+                    linked1)
+          ] in
+      ( not_null
+      , linked_keep ms3 ms4 k4 node f4 a (before rest j) (get_elem? rest (j + 1)) step4 not_node
+          (linked_keep ms2 ms3 k3 node f3 a (before rest j) (get_elem? rest (j + 1)) step3 not_node linked2) )
+
+  -- What `unlink` does to the list.
+  pub unlinked :
+      (ms ms1 ms2 ms3 ms4 : List (Entry (Node Links A))) (first first' prev next node : Pointer)
+      (order : List Pointer) (i k3 k4 : ℕ) (f3 f4 : Links → Links)
+      → AreApart ms → WordList ms first order → get_elem? order i ≡ some node
+      → PointsTo prev (before order i) → PointsTo next (get_elem? order (i + 1))
+      → Step ms ms1 prev (set_next next)
+      → ((prev.address ≢ 0) × (first' ≡ first))
+        ⊎ ((prev.address ≡ 0)
+          × (((first.address ≡ node.address) × (first' ≡ next))
+            ⊎ ((first.address ≢ node.address) × (first' ≡ first))))
+      → Step ms1 ms2 next (set_previous prev)
+      → Retied ms2 ms3 k3 node f3 → Retied ms3 ms4 k4 node f4
+      → WordList ms4 first' (without order i)
+  unlinked ms ms1 ms2 ms3 ms4 first first' prev next node order i k3 k4 f3 f4
+      are (starts, distinct, words) at_i to_prev to_next step1 firsts step2 step3 step4 =
+      let inside : i < length order = at_bound order i at_i in
+      let are1 = step_apart ms ms1 prev (set_next next) are step1 in
+      ( elim firsts [
+          | inl (not_null, same) ↦
+              let (j, is_suc, _) =
+                  before_some order i prev (points_some prev (before order i) to_prev not_null) in
+              subst (λ (p : Pointer). PointsTo p (get_elem? (without order i) 0)) (sym same)
+                (subst (λ (o : Option Pointer). PointsTo first o)
+                  (sym (without_low order i 0 inside (omega only is_suc))) starts)
+          | inr (null, way) ↦
+              let i_zero : i ≡ 0 =
+                  null_before ms first order i prev (starts, distinct, words) (omega only inside) to_prev null in
+              elim way [
+                | inl (_, same) ↦
+                    subst (λ (p : Pointer). PointsTo p (get_elem? (without order i) 0)) (sym same)
+                      (subst (λ (o : Option Pointer). PointsTo next o)
+                        ( ap (get_elem? order) (as_same (i + 1) (suc 0) (omega only i_zero))
+                        ∙ sym (without_high order i 0 inside (omega only i_zero)) )
+                        to_next)
+                | inr (differs, _) ↦
+                    let at_0 : get_elem? order 0 ≡ some node =
+                        subst (λ (n : ℕ). get_elem? order n ≡ some node) i_zero at_i in
+                    absurd
+                      (differs
+                        (ap (λ (q : Pointer). q.address)
+                          (subst (λ (o : Option Pointer). PointsTo first o) at_0 starts)))
+              ]
+        ]
+      , λ j1 j2 a b at_1 at_2 same.
+          let split1 : (j1 < i) ⊎ (i ≤ j1) = omega in
+          let split2 : (j2 < i) ⊎ (i ≤ j2) = omega in
+          elim split1 [
+            | inl low1 ↦
+                elim split2 [
+                  | inl low2 ↦
+                      distinct j1 j2 a b (sym (without_low order i j1 inside low1) ∙ at_1)
+                        (sym (without_low order i j2 inside low2) ∙ at_2) same
+                  | inr high2 ↦
+                      absurd
+                        (omega only (
+                          low1, high2,
+                          distinct j1 (suc j2) a b (sym (without_low order i j1 inside low1) ∙ at_1)
+                            (sym (without_high order i j2 inside high2) ∙ at_2) same))
+                ]
+            | inr high1 ↦
+                elim split2 [
+                  | inl low2 ↦
+                      absurd
+                        (omega only (
+                          high1, low2,
+                          distinct (suc j1) j2 a b (sym (without_high order i j1 inside high1) ∙ at_1)
+                            (sym (without_low order i j2 inside low2) ∙ at_2) same))
+                  | inr high2 ↦
+                      omega only (
+                        distinct (suc j1) (suc j2) a b (sym (without_high order i j1 inside high1) ∙ at_1)
+                          (sym (without_high order i j2 inside high2) ∙ at_2) same)
+                ]
+          ]
+      , λ j a found.
+          let split : (j < i) ⊎ (i ≤ j) = omega in
+          elim split [
+            | inl low ↦
+                let old_at : get_elem? order j ≡ some a = sym (without_low order i j inside low) ∙ found in
+                rest_word ms ms1 ms2 ms3 ms4 prev next node order (without order i) i k3 k4 f3 f4 j j a
+                  are are1 distinct at_i to_prev to_next step1 step2 step3 step4 old_at (omega only low)
+                  (words j a old_at)
+                  (λ not_prev. sym (without_low order i (j + 1) inside (omega only (low, not_prev))))
+                  (λ is_prev.
+                    ap (get_elem? order) (as_same (i + 1) (suc (j + 1)) (omega only is_prev))
+                    ∙ sym (without_high order i (j + 1) inside (omega only is_prev)))
+                  (λ _. sym (before_without_low order i j inside (omega only low)))
+                  (λ is_next. absurd (omega only (low, is_next)))
+            | inr high ↦
+                let old_at : get_elem? order (suc j) ≡ some a =
+                    sym (without_high order i j inside high) ∙ found in
+                rest_word ms ms1 ms2 ms3 ms4 prev next node order (without order i) i k3 k4 f3 f4 j (suc j) a
+                  are are1 distinct at_i to_prev to_next step1 step2 step3 step4 old_at (omega only high)
+                  (words (suc j) a old_at)
+                  (λ _.
+                    ap (get_elem? order) (as_same (suc j + 1) (suc (j + 1)) omega)
+                    ∙ sym (without_high order i (j + 1) inside (omega only high)))
+                  (λ is_prev. absurd (omega only (high, is_prev)))
+                  (λ not_next. sym (before_without_high order i j inside (omega only (high, not_next))))
+                  (λ is_next.
+                    ap (before order) (as_same (i) (j) (omega only is_next))
+                    ∙ sym (before_without_low order i j inside (omega only is_next)))
+          ] )
+
+-- ---- What the answers take from a function's steps
+
+pub not_null_of : (b : Bool) (p : Pointer) → (b ≡ true ↔ p.address ≡ 0) → b ≡ false → p.address ≢ 0
+not_null_of b p (_, back) is null = absurd (grind only (back null, is))
+
+pub null_of : (b : Bool) (p : Pointer) → (b ≡ true ↔ p.address ≡ 0) → b ≡ true → p.address ≡ 0
+null_of b p (to, _) is = to is
+
+mod _ {A : Type 0} where
+  -- A node's links, as the code read them.
+  pub links_point : (ms : List (Entry (Node Links A))) (first : Pointer) (order : List Pointer) (i : ℕ)
+      (node : Pointer) (seen : Node Links A) (links : Links) (value : A) (prev next : Pointer)
+      → WordList ms first order → get_elem? order i ≡ some node
+      → ((index : ℕ) → IsAt ms index node → get_elem? ms index ≡ some (entry node seen))
+      → seen ≡ record { links = links; value = value }
+      → links ≡ record { previous = prev; next = next }
+      → PointsTo prev (before order i) × PointsTo next (get_elem? order (i + 1))
+  links_point ms first order i node seen links value prev next (_, _, words) at_i has is_node is_links =
+      let (_, (n, (k, found), pp, pn)) = words i node at_i in
+      let also = has k (is_at ms k node n found) in
+      let to_prev : n.links.previous ≡ prev = grind only (found, also, is_node, is_links) in
+      let to_next : n.links.next ≡ next = grind only (found, also, is_node, is_links) in
+      ( subst (λ (p : Pointer). PointsTo p (before order i)) to_prev pp
+      , subst (λ (p : Pointer). PointsTo p (get_elem? order (i + 1))) to_next pn )
+
+  pub next_written : (before after : Node Links A) (links : Links) (value : A) (p n q : Pointer)
+      → before ≡ record { links = links; value = value }
+      → links ≡ record { previous = p; next = n }
+      → after ≡ record { links = record { previous = p; next = q }; value = value }
+      → after ≡ relinked (set_next q) before
+  next_written before after links value p n q is_node is_links is_after = grind only (is_node, is_links, is_after)
+
+  pub previous_written : (before after : Node Links A) (links : Links) (value : A) (p n q : Pointer)
+      → before ≡ record { links = links; value = value }
+      → links ≡ record { previous = p; next = n }
+      → after ≡ record { links = record { previous = q; next = n }; value = value }
+      → after ≡ relinked (set_previous q) before
+  previous_written before after links value p n q is_node is_links is_after =
+      grind only (is_node, is_links, is_after)
+
+  -- `get_mut_at` and a write to a link, on the way where the address isn't null.
+  pub step_written : (old new now : List (Entry (Node Links A))) (b : Pointer) (f : Links → Links)
+      (before after : Node Links A)
+      → b.address ≢ 0 → (k : ℕ) × IsAt old k b
+      → ((index : ℕ) → IsAt old index b → get_elem? old index ≡ some (entry b before))
+      → ((index : ℕ) → IsAt old index b → new ≡ set old index (entry b after))
+      → after ≡ relinked f before → now ≡ new
+      → Step old now b f
+  step_written old new now b f before after not_null (k, held) value writes same is =
+      inl
+        ( not_null
+        , ( k
+          , subst (λ (m : List (Entry (Node Links A))). Retied old m k b f) (sym is)
+              (retied_of old new k b f before after held value writes same) ) )
+
+  pub held_previous : (ms : List (Entry (Node Links A))) (first : Pointer) (order : List Pointer) (i : ℕ)
+      (prev : Pointer)
+      → WordList ms first order → PointsTo prev (before order i) → prev.address ≢ 0 → (k : ℕ) × IsAt ms k prev
+  held_previous ms first order i prev list to_prev not_null =
+      let (j, _, found) = before_some order i prev (points_some prev (before order i) to_prev not_null) in
+      member_held ms first order j prev list found
+
+  pub held_pointed : (ms : List (Entry (Node Links A))) (first : Pointer) (order : List Pointer) (j : ℕ)
+      (next : Pointer)
+      → WordList ms first order → PointsTo next (get_elem? order j) → next.address ≢ 0 → (k : ℕ) × IsAt ms k next
+  held_pointed ms first order j next list to_next not_null =
+      member_held ms first order j next list (points_some next (get_elem? order j) to_next not_null)
+
+mod _ {A : Type 0} where
+  pub steps_same : (old new : List (Entry (Node Links A))) (b : Pointer) (f : Links → Links) (c : Pointer)
+      (g : Links → Links)
+      → Steps old new b f c g → SameValues old new
+  steps_same old new b f c g (mid, one, two) =
+      step_same old mid new c g (step_same old old mid b f (same_refl old) one) two
+
+  pub steps_apart : (old new : List (Entry (Node Links A))) (b : Pointer) (f : Links → Links) (c : Pointer)
+      (g : Links → Links)
+      → AreApart old → Steps old new b f c g → AreApart new
+  steps_apart old new b f c g are (mid, one, two) =
+      step_apart mid new c g (step_apart old mid b f are one) two
+
+  -- `get_mut_at` and a write to a link, of a node that was held at the start.
+  pub written : (start old new : List (Entry (Node Links A))) (b : Pointer) (f : Links → Links)
+      (before after : Node Links A)
+      → SameValues start old → AreApart old → (k : ℕ) × IsAt start k b
+      → ((index : ℕ) → IsAt old index b → get_elem? old index ≡ some (entry b before))
+      → ((index : ℕ) → IsAt old index b → new ≡ set old index (entry b after))
+      → after ≡ relinked f before
+      → SameValues start new × AreApart new × ((k : ℕ) × Retied old new k b f)
+  written start old new b f before after same are (k, held) value writes is =
+      let retied = retied_of old new k b f before after (held_same start old k b same held) value writes is in
+      (same_retied start old new k b f same retied, apart_retied old new k b f are retied, (k, retied))
+
+  pub still_held : (start now : List (Entry (Node Links A))) (b : Pointer)
+      → SameValues start now → (k : ℕ) × IsAt start k b → (k : ℕ) × IsAt now k b
+  still_held start now b same (k, held) = (k, held_same start now k b same held)
+
+-- ---- Putting a node into the list
+
+before_with_low : (order : List Pointer) (i j : ℕ) (x : Pointer) → i ≤ length order → j ≤ i
+    → before (with_one order i x) j ≡ before order j
+before_with_low _ _ zero _ _ _ = refl
+before_with_low order i (suc j) x inside below = with_low order i j x inside (omega only below)
+
+-- The item before one that is past the new item.
+high_before : (order : List Pointer) (i j : ℕ) (x : Pointer) → i ≤ length order → i < j
+    → before order j ≡ before (with_one order i x) (suc j)
+high_before _ _ zero _ _ above = absurd (omega only above)
+high_before order i (suc j) x inside above = sym (with_high order i j x inside (omega only above))
+
+-- Where an item of the longer list comes from.
+pub with_class : (order : List Pointer) (i j : ℕ) (x a : Pointer) → i ≤ length order
+    → get_elem? (with_one order i x) j ≡ some a
+    → ((j < i) × (get_elem? order j ≡ some a))
+      ⊎ (((j ≡ i) × (a ≡ x)) ⊎ ((j0 : ℕ) × (j ≡ suc j0) × (i ≤ j0) × (get_elem? order j0 ≡ some a)))
+with_class order i j x a inside found =
+    let split : (j < i) ⊎ ((j ≡ i) ⊎ (i < j)) = omega in
+    elim split [
+      | inl low ↦ inl (low, sym (with_low order i j x inside low) ∙ found)
+      | inr rest ↦
+          elim rest [
+            | inl here ↦
+                let at_i : get_elem? (with_one order i x) i ≡ some a =
+                    subst (λ (n : ℕ). get_elem? (with_one order i x) n ≡ some a) here found in
+                inr (inl (here, grind only (at_i, with_here order i x inside)))
+            | inr high ↦
+                let is_suc : j ≡ suc (j - 1) = omega only high in
+                let at_suc : get_elem? (with_one order i x) (suc (j - 1)) ≡ some a =
+                    subst (λ (n : ℕ). get_elem? (with_one order i x) n ≡ some a) is_suc found in
+                inr
+                  (inr
+                    ( j - 1
+                    , is_suc
+                    , omega only high
+                    , sym (with_high order i (j - 1) x inside (omega only high)) ∙ at_suc ))
+          ]
+    ]
+
+mod _ {A : Type 0} where
+  -- A word before the new node.
+  low_word :
+      (ms one two three four : List (Entry (Node Links A))) (prev next node : Pointer)
+      (order rest : List Pointer) (i k1 k2 j : ℕ) (a : Pointer)
+      → AreApart two → AreDistinct order → IsOut order node
+      → PointsTo prev (before order i) → PointsTo next (get_elem? order i)
+      → Retied ms one k1 node (set_previous prev) → Retied one two k2 node (set_next next)
+      → Step two three prev (set_next node) → Step three four next (set_previous node)
+      → get_elem? order j ≡ some a → j < i → IsWord ms order j a
+      → (j + 1 ≡ i → get_elem? rest (j + 1) ≡ some node)
+      → (j + 1 ≢ i → get_elem? order (j + 1) ≡ get_elem? rest (j + 1))
+      → before order j ≡ before rest j
+      → IsWord four rest j a
+  low_word ms one two three four prev next node order rest i k1 k2 j a
+      are2 distinct out to_prev to_next step1 step2 step3 step4 old_at low (not_null, linked0)
+      next_new next_same before_same =
+      let not_node : node.address ≢ a.address = λ same. out j a old_at (sym same) in
+      let linked2 : Linked two a (before order j) (get_elem? order (j + 1)) =
+          linked_keep one two k2 node (set_next next) a (before order j) (get_elem? order (j + 1)) step2 not_node
+            (linked_keep ms one k1 node (set_previous prev) a (before order j) (get_elem? order (j + 1)) step1
+              not_node linked0) in
+      let split : (j + 1 ≡ i) ⊎ (j + 1 ≢ i) = omega in
+      let linked3 : Linked three a (before order j) (get_elem? rest (j + 1)) =
+          elim split [
+            | inl is_prev ↦
+                let prev_at : before order i ≡ some a =
+                    subst (λ (n : ℕ). before order n ≡ some a) (as_same (suc j) i (omega only is_prev)) old_at in
+                let prev_is : prev ≡ a = subst (λ (o : Option Pointer). PointsTo prev o) prev_at to_prev in
+                elim step3 [
+                  | inl (_, (k, retied)) ↦
+                      let (n, at_n, pp, _) = linked2 in
+                      linked_next two three k a node (before order j) (get_elem? rest (j + 1)) are2
+                        (subst (λ (p : Pointer). Retied two three k p (set_next node)) prev_is retied)
+                        (n, at_n, pp)
+                        (subst (λ (o : Option Pointer). PointsTo node o) (sym (next_new is_prev)) refl)
+                  | inr (null, _) ↦ absurd (not_null (ap (λ (q : Pointer). q.address) (sym prev_is) ∙ null))
+                ]
+            | inr not_prev ↦
+                subst (λ (o : Option Pointer). Linked three a (before order j) o) (next_same not_prev)
+                  (step_keep two three prev (set_next node) a (before order j) (get_elem? order (j + 1)) step3
+                    (λ prev_not_null same.
+                      let (jp, is_suc, at_p) =
+                          before_some order i prev (points_some prev (before order i) to_prev prev_not_null) in
+                      not_prev (omega only (is_suc, distinct jp j prev a at_p old_at same)))
+                    linked2)
+          ] in
+      ( not_null
+      , subst (λ (o : Option Pointer). Linked four a o (get_elem? rest (j + 1))) before_same
+          (step_keep three four next (set_previous node) a (before order j) (get_elem? rest (j + 1)) step4
+            (λ next_not_null same.
+              absurd
+                (omega only (
+                  low,
+                  distinct i j next a (points_some next (get_elem? order i) to_next next_not_null) old_at same)))
+            linked3) )
+
+  -- A word after the new node. It was at `j`, and is now at `suc j`.
+  high_word :
+      (ms one two three four : List (Entry (Node Links A))) (prev next node : Pointer)
+      (order rest : List Pointer) (i k1 k2 j : ℕ) (a : Pointer)
+      → AreApart three → AreDistinct order → IsOut order node
+      → PointsTo prev (before order i) → PointsTo next (get_elem? order i)
+      → Retied ms one k1 node (set_previous prev) → Retied one two k2 node (set_next next)
+      → Step two three prev (set_next node) → Step three four next (set_previous node)
+      → get_elem? order j ≡ some a → i ≤ j → IsWord ms order j a
+      → get_elem? order (j + 1) ≡ get_elem? rest (suc j + 1)
+      → (j ≡ i → before rest (suc j) ≡ some node)
+      → (j ≢ i → before order j ≡ before rest (suc j))
+      → IsWord four rest (suc j) a
+  high_word ms one two three four prev next node order rest i k1 k2 j a
+      are3 distinct out to_prev to_next step1 step2 step3 step4 old_at high (not_null, linked0)
+      next_same before_new before_same =
+      let not_node : node.address ≢ a.address = λ same. out j a old_at (sym same) in
+      let linked3 : Linked three a (before order j) (get_elem? rest (suc j + 1)) =
+          subst (λ (o : Option Pointer). Linked three a (before order j) o) next_same
+            (step_keep two three prev (set_next node) a (before order j) (get_elem? order (j + 1)) step3
+              (λ prev_not_null same.
+                let (jp, is_suc, at_p) =
+                    before_some order i prev (points_some prev (before order i) to_prev prev_not_null) in
+                absurd (omega only (high, is_suc, distinct jp j prev a at_p old_at same)))
+              (linked_keep one two k2 node (set_next next) a (before order j) (get_elem? order (j + 1)) step2
+                not_node
+                (linked_keep ms one k1 node (set_previous prev) a (before order j) (get_elem? order (j + 1))
+                  step1 not_node linked0))) in
+      let split : (j ≡ i) ⊎ (j ≢ i) = omega in
+      ( not_null
+      , elim split [
+          | inl is_next ↦
+              let next_at : get_elem? order i ≡ some a =
+                  subst (λ (n : ℕ). get_elem? order n ≡ some a) is_next old_at in
+              let next_is : next ≡ a = subst (λ (o : Option Pointer). PointsTo next o) next_at to_next in
+              elim step4 [
+                | inl (_, (k, retied)) ↦
+                    let (n, at_n, _, pn) = linked3 in
+                    linked_previous three four k a node (before rest (suc j)) (get_elem? rest (suc j + 1)) are3
+                      (subst (λ (p : Pointer). Retied three four k p (set_previous node)) next_is retied)
+                      (n, at_n, pn)
+                      (subst (λ (o : Option Pointer). PointsTo node o) (sym (before_new is_next)) refl)
+                | inr (null, _) ↦ absurd (not_null (ap (λ (q : Pointer). q.address) (sym next_is) ∙ null))
+              ]
+          | inr not_next ↦
+              subst (λ (o : Option Pointer). Linked four a o (get_elem? rest (suc j + 1))) (before_same not_next)
+                (step_keep three four next (set_previous node) a (before order j) (get_elem? rest (suc j + 1))
+                  step4
+                  (λ next_not_null same.
+                    not_next
+                      (sym
+                        (distinct i j next a (points_some next (get_elem? order i) to_next next_not_null) old_at
+                          same)))
+                  linked3)
+        ] )
+
+  -- The new node.
+  new_word :
+      (ms one two three four : List (Entry (Node Links A))) (prev next node : Pointer)
+      (order rest : List Pointer) (i k1 k2 : ℕ)
+      → AreApart one → IsOut order node → node.address ≢ 0
+      → PointsTo prev (before order i) → PointsTo next (get_elem? order i)
+      → Retied ms one k1 node (set_previous prev) → Retied one two k2 node (set_next next)
+      → Step two three prev (set_next node) → Step three four next (set_previous node)
+      → before order i ≡ before rest i
+      → get_elem? order i ≡ get_elem? rest (i + 1)
+      → IsWord four rest i node
+  new_word ms one two three four prev next node order rest i k1 k2
+      are1 out not_null to_prev to_next step1 step2 step3 step4 before_same next_same =
+      let linked2 : Linked two node (before rest i) (get_elem? rest (i + 1)) =
+          linked_next one two k2 node next (before rest i) (get_elem? rest (i + 1)) are1 step2
+            (previous_set ms one k1 node prev (before rest i) step1
+              (subst (λ (o : Option Pointer). PointsTo prev o) before_same to_prev))
+            (subst (λ (o : Option Pointer). PointsTo next o) next_same to_next) in
+      ( not_null
+      , step_keep three four next (set_previous node) node (before rest i) (get_elem? rest (i + 1)) step4
+          (λ next_not_null same.
+            out i next (points_some next (get_elem? order i) to_next next_not_null) same)
+          (step_keep two three prev (set_next node) node (before rest i) (get_elem? rest (i + 1)) step3
+            (λ prev_not_null same.
+              let (jp, _, at_p) =
+                  before_some order i prev (points_some prev (before order i) to_prev prev_not_null) in
+              out jp prev at_p same)
+            linked2) )
+
+  -- What `link_after` does to the list.
+  pub linked :
+      (ms one two three four : List (Entry (Node Links A))) (first first' prev next node : Pointer)
+      (order : List Pointer) (i k1 k2 : ℕ)
+      → AreApart ms → WordList ms first order → CanLink ms order i node prev
+      → PointsTo next (get_elem? order i)
+      → Retied ms one k1 node (set_previous prev) → Retied one two k2 node (set_next next)
+      → Step two three prev (set_next node) → FirstLinked first first' prev node
+      → Step three four next (set_previous node)
+      → WordList four first' (with_one order i node)
+  linked ms one two three four first first' prev next node order i k1 k2
+      are (starts, distinct, words) (inside, to_prev, out, not_null, _) to_next step1 step2 step3 firsts step4 =
+      let are1 = apart_retied ms one k1 node (set_previous prev) are step1 in
+      let are2 = apart_retied one two k2 node (set_next next) are1 step2 in
+      let are3 = step_apart two three prev (set_next node) are2 step3 in
+      ( elim firsts [
+          | inl (prev_not_null, same) ↦
+              let (j, is_suc, _) =
+                  before_some order i prev (points_some prev (before order i) to_prev prev_not_null) in
+              subst (λ (p : Pointer). PointsTo p (get_elem? (with_one order i node) 0)) (sym same)
+                (subst (λ (o : Option Pointer). PointsTo first o)
+                  (sym (with_low order i 0 node inside (omega only is_suc))) starts)
+          | inr (null, same) ↦
+              let i_zero : i ≡ 0 =
+                  null_before ms first order i prev (starts, distinct, words) inside to_prev null in
+              let at_0 : get_elem? (with_one order i node) 0 ≡ some node =
+                  subst (λ (n : ℕ). get_elem? (with_one order i node) n ≡ some node) i_zero
+                    (with_here order i node inside) in
+              subst (λ (o : Option Pointer). PointsTo first' o) (sym at_0) same
+        ]
+      , λ j1 j2 a b at_1 at_2 same.
+          elim (with_class order i j1 node a inside at_1) [
+            | inl (low1, old1) ↦
+                elim (with_class order i j2 node b inside at_2) [
+                  | inl (low2, old2) ↦ distinct j1 j2 a b old1 old2 same
+                  | inr rest2 ↦
+                      elim rest2 [
+                        | inl (_, is_node) ↦
+                            absurd (out j1 a old1 (same ∙ ap (λ (q : Pointer). q.address) is_node))
+                        | inr (j0, is_suc, high2, old2) ↦
+                            absurd (omega only (low1, high2, distinct j1 j0 a b old1 old2 same))
+                      ]
+                ]
+            | inr rest1 ↦
+                elim rest1 [
+                  | inl (here1, is_node1) ↦
+                      elim (with_class order i j2 node b inside at_2) [
+                        | inl (low2, old2) ↦
+                            absurd (out j2 b old2 (sym same ∙ ap (λ (q : Pointer). q.address) is_node1))
+                        | inr rest2 ↦
+                            elim rest2 [
+                              | inl (here2, _) ↦ omega only (here1, here2)
+                              | inr (j0, _, _, old2) ↦
+                                  absurd (out j0 b old2 (sym same ∙ ap (λ (q : Pointer). q.address) is_node1))
+                            ]
+                      ]
+                  | inr (j0, is_suc1, high1, old1) ↦
+                      elim (with_class order i j2 node b inside at_2) [
+                        | inl (low2, old2) ↦
+                            absurd (omega only (low2, high1, distinct j0 j2 a b old1 old2 same))
+                        | inr rest2 ↦
+                            elim rest2 [
+                              | inl (_, is_node) ↦
+                                  absurd (out j0 a old1 (same ∙ ap (λ (q : Pointer). q.address) is_node))
+                              | inr (j3, is_suc2, _, old2) ↦
+                                  omega only (is_suc1, is_suc2, distinct j0 j3 a b old1 old2 same)
+                            ]
+                      ]
+                ]
+          ]
+      , λ j a found.
+          elim (with_class order i j node a inside found) [
+            | inl (low, old_at) ↦
+                low_word ms one two three four prev next node order (with_one order i node) i k1 k2 j a
+                  are2 distinct out to_prev to_next step1 step2 step3 step4 old_at low (words j a old_at)
+                  (λ is_prev.
+                    subst (λ (n : ℕ). get_elem? (with_one order i node) n ≡ some node)
+                      (as_same i (j + 1) (omega only is_prev)) (with_here order i node inside))
+                  (λ not_prev. sym (with_low order i (j + 1) node inside (omega only (low, not_prev))))
+                  (sym (before_with_low order i j node inside (omega only low)))
+            | inr rest ↦
+                elim rest [
+                  | inl (here, is_node) ↦
+                      subst (λ (n : ℕ). IsWord four (with_one order i node) n a) (sym here)
+                        (subst (λ (p : Pointer). IsWord four (with_one order i node) i p) (sym is_node)
+                          (new_word ms one two three four prev next node order (with_one order i node) i k1 k2
+                            are1 out not_null to_prev to_next step1 step2 step3 step4
+                            (sym (before_with_low order i i node inside omega))
+                            ( sym (with_high order i i node inside omega)
+                            ∙ ap (get_elem? (with_one order i node)) (as_same (suc i) (i + 1) omega) )))
+                  | inr (j0, is_suc, high, old_at) ↦
+                      subst (λ (n : ℕ). IsWord four (with_one order i node) n a) (sym is_suc)
+                        (high_word ms one two three four prev next node order (with_one order i node) i k1 k2 j0 a
+                          are3 distinct out to_prev to_next step1 step2 step3 step4 old_at high (words j0 a old_at)
+                          ( ap (get_elem? order) (as_same (j0 + 1) (suc j0) omega)
+                          ∙ sym (with_high order i (suc j0) node inside (omega only high))
+                          ∙ ap (get_elem? (with_one order i node)) (as_same (suc (suc j0)) (suc j0 + 1) omega) )
+                          (λ is_next.
+                            subst (λ (n : ℕ). get_elem? (with_one order i node) n ≡ some node)
+                              (as_same i j0 (omega only is_next)) (with_here order i node inside))
+                          (λ not_next. high_before order i j0 node inside (omega only (high, not_next))))
+                ]
+          ] )
+
+mod _ {A : Type 0} where
+  -- The `next` that `link_after` reads from the node before.
+  pub next_of_previous : (ms : List (Entry (Node Links A))) (first : Pointer) (order : List Pointer) (i : ℕ)
+      (prev next : Pointer) (seen : Node Links A) (links : Links) (value : A) (p n : Pointer)
+      → WordList ms first order → PointsTo prev (before order i) → prev.address ≢ 0
+      → ((index : ℕ) → IsAt ms index prev → get_elem? ms index ≡ some (entry prev seen))
+      → seen ≡ record { links = links; value = value }
+      → links ≡ record { previous = p; next = n }
+      → next ≡ n
+      → PointsTo next (get_elem? order i)
+  next_of_previous ms first order i prev next seen links value p n list to_prev not_null has is_node is_links is =
+      let (j, is_suc, at_p) = before_some order i prev (points_some prev (before order i) to_prev not_null) in
+      let points = links_point ms first order j prev seen links value p n list at_p has is_node is_links in
+      subst (λ (q : Pointer). PointsTo q (get_elem? order i)) (sym is)
+        (subst (λ (m : ℕ). PointsTo n (get_elem? order m)) (as_same (j + 1) i (omega only is_suc)) points.1)
+
+  -- The `next` that it takes from `first_word`.
+  pub next_of_first : (ms : List (Entry (Node Links A))) (first : Pointer) (order : List Pointer) (i : ℕ)
+      (prev next : Pointer)
+      → WordList ms first order → i ≤ length order → PointsTo prev (before order i) → prev.address ≡ 0
+      → next ≡ first
+      → PointsTo next (get_elem? order i)
+  next_of_first ms first order i prev next (starts, distinct, words) inside to_prev null is =
+      let i_zero : i ≡ 0 = null_before ms first order i prev (starts, distinct, words) inside to_prev null in
+      subst (λ (q : Pointer). PointsTo q (get_elem? order i)) (sym is)
+        (subst (λ (m : ℕ). PointsTo first (get_elem? order m)) (sym i_zero) starts)
+
+  pub can_held : (ms : List (Entry (Node Links A))) (order : List Pointer) (i : ℕ) (node prev : Pointer)
+      → CanLink ms order i node prev → (k : ℕ) × IsAt ms k node
+  can_held ms order i node prev (_, _, _, _, (n, (k, found))) = (k, is_at ms k node n found)
+
+  pub linking_same : (old new : List (Entry (Node Links A))) (node prev next : Pointer)
+      → Linking old new node prev next → SameValues old new
+  linking_same old new node prev next (one, two, k1, k2, first, second, third) =
+      step_same old two new prev (set_next node)
+        (same_retied old one two k2 node (set_next next)
+          (same_retied old old one k1 node (set_previous prev) (same_refl old) first) second)
+        third
+
+  pub linking_apart : (old new : List (Entry (Node Links A))) (node prev next : Pointer)
+      → AreApart old → Linking old new node prev next → AreApart new
+  linking_apart old new node prev next are (one, two, k1, k2, first, second, third) =
+      step_apart two new prev (set_next node)
+        (apart_retied one two k2 node (set_next next)
+          (apart_retied old one k1 node (set_previous prev) are first) second)
+        third
+
+-- ---- Giving a node's place in the list to another
+
+before_set : (order : List Pointer) (i j : ℕ) (x : Pointer) → j ≢ i + 1
+    → before order j ≡ before (set order i x) j
+before_set _ _ zero _ _ = refl
+before_set order i (suc j) x other = sym (at_set_other order i j x (omega only other))
+
+mod _ {A : Type 0} where
+  -- A node that was not in the list, once its links and its neighbors' are written.
+  fresh_word :
+      (ms one two three four : List (Entry (Node Links A))) (prev next node : Pointer)
+      (rest : List Pointer) (i k1 k2 : ℕ)
+      → AreApart one → node.address ≢ 0
+      → PointsTo prev (before rest i) → PointsTo next (get_elem? rest (i + 1))
+      → (prev.address ≢ 0 → prev.address ≢ node.address) → (next.address ≢ 0 → next.address ≢ node.address)
+      → Retied ms one k1 node (set_previous prev) → Retied one two k2 node (set_next next)
+      → Step two three prev (set_next node) → Step three four next (set_previous node)
+      → IsWord four rest i node
+  fresh_word ms one two three four prev next node rest i k1 k2
+      are1 not_null to_prev to_next prev_other next_other step1 step2 step3 step4 =
+      ( not_null
+      , step_keep three four next (set_previous node) node (before rest i) (get_elem? rest (i + 1)) step4
+          next_other
+          (step_keep two three prev (set_next node) node (before rest i) (get_elem? rest (i + 1)) step3
+            prev_other
+            (linked_next one two k2 node next (before rest i) (get_elem? rest (i + 1)) are1 step2
+              (previous_set ms one k1 node prev (before rest i) step1 to_prev)
+              to_next)) )
+
+  -- A word that keeps its place, while `node` takes the place at `i`.
+  placed_word :
+      (ms one two three four : List (Entry (Node Links A))) (prev next node : Pointer)
+      (order rest : List Pointer) (i k1 k2 j : ℕ) (a : Pointer)
+      → AreApart two → AreApart three → AreDistinct order → IsOut order node
+      → PointsTo prev (before order i) → PointsTo next (get_elem? order (i + 1))
+      → Retied ms one k1 node (set_previous prev) → Retied one two k2 node (set_next next)
+      → Step two three prev (set_next node) → Step three four next (set_previous node)
+      → get_elem? order j ≡ some a → j ≢ i → IsWord ms order j a
+      → (j + 1 ≡ i → get_elem? rest (j + 1) ≡ some node)
+      → (j + 1 ≢ i → get_elem? order (j + 1) ≡ get_elem? rest (j + 1))
+      → (j ≡ i + 1 → before rest j ≡ some node)
+      → (j ≢ i + 1 → before order j ≡ before rest j)
+      → IsWord four rest j a
+  placed_word ms one two three four prev next node order rest i k1 k2 j a
+      are2 are3 distinct out to_prev to_next step1 step2 step3 step4 old_at not_i (not_null, linked0)
+      next_new next_same before_new before_same =
+      let not_node : node.address ≢ a.address = λ same. out j a old_at (sym same) in
+      let linked2 : Linked two a (before order j) (get_elem? order (j + 1)) =
+          linked_keep one two k2 node (set_next next) a (before order j) (get_elem? order (j + 1)) step2 not_node
+            (linked_keep ms one k1 node (set_previous prev) a (before order j) (get_elem? order (j + 1)) step1
+              not_node linked0) in
+      let split1 : (j + 1 ≡ i) ⊎ (j + 1 ≢ i) = omega in
+      let linked3 : Linked three a (before order j) (get_elem? rest (j + 1)) =
+          elim split1 [
+            | inl is_prev ↦
+                let prev_at : before order i ≡ some a =
+                    subst (λ (n : ℕ). before order n ≡ some a) (as_same (suc j) i (omega only is_prev)) old_at in
+                let prev_is : prev ≡ a = subst (λ (o : Option Pointer). PointsTo prev o) prev_at to_prev in
+                elim step3 [
+                  | inl (_, (k, retied)) ↦
+                      let (n, at_n, pp, _) = linked2 in
+                      linked_next two three k a node (before order j) (get_elem? rest (j + 1)) are2
+                        (subst (λ (p : Pointer). Retied two three k p (set_next node)) prev_is retied)
+                        (n, at_n, pp)
+                        (subst (λ (o : Option Pointer). PointsTo node o) (sym (next_new is_prev)) refl)
+                  | inr (null, _) ↦ absurd (not_null (ap (λ (q : Pointer). q.address) (sym prev_is) ∙ null))
+                ]
+            | inr not_prev ↦
+                subst (λ (o : Option Pointer). Linked three a (before order j) o) (next_same not_prev)
+                  (step_keep two three prev (set_next node) a (before order j) (get_elem? order (j + 1)) step3
+                    (λ prev_not_null same.
+                      let (jp, is_suc, at_p) =
+                          before_some order i prev (points_some prev (before order i) to_prev prev_not_null) in
+                      not_prev (omega only (is_suc, distinct jp j prev a at_p old_at same)))
+                    linked2)
+          ] in
+      let split2 : (j ≡ i + 1) ⊎ (j ≢ i + 1) = omega in
+      ( not_null
+      , elim split2 [
+          | inl is_next ↦
+              let next_at : get_elem? order (i + 1) ≡ some a =
+                  subst (λ (n : ℕ). get_elem? order n ≡ some a) is_next old_at in
+              let next_is : next ≡ a = subst (λ (o : Option Pointer). PointsTo next o) next_at to_next in
+              elim step4 [
+                | inl (_, (k, retied)) ↦
+                    let (n, at_n, _, pn) = linked3 in
+                    linked_previous three four k a node (before rest j) (get_elem? rest (j + 1)) are3
+                      (subst (λ (p : Pointer). Retied three four k p (set_previous node)) next_is retied)
+                      (n, at_n, pn)
+                      (subst (λ (o : Option Pointer). PointsTo node o) (sym (before_new is_next)) refl)
+                | inr (null, _) ↦ absurd (not_null (ap (λ (q : Pointer). q.address) (sym next_is) ∙ null))
+              ]
+          | inr not_next ↦
+              subst (λ (o : Option Pointer). Linked four a o (get_elem? rest (j + 1))) (before_same not_next)
+                (step_keep three four next (set_previous node) a (before order j) (get_elem? rest (j + 1)) step4
+                  (λ next_not_null same.
+                    not_next
+                      (sym
+                        (distinct (i + 1) j next a
+                          (points_some next (get_elem? order (i + 1)) to_next next_not_null) old_at same)))
+                  linked3)
+        ] )
+
+  -- What `take_place` does to the list.
+  pub placed :
+      (ms one two three four : List (Entry (Node Links A))) (first first' prev next node child : Pointer)
+      (order : List Pointer) (i k1 k2 : ℕ)
+      → AreApart ms → WordList ms first order → get_elem? order i ≡ some child → IsFree ms order node
+      → PointsTo prev (before order i) → PointsTo next (get_elem? order (i + 1))
+      → Retied ms one k1 node (set_previous prev) → Retied one two k2 node (set_next next)
+      → Step two three prev (set_next node) → FirstPlaced first first' prev node child
+      → Step three four next (set_previous node)
+      → WordList four first' (set order i node)
+  placed ms one two three four first first' prev next node child order i k1 k2
+      are (starts, distinct, words) at_i (out, not_null, _) to_prev to_next step1 step2 step3 firsts step4 =
+      let inside : i < length order = at_bound order i at_i in
+      let are1 = apart_retied ms one k1 node (set_previous prev) are step1 in
+      let are2 = apart_retied one two k2 node (set_next next) are1 step2 in
+      let are3 = step_apart two three prev (set_next node) are2 step3 in
+      let here : get_elem? (set order i node) i ≡ some node = at_set_same order i node inside in
+      ( elim firsts [
+          | inl (prev_not_null, same) ↦
+              let (j, is_suc, _) =
+                  before_some order i prev (points_some prev (before order i) to_prev prev_not_null) in
+              subst (λ (p : Pointer). PointsTo p (get_elem? (set order i node) 0)) (sym same)
+                (subst (λ (o : Option Pointer). PointsTo first o)
+                  (sym (at_set_other order i 0 node (omega only is_suc))) starts)
+          | inr (null, way) ↦
+              let i_zero : i ≡ 0 =
+                  null_before ms first order i prev (starts, distinct, words) (omega only inside) to_prev null in
+              let at_0 : get_elem? order 0 ≡ some child =
+                  subst (λ (n : ℕ). get_elem? order n ≡ some child) i_zero at_i in
+              elim way [
+                | inl (_, same) ↦
+                    subst (λ (o : Option Pointer). PointsTo first' o)
+                      (sym (subst (λ (n : ℕ). get_elem? (set order i node) n ≡ some node) i_zero here)) same
+                | inr (differs, _) ↦
+                    absurd
+                      (differs
+                        (ap (λ (q : Pointer). q.address)
+                          (subst (λ (o : Option Pointer). PointsTo first o) at_0 starts)))
+              ]
+        ]
+      , λ j1 j2 a b at_1 at_2 same.
+          let split1 : (j1 ≡ i) ⊎ (j1 ≢ i) = omega in
+          let split2 : (j2 ≡ i) ⊎ (j2 ≢ i) = omega in
+          elim split1 [
+            | inl here1 ↦
+                elim split2 [
+                  | inl here2 ↦ omega only (here1, here2)
+                  | inr other2 ↦
+                      let is_node : a ≡ node =
+                          grind only (here, subst (λ (n : ℕ). get_elem? (set order i node) n ≡ some a) here1 at_1) in
+                      absurd
+                        (out j2 b (sym (at_set_other order i j2 node other2) ∙ at_2)
+                          (sym same ∙ ap (λ (q : Pointer). q.address) is_node))
+                ]
+            | inr other1 ↦
+                elim split2 [
+                  | inl here2 ↦
+                      let is_node : b ≡ node =
+                          grind only (here, subst (λ (n : ℕ). get_elem? (set order i node) n ≡ some b) here2 at_2) in
+                      absurd
+                        (out j1 a (sym (at_set_other order i j1 node other1) ∙ at_1)
+                          (same ∙ ap (λ (q : Pointer). q.address) is_node))
+                  | inr other2 ↦
+                      distinct j1 j2 a b (sym (at_set_other order i j1 node other1) ∙ at_1)
+                        (sym (at_set_other order i j2 node other2) ∙ at_2) same
+                ]
+          ]
+      , λ j a found.
+          let split : (j ≡ i) ⊎ (j ≢ i) = omega in
+          elim split [
+            | inl is_here ↦
+                let is_node : a ≡ node =
+                    grind only (here, subst (λ (n : ℕ). get_elem? (set order i node) n ≡ some a) is_here found) in
+                subst (λ (n : ℕ). IsWord four (set order i node) n a) (sym is_here)
+                  (subst (λ (p : Pointer). IsWord four (set order i node) i p) (sym is_node)
+                    (fresh_word ms one two three four prev next node (set order i node) i k1 k2
+                      are1 not_null
+                      (subst (λ (o : Option Pointer). PointsTo prev o) (before_set order i i node omega) to_prev)
+                      (subst (λ (o : Option Pointer). PointsTo next o)
+                        (sym (at_set_other order i (i + 1) node omega)) to_next)
+                      (λ prev_not_null same.
+                        let (jp, _, at_p) =
+                            before_some order i prev (points_some prev (before order i) to_prev prev_not_null) in
+                        out jp prev at_p same)
+                      (λ next_not_null same.
+                        out (i + 1) next (points_some next (get_elem? order (i + 1)) to_next next_not_null) same)
+                      step1 step2 step3 step4))
+            | inr other ↦
+                let old_at : get_elem? order j ≡ some a = sym (at_set_other order i j node other) ∙ found in
+                placed_word ms one two three four prev next node order (set order i node) i k1 k2 j a
+                  are2 are3 distinct out to_prev to_next step1 step2 step3 step4 old_at other (words j a old_at)
+                  (λ is_prev.
+                    subst (λ (n : ℕ). get_elem? (set order i node) n ≡ some node)
+                      (as_same i (j + 1) (omega only is_prev)) here)
+                  (λ not_prev. sym (at_set_other order i (j + 1) node not_prev))
+                  (λ is_next.
+                    subst (λ (n : ℕ). before (set order i node) n ≡ some node)
+                      (as_same (suc i) j (omega only is_next)) here)
+                  (λ not_next. before_set order i j node not_next)
+          ] )
+
+mod _ {A : Type 0} where
+  pub free_held : (ms : List (Entry (Node Links A))) (order : List Pointer) (node : Pointer)
+      → IsFree ms order node → (k : ℕ) × IsAt ms k node
+  free_held ms order node (_, _, (n, (k, found))) = (k, is_at ms k node n found)

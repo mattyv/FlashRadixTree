@@ -1,0 +1,83 @@
+REPLAY: link_word links at the front of the list, whatever the key
+--- code:
+    words::link_after(nodes, first_word, node, prev);
+  ->
+    let _ = prev;
+    words::link_after(nodes, first_word, node, ptr::null_mut());
+--- answers dropped: link_word-returns-clause-placed
+--- answers adapted:
+    let (i, link) =
+        can_link known.args.nodes.old order known.args.node known.prev_word_node-prev.result known.requires.shaped can
+          known.prev_word_node-prev.ensures.word in
+    (order, i, list, link)
+  ->
+    let (_, out, (e, found, is, _)) = can in
+    let (root, key, shape) = known.requires.shaped in
+    (order, 0, list, (omega, known.null_mut.ensures.value, out, found_real (heap known.args.nodes.old) root key shape known.args.node.address e found, found_node known.args.nodes.old known.args.node (e, found, is)))
+      let (i, link) =
+          can_link known.args.nodes.old order known.args.node known.prev_word_node-prev.result known.requires.shaped can
+            known.prev_word_node-prev.ensures.word in
+      ( with_one order i known.args.node
+      , known.link_after.ensures.linked order i list link
+  ->
+      let (_, out, (e, found, is, _)) = can in
+      let (root, key, shape) = known.requires.shaped in
+      let i : ℕ = 0 in
+      ( with_one order i known.args.node
+      , known.link_after.ensures.linked order i list (omega, known.null_mut.ensures.value, out, found_real (heap known.args.nodes.old) root key shape known.args.node.address e found, found_node known.args.nodes.old known.args.node (e, found, is))
+(threaded_linked (heap known.args.nodes.old) order i known.args.node link.0 can)
+  ->
+(threaded_linked (heap known.args.nodes.old) order i known.args.node omega can)
+from Rattle.std.specs.Collections.BTree use entries
+
+  ->
+from Rattle.std.specs.Collections.BTree use entries
+from Rattle.flash_radix_tree.crate.proofs.Heap use found_node
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (65 packages loaded, 4551 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8334 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8352 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 163 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `link_word` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:172:1
+    |
+172 | fn link_word<V>(nodes: &mut Blocks<Node<Links, TreeNode<V>>>, first_word: &mut Address, node: Address)
+    | ^
+      this-call : ThisCall
+      args : { nodes : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); first_word : MutValue PointerValue; node : PointerValue; }
+      requires : ⟦apart : specs.apart.AreApart nodes.old; shaped : specs.tree.Shaped (specs.tree.heap nodes.old); full : specs.tree.AreFull (specs.tree.heap nodes.old) 0; listed : (order : List specs.words.Pointer) × specs.words.WordList nodes.old first_word.old order × specs.tree.CanThread (specs.tree.heap nodes.old) order node⟧ where nodes = args.nodes, first_word = args.first_word, node = args.node
+      prev_word_node-prev : { result : PointerValue; ensures : ⟦word : specs.tree.IsWordBefore (specs.tree.heap nodes.now) node result; before : specs.tree.IsJustBefore (specs.tree.heap nodes.now) node result⟧ where nodes = { now = args.nodes.old; }, node = args.node, result = prev_word_node-prev.result; }
+      null_mut : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut.result; }; }
+      link_after : { result : ⊤; ensures : ⟦apart : specs.apart.AreApart nodes.new; kept : specs.words.SameValues nodes.old nodes.new; linked : (order : List specs.words.Pointer) (i : ℕ) → specs.words.WordList nodes.old first_word.old order → specs.words.CanLink nodes.old order i node prev → specs.words.WordList nodes.new first_word.new (specs.linked.with_one order i node)⟧ where nodes = args.nodes, first_word = args.first_word, node = args.node, prev = null_mut.result; }
+    goal returns-clause-placed, line 196 : ⟦(root : specs.words.Pointer) (es : specs.model.Entries V) (word : List ℕ) (v : V) → specs.tree.Awaits root first_word.old nodes.old node es word v → specs.tree.Stands root first_word.new nodes.new (specs.model.put word v es)⟧ where nodes = args.nodes, first_word = args.first_word, node = args.node
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use link_word-returns-clause-placed-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub link_word-returns-clause-placed {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → link_word-returns-clause-placed-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      link_word-returns-clause-placed generics known = grind_qf
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 12.225s, Critical Path: 7.17s
+INFO: 3 processes: 82 action cache hit, 2 internal, 1 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

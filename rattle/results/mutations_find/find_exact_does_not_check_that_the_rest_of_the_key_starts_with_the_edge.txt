@@ -1,0 +1,50 @@
+MUTATION: find_exact: does not check that the rest of the key starts with the edge
+--- replaced:
+            if !remaining.starts_with(edge) {
+                return None;
+            } else if node.value.is_some() && remaining == edge {
+--- with:
+            if false {
+                return None;
+            } else if node.value.is_some() && remaining == edge {
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: module `Rattle.flash_radix_tree.crate.needs` has no `impl-FlashRadixTree-V-2-find_exact-returns-then-not-starts_with-clause-found-goal`
+   --> flash_radix_tree/proofs/Tree.antt:108:5
+    |
+108 |     impl-FlashRadixTree-V-2-find_exact-returns-then-not-starts_with-clause-found-goal,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      that can be named from here (names in it that begin alike: `impl-FlashRadixTree-V-2-find_exact-returns-then-clause-found-goal`, `impl-FlashRadixTree-V-2-find_exact-returns-then-eq-clause-found-goal`
+      `impl-FlashRadixTree-V-2-find_exact-returns-then-is_empty-clause-found-goal`, `impl-FlashRadixTree-V-2-find_exact-returns-clause-found-goal`
+      `impl-FlashRadixTree-V-2-find_exact-returns-else-len-seen-clause-found-goal`, `impl-FlashRadixTree-V-2-find_exact-returns-in-None-clause-found-goal`
+      `impl-FlashRadixTree-V-2-find_exact-at-get_at-node-requires-clause-apart`, `impl-FlashRadixTree-V-2-find_exact-at-get_at-node-requires-clause-held`)
+
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-find_exact-known-25` has no field `starts_with`
+    --> flash_radix_tree/proofs/Tree.antt:2476:26
+     |
+2476 |         grind only (known.starts_with.ensures.value, known.if-not-starts_with.is, known.as_slice-edge.ensures.value) in
+     |                          ^^^^^^^^^^^^
+      the fields that can be named here are `seen`, `at-index-remaining-requires`, `index-remaining`, `at-in_bounds-key-2`, `element-key-2`, `ranges-key-2`, `at-overflow_add-seen-then-len-seen`, `at-overflow_add-seen`, `if-len-seen`, `len-then-len-seen`, `before`, `len`, `len-else-is_some`, `not-then-is_some`, `is_some`, `if`, `at-get_at-node-requires-clause-held`, `get_at-node`, `fields_of-value-2`,
+        `as_slice-edge`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `get`, `loop-current-test`, `ranges-loop-current`, `is_null`, `at-loop-current-init`, `loop-current`, `at-in_bounds-key`, `element-key`, `ranges-key`, `if-is_empty`, `is_empty`, `this-call`, `args`, `target`, `target-width`, `wide_words`, and 1 more
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.180s, Critical Path: 6.21s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

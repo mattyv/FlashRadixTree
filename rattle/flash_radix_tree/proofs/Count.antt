@@ -1,0 +1,143 @@
+-- Lemmas for `len` and `is_empty` (layer 6): the list of words is as long as the count of the blocks that have a
+-- value, so `size` is the number of entries. No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Apart use AreApart
+from Rattle.blocks.specs.Linked use Entry, Links, Node
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound
+from Rattle.flash_radix_tree.crate.proofs.Chain use without_high, without_low
+from Rattle.flash_radix_tree.crate.proofs.Heap use member_find, new_here, values_apart
+from Rattle.flash_radix_tree.crate.proofs.Model use less_one
+from Rattle.flash_radix_tree.crate.proofs.Shape use found_real, root_found
+from Rattle.flash_radix_tree.specs.Model use Entries
+from Rattle.flash_radix_tree.specs.Tree use IsWhole, Represents, Stands, count, find, heap, one_if_word, values
+from Rattle.flash_radix_tree.specs.Words use AreDistinct
+from Rattle.flash_radix_tree.types use TreeNode
+from RattleLanguage.Value use Pointer
+from native.List use get_elem?, length, lengths
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ {V : Type 0} where
+  -- Each pointer of `order` is at a block with a value.
+  abbrev AllWords : List (Entry (TreeNode V)) → List Pointer → Type 0
+  AllWords vs order =
+      (j : ℕ) (p : Pointer) → get_elem? order j ≡ some p
+      → (e : Entry (TreeNode V)) × (find vs p.address ≡ some e) × (e.value.value ≢ none)
+
+  -- Each block with a value is at a pointer of `order`.
+  abbrev AllListed : List (Entry (TreeNode V)) → List Pointer → Type 0
+  AllListed vs order =
+      (i : ℕ) (e : Entry (TreeNode V)) → get_elem? vs i ≡ some e → e.value.value ≢ none
+      → (j : ℕ) × (p : Pointer) × (get_elem? order j ≡ some p) × (p.address ≡ e.address.address)
+
+  -- Where an entry of a list less one was in the whole list.
+  was_at : (order : List Pointer) (j i : ℕ) (a : Pointer) → j < length order
+      → get_elem? (less_one order j) i ≡ some a
+      → (io : ℕ) × (get_elem? order io ≡ some a) × (((i < j) × (io ≡ i)) ⊎ ((j ≤ i) × (io ≡ suc i)))
+  was_at order j i a inside at_i =
+      let split : (i < j) ⊎ (j ≤ i) = omega in
+      elim split [
+        | inl low ↦ (i, sym (without_low order j i inside low) ∙ at_i, inl (low, refl))
+        | inr high ↦ (suc i, sym (without_high order j i inside high) ∙ at_i, inr (high, refl))
+      ]
+
+  -- With distinct addresses on both sides, the two lists are as long as each other. By induction on the blocks:
+  -- one with a value takes its pointer out of `order`.
+  counted_as : (vs : List (Entry (TreeNode V))) (order : List Pointer) (o : Option V)
+      → (x : Entry (TreeNode V)) (rest : List (Entry (TreeNode V))) → vs ≡ x ∷ rest → x.value.value ≡ o
+      → ((order' : List Pointer) → AreDistinct order' → AllWords rest order' → AllListed rest order'
+        → length order' ≡ count rest)
+      → AreApart (x ∷ rest) → AreDistinct order → AllWords (x ∷ rest) order → AllListed (x ∷ rest) order
+      → length order ≡ count (x ∷ rest)
+  counted_as vs order none x rest _ no_value below apart distinct members words =
+      let none_here : one_if_word x ≡ 0 =
+          ap (λ (o : Option V). elim o [ none ↦ 0 | some _ ↦ 1 ]) no_value in
+      let same =
+          below order distinct
+            (λ j p at_j.
+              let (e, found, valued) = members j p at_j in
+              let split : (p.address ≡ x.address.address) ⊎ (p.address ≢ x.address.address) = omega in
+              elim split [
+                | inl here ↦ absurd (valued (grind only (found, here, no_value)))
+                | inr other ↦ (e, grind only (found, other), valued)
+              ])
+            (λ i e at_i valued. words (suc i) e at_i valued) in
+      grind only (same, none_here)
+  counted_as vs order (some v) x rest _ has_value below apart distinct members words =
+      let one_here : one_if_word x ≡ 1 =
+          ap (λ (o : Option V). elim o [ none ↦ 0 | some _ ↦ 1 ]) has_value in
+      let (j, p, at_j, p_is) = words 0 x refl (λ no. absurd (grind only (no, has_value))) in
+      let inside = at_bound order j at_j in
+      let order' = less_one order j in
+      let same =
+          below order'
+            (λ i1 i2 a b at_1 at_2 same_place.
+              let (io1, at_o1, where1) = was_at order j i1 a inside at_1 in
+              let (io2, at_o2, where2) = was_at order j i2 b inside at_2 in
+              let same_o = distinct io1 io2 a b at_o1 at_o2 same_place in
+              omega only (same_o, where1, where2))
+            (λ i a at_i.
+              let (io, at_o, place) = was_at order j i a inside at_i in
+              let (e, found, valued) = members io a at_o in
+              let other : a.address ≢ x.address.address =
+                  λ here.
+                    let same_o = distinct io j a p at_o at_j (here ∙ sym p_is) in
+                    omega only (same_o, place) in
+              (e, grind only (found, other), valued))
+            (λ i e at_i valued.
+              let (j2, p2, at_j2, p2_is) = words (suc i) e at_i valued in
+              let other : x.address.address ≢ e.address.address = new_here x.address.address rest i e apart.0 at_i in
+              let differ : j2 ≢ j = λ same_j. other (grind only (same_j, at_j2, at_j, p2_is, p_is)) in
+              let split : (j2 < j) ⊎ (j < j2) = omega only differ in
+              elim split [
+                | inl low ↦ (j2, p2, without_low order j j2 inside low ∙ at_j2, p2_is)
+                | inr high ↦
+                    ( j2 - 1
+                    , p2
+                    , without_high order j (j2 - 1) inside (omega only high)
+                      ∙ ap (get_elem? order) (omega only high) ∙ at_j2
+                    , p2_is )
+              ]) in
+      let longer : length order ≡ suc (length order') = grind only (lengths, inside) in
+      grind only (same, one_here, longer)
+
+  counted : (vs : List (Entry (TreeNode V))) (order : List Pointer)
+      → AreApart vs → AreDistinct order → AllWords vs order → AllListed vs order → length order ≡ count vs
+  counted [] [] _ _ _ _ = refl
+  counted [] (p ∷ _) _ _ members _ = let (_, found, _) = members 0 p refl in absurd (grind only found)
+  counted (x ∷ rest) order apart distinct members words =
+      counted_as (x ∷ rest) order x.value.value x rest refl refl
+        (λ order' distinct' members' words'. counted rest order' apart.1 distinct' members' words')
+        apart distinct members words
+
+  -- A tree that stands for `es` has as many entries as blocks with a value.
+  pub stands_count : (root first : Pointer) (ms : List (Entry (Node Links (TreeNode V)))) (es : Entries V)
+      → AreApart ms → Stands root first ms es → length es ≡ count (values ms)
+  stands_count root first ms es apart
+      (key, order, shape, _, _, _, (_, distinct, _), (members, words), (same_length, _), _) =
+      let h = heap ms in
+      let vs = values ms in
+      let same =
+          counted vs order (values_apart ms apart) distinct
+            (λ j p at_j. let (e, found, _, valued) = members j p at_j in (e, found, valued))
+            (λ i e at_i valued.
+              let found = member_find vs (values_apart ms apart) i e at_i in
+              let real = found_real h root key shape e.address.address e found in
+              let (j, at_j) = words e.address.address e found valued real in
+              (j, e.address, at_j, refl)) in
+      same_length ∙ same
+
+  -- `size` is the number of entries, of a cleared tree and of any other.
+  pub size_counted : (root first : Pointer) (size : ℕ) (ms : List (Entry (Node Links (TreeNode V)))) (es : Entries V)
+      → IsWhole root first size ms → Represents root first ms es → size ≡ length es
+  size_counted root first size ms es (inl (_, _, no_size, _)) (inl (_, _, _, none_in)) = grind only (no_size, none_in)
+  size_counted root first size ms es (inl (_, _, _, empty)) (inr (key, _, shape, _, _, _, _, _, _, _)) =
+      let (re, found, _) = root_found (heap ms) root key shape in
+      absurd (grind only (empty, found))
+  size_counted root first size ms es (inr (_, (key, shape), _, _, _)) (inl (_, _, empty, _)) =
+      let (re, found, _) = root_found (heap ms) root key shape in
+      absurd (grind only (empty, found))
+  size_counted root first size ms es (inr (apart, _, _, _, size_is)) (inr stands) =
+      size_is ∙ sym (stands_count root first ms es apart stands)

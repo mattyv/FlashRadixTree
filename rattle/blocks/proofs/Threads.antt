@@ -1,0 +1,65 @@
+-- What `Blocks` and `Lent` own and lend names no thread. Vendored from std:
+-- `in_each`, `blocks_own`, `blocks_lend` and `nodes_own` from specs/Lemmas/Threadless.antt,
+-- and the two `-threads-by_hand` answers from proofs/Concurrency/Threads.antt.
+from RattleGenerated.Prelude use ThisTarget
+mod Threads {𝓁} ⦃this_target : ThisTarget⦄ where
+from Rattle.alloc.specs.Lemmas.Threadless {𝓁} use in_allocation
+use Rattle.blocks.crate.goals {𝓁} as goals
+use Rattle.blocks.specs.Linked.Owning as linked
+use Rattle.blocks.types {𝓁} as types
+from RattleDescriptions.DataType {𝓁} use parameter_in, parameters_in
+from RattleLanguage.Types use Declarations
+from RattleOwnership.Builtin {𝓁} use Mut
+from RattleOwnership.Formula {𝓁} use Formula
+from RattleOwnership.Lifetime use Lifetime
+from RattleOwnership.Marking {𝓁} use
+    IsSend, IsSync, Known, LendsThreadless, OwnsThreadless, Rules, Threadless
+from RattleOwnership.Model use Model, unlisted
+from RattleOwnership.Name {𝓁} use Name, concrete_of
+from RattleTypes.Rules.Threadless {𝓁} use by_shape, in_both, in_true
+from std.List use List, [], ◌∷◌
+
+mod _ {relied_on : Rules} {K : Known relied_on} ⦃D : Declarations⦄ where
+  in_each : (P : Model → Formula)
+      → ((m : Model) → Threadless K (P m))
+      → (all : List Model) → Threadless K (linked.feach P all)
+  in_each _ _ [] = in_true
+  in_each P each (m ∷ rest) = in_both _ _ (each m) (in_each P each rest)
+
+  pub blocks_own : {T : Name} → IsSend K T → OwnsThreadless K (linked.definition T)
+  blocks_own {T} is_send m _ _ =
+      let freeing = in_allocation {K = K} in
+      in_both _ _
+        (in_each (linked.owned_block T) (hlevel (by_shape, is_send, freeing)) (unlisted m))
+        (hlevel by_shape)
+
+  pub blocks_lend : {T : Name} → IsSync K T → LendsThreadless K (linked.definition T)
+  blocks_lend {T} is_sync κ m _ =
+      in_each (linked.shared_block T κ) (hlevel (by_shape, is_sync)) (unlisted m)
+
+  pub nodes_own : {L : Name} (κ : Lifetime) (T : Name)
+      → IsSync K L
+      → IsSend K (Mut κ T)
+      → OwnsThreadless K (linked.lent_definition κ L T)
+  nodes_own {L} κ T links values m _ _ =
+      in_both _ _
+        (in_each (linked.lent_node κ (concrete_of (linked.node_name L T)) L T)
+          (hlevel (by_shape, links, values)) (unlisted m))
+        (hlevel by_shape)
+
+pub Blocks-threads-by_hand :
+    goals.Blocks-threads
+Blocks-threads-by_hand D K a =
+    let instance declarations = D in
+    (blocks_own, blocks_lend, λ is_sync sends. blocks_own (sends.each _ is_sync))
+
+pub Lent-threads-by_hand :
+    goals.Lent-threads
+Lent-threads-by_hand D K a =
+    let instance declarations = D in
+    let κ = (parameters_in types.Lent-head a).lifetime 0 in
+    let T = parameter_in types.Lent-head a 2 in
+    (λ _ links is_send. nodes_own κ T links (search by_shape depth 12), hlevel by_shape,
+      λ links is_sync sends.
+        let is_send = sends.each _ is_sync in
+        nodes_own κ T links (search (by_shape, is_send) depth 12))

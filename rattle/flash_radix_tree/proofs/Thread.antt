@@ -1,0 +1,70 @@
+-- Lemmas on putting a word into the list (layer 5): `_linkWord`. No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Linked use Entry, Links, Node, entry, with_one
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound
+from Rattle.flash_radix_tree.crate.proofs.Chain use with_class, with_here, with_high, with_low
+from Rattle.flash_radix_tree.crate.proofs.Heap use found_node
+from Rattle.flash_radix_tree.crate.proofs.Shape use found_real
+from Rattle.flash_radix_tree.specs.Tree use CanThread, Heap, IsWordBefore, Shaped, Threaded, heap
+from Rattle.flash_radix_tree.specs.Words use CanLink, PointsTo, WordList
+from Rattle.flash_radix_tree.types use TreeNode
+from RattleLanguage.Value use Pointer
+from native.List use get_elem?, length
+from std.List use List
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+points_to : (p : Pointer) (o : Option Pointer) → o ≡ some p → PointsTo p o
+points_to p o is = subst (λ (x : Option Pointer). PointsTo p x) (sym is) refl
+
+mod _ {V : Type 0} where
+  -- Where the word goes: after the word that `_prevWordNode` found, or first.
+  pub can_link : (ms : List (Entry (Node Links (TreeNode V)))) (order : List Pointer) (node prev : Pointer)
+      → Shaped (heap ms) → CanThread (heap ms) order node → IsWordBefore (heap ms) node prev
+      → (i : ℕ) × CanLink ms order i node prev
+  can_link ms order node prev (root, key, shape) (threaded, out, (e, found, is, word)) before =
+      let real = found_real (heap ms) root key shape node.address e found in
+      let node_at = found_node ms node (e, found, is) in
+      elim (before root key shape) [
+        | inl null ↦ (0, (omega, null, out, real, node_at))
+        | inr it ↦
+            let (pe, p_found, p_is, p_word, differ) = it in
+            let (j, at_j) = threaded.1 prev.address pe p_found p_word differ in
+            let below = at_bound order j at_j in
+            ( suc j
+            , ( omega only below
+              , points_to prev (get_elem? order j) (grind only (at_j, p_is))
+              , out
+              , real
+              , node_at ) )
+      ]
+
+  -- With the word in, the list has every word.
+  pub threaded_linked : (h : Heap {V = V}) (order : List Pointer) (i : ℕ) (node : Pointer)
+      → i ≤ length order → CanThread h order node → Threaded h (with_one order i node) 0
+  threaded_linked h order i node inside (threaded, out, (e, found, is, word)) =
+      ( λ j p at_j.
+          elim (with_class order i j node p inside at_j) [
+            | inl low ↦ threaded.0 j p low.1
+            | inr rest ↦
+                elim rest [
+                  | inl here ↦ (e, grind only (found, here.1), grind only (is, here.1), word)
+                  | inr high ↦
+                      let (j0, _, _, at) = high in
+                      threaded.0 j0 p at
+                ]
+          ]
+      , λ a e2 found2 word2 real.
+          let split : (a ≡ node.address) ⊎ (a ≢ node.address) = omega in
+          elim split [
+            | inl same ↦ (i, grind only (with_here order i node inside, same, found, found2, is))
+            | inr other ↦
+                let (j, at_j) = threaded.1 a e2 found2 word2 other in
+                let side : (j < i) ⊎ (i ≤ j) = omega in
+                elim side [
+                  | inl low ↦ (j, with_low order i j node inside low ∙ at_j)
+                  | inr high ↦ (suc j, with_high order i j node inside high ∙ at_j)
+                ]
+          ]
+      )

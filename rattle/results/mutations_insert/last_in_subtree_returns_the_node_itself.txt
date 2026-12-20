@@ -1,0 +1,42 @@
+MUTATION: last_in_subtree: returns the node itself
+--- replaced:
+        let last = last_child(nodes, node);
+        if last.is_null() {
+--- with:
+        let last = last_child(nodes, node);
+        if true {
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8016 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[83 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `loop-last` is not a field of record `last_in_subtree-given` — its fields are `loop-node`
+  --> flash_radix_tree/proofs/Invariants.antt:33:3
+   |
+33 |   loop-last = λ now.
+   |   ^^^^^^^^^
+
+error: module `Rattle.flash_radix_tree.crate.needs` has no `last_in_subtree-loop-last-init-goal` that can be named from here (names in it that begin alike: `last_in_subtree-loop-node-init-goal`, `last_in_subtree-loop-node-preserved-goal`, `last_in_subtree-last_child-last-requires-clause-apart-goal`, `last_in_subtree-last_child-last-requires-clause-held-goal`, `last_in_subtree-last_child-last-requires-clause-shaped-goal`, `last_in_subtree-lemma`, `last_in_subtree-at-last_child-last-requires-clause-apart`, `last_in_subtree-at-last_child-last-requires-clause-held`). Further on in this line, not found: `last_in_subtree-returns-then-is_null-clause-below-goal`, `last_in_subtree-loop-last-preserved-goal`, `last_in_subtree-returns-then-is_null-clause-last-goal`
+  --> flash_radix_tree/proofs/Tree.antt:10:5
+   |
+10 |     last_in_subtree-loop-last-init-goal,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.646s, Critical Path: 6.44s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

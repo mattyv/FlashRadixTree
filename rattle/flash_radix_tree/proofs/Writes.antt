@@ -1,0 +1,316 @@
+-- Lemmas on what a write to a block, or a new block, does to the heap and to the list of words (layer 5).
+-- No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Apart use AreApart, AreReal, IsNew
+from Rattle.blocks.specs.Linked use Entry, IsAt, Links, Node, entry, with_one, without
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_set_other, at_set_same, has_some
+from Rattle.flash_radix_tree.crate.proofs.Chain use apart_set, without_high, without_low
+from Rattle.flash_radix_tree.crate.proofs.Heap use held_found,
+    find_new, find_set, member_find, new_values, values_apart, values_at
+from Rattle.flash_radix_tree.specs.Tree use Held, count, find, heap, one_if_word, values, view
+from Rattle.flash_radix_tree.specs.Words use IsWord, NodeAt, WordList
+from Rattle.flash_radix_tree.types use TreeNode
+from RattleGenerated.Prelude use cond, eqb
+from RattleLanguage.Value use Pointer
+from native.List use get_elem?, length, length-set, set
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ {V : Type 0} where
+  -- ---- A write to one block
+
+  -- `get_mut_at(at)` found `ro` there and left `rn`.
+  abbrev pub Wrote : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer) (ro rn : Node Links (TreeNode V))
+      → Type 0
+  Wrote ms ms' at ro rn =
+      (index : ℕ) × (get_elem? ms index ≡ some (entry at ro)) × (ms' ≡ set ms index (entry at rn))
+
+  pub wrote : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer) (ro rn : Node Links (TreeNode V))
+      → Held ms at
+      → ((index : ℕ) → IsAt ms index at → get_elem? ms index ≡ some (entry at ro))
+      → ((index : ℕ) → IsAt ms index at → ms' ≡ set ms index (entry at rn))
+      → Wrote ms ms' at ro rn
+  wrote ms ms' at ro rn (index, is_at) value back = (index, value index is_at, back index is_at)
+
+  values_set : (ms : List (Entry (Node Links (TreeNode V)))) (i : ℕ) (m : Entry (Node Links (TreeNode V)))
+      → values (set ms i m) ≡ set (values ms) i (view m)
+  values_set [] _ _ = refl
+  values_set (_ ∷ _) zero _ = refl
+  values_set (x ∷ rest) (suc i) m = ap (λ (l : List (Entry (TreeNode V))). view x ∷ l) (values_set rest i m)
+
+  -- What the heap had there before the write.
+  pub wrote_old : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer)
+      (ro rn : Node Links (TreeNode V))
+      → AreApart ms → Wrote ms ms' at ro rn → heap ms at.address ≡ some (entry at ro.value)
+  wrote_old ms ms' at ro rn are (index, found, _) =
+      member_find (values ms) (values_apart ms are) index (view (entry at ro)) (values_at ms index (entry at ro) found)
+
+  -- The heap after the write: the new value there, and the rest as it was.
+  pub wrote_heap : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer)
+      (ro rn : Node Links (TreeNode V))
+      → AreApart ms → Wrote ms ms' at ro rn
+      → (a : ℕ) → heap ms' a ≡ cond (eqb a at.address) (some (entry at rn.value)) (heap ms a)
+  wrote_heap ms ms' at ro rn are (index, found, is) a =
+      ap (λ (l : List (Entry (Node Links (TreeNode V)))). heap l a) is
+      ∙ ap (λ (l : List (Entry (TreeNode V))). find l a) (values_set ms index (entry at rn))
+      ∙ find_set (values ms) (values_apart ms are) index (view (entry at ro)) (view (entry at rn))
+          (values_at ms index (entry at ro) found) refl a
+
+  pub wrote_apart : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer)
+      (ro rn : Node Links (TreeNode V))
+      → AreApart ms → Wrote ms ms' at ro rn → AreApart ms'
+  wrote_apart ms ms' at ro rn are (index, found, is) =
+      subst (λ (l : List (Entry (Node Links (TreeNode V)))). AreApart l) (sym is)
+        (apart_set ms index (entry at ro) (entry at rn) are found refl)
+
+  pub wrote_held : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer)
+      (ro rn : Node Links (TreeNode V))
+      → Wrote ms ms' at ro rn → (b : Pointer) → Held ms b → Held ms' b
+  wrote_held ms ms' at ro rn (index, found, is) b (j, is_at) =
+      let (m, at_j) = has_some ms j is_at.0 in
+      let same : m.address ≡ b = is_at.1 m at_j in
+      let split : (j ≡ index) ⊎ (j ≢ index) = omega in
+      let new : (m' : Entry (Node Links (TreeNode V))) × (get_elem? (set ms index (entry at rn)) j ≡ some m')
+          × (m'.address ≡ b) =
+          elim split [
+            | inl here ↦
+                ( entry at rn
+                , grind only (here, at_set_same ms index (entry at rn) (at_bound ms index found))
+                , grind only (here, at_j, found, same) )
+            | inr other ↦ (m, at_set_other ms index j (entry at rn) other ∙ at_j, same)
+          ] in
+      let (m', at_new, is_b) = new in
+      subst (λ (l : List (Entry (Node Links (TreeNode V)))). Held l b) (sym is)
+        ( j
+        , ( grind only (is_at.0, length-set ms index (entry at rn))
+          , λ it also. grind only (at_new, also, is_b) ) )
+
+  -- A write that leaves the links alone leaves the list of words as it was.
+  pub wrote_list : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer)
+      (ro rn : Node Links (TreeNode V))
+      → Wrote ms ms' at ro rn → rn.links ≡ ro.links
+      → (first : Pointer) (order : List Pointer) → WordList ms first order → WordList ms' first order
+  wrote_list ms ms' at ro rn (index, found, is) same_links first order (starts, distinct, words) =
+      ( starts
+      , distinct
+      , λ i a at_i.
+          let (real, (n, (j, at_j), previous, next)) = words i a at_i in
+          let split : (j ≡ index) ⊎ (j ≢ index) = omega in
+          subst (λ (l : List (Entry (Node Links (TreeNode V)))). IsWord l order i a) (sym is)
+            (elim split [
+              | inl here ↦
+                  let is_a : a ≡ at = grind only (here, at_j, found) in
+                  let is_n : n ≡ ro = grind only (here, at_j, found) in
+                  ( real
+                  , ( rn
+                    , ( j
+                      , grind only (here, is_a, at_set_same ms index (entry at rn) (at_bound ms index found)) )
+                    , grind only (previous, is_n, same_links)
+                    , grind only (next, is_n, same_links) ) )
+              | inr other ↦
+                  (real, (n, (j, at_set_other ms index j (entry at rn) other ∙ at_j), previous, next))
+            ]) )
+
+  count_set : (vs : List (Entry (TreeNode V))) (i : ℕ) (old e : Entry (TreeNode V))
+      → get_elem? vs i ≡ some old → count (set vs i e) + one_if_word old ≡ count vs + one_if_word e
+  count_set [] _ _ _ found = absurd (grind only found)
+  count_set (x ∷ rest) zero old e found = grind only found
+  count_set (x ∷ rest) (suc i) old e found = omega only (count_set rest i old e found)
+
+  pub wrote_count : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer)
+      (ro rn : Node Links (TreeNode V))
+      → Wrote ms ms' at ro rn
+      → count (values ms') + one_if_word (entry at ro.value) ≡ count (values ms) + one_if_word (entry at rn.value)
+  wrote_count ms ms' at ro rn (index, found, is) =
+      subst
+        (λ (l : List (Entry (Node Links (TreeNode V)))).
+          count (values l) + one_if_word (entry at ro.value) ≡ count (values ms) + one_if_word (entry at rn.value))
+        (sym is)
+        (ap (λ (l : List (Entry (TreeNode V))). count l + one_if_word (entry at ro.value))
+            (values_set ms index (entry at rn))
+          ∙ count_set (values ms) index (view (entry at ro)) (view (entry at rn))
+              (values_at ms index (entry at ro) found))
+
+  -- ---- A new block
+
+  -- `insert(0, n)` and `apart()` left the block `n` at the fresh address `p`.
+  abbrev pub Added : (ms ms' : List (Entry (Node Links (TreeNode V)))) (p : Pointer) (n : Node Links (TreeNode V))
+      → Type 0
+  Added ms ms' p n = (ms' ≡ entry p n ∷ ms) × AreApart ms' × (p.address ≢ 0) × (heap ms p.address ≡ none)
+
+  with_first : (ms : List (Entry (Node Links (TreeNode V)))) (m : Entry (Node Links (TreeNode V)))
+      → with_one ms 0 m ≡ m ∷ ms
+  with_first [] _ = refl
+  with_first (_ ∷ _) _ = refl
+
+  pub added : (ms inserted ms' : List (Entry (Node Links (TreeNode V)))) (p : Pointer)
+      (n : Node Links (TreeNode V))
+      → inserted ≡ with_one ms 0 (entry p n) → ms' ≡ inserted → AreApart inserted → AreReal inserted
+      → Added ms ms' p n
+  added ms inserted ms' p n is same are real =
+      let as_cons : inserted ≡ entry p n ∷ ms = is ∙ with_first ms (entry p n) in
+      let are' : AreApart (entry p n ∷ ms) =
+          subst (λ (l : List (Entry (Node Links (TreeNode V)))). AreApart l) as_cons are in
+      let real' : AreReal (entry p n ∷ ms) =
+          subst (λ (l : List (Entry (Node Links (TreeNode V)))). AreReal l) as_cons real in
+      ( same ∙ as_cons
+      , subst (λ (l : List (Entry (Node Links (TreeNode V)))). AreApart l) (sym same) are
+      , real'.0
+      , find_new (values ms) p.address (new_values p.address ms are'.0) )
+
+  pub added_heap : (ms ms' : List (Entry (Node Links (TreeNode V)))) (p : Pointer) (n : Node Links (TreeNode V))
+      → Added ms ms' p n
+      → (a : ℕ) → heap ms' a ≡ cond (eqb a p.address) (some (entry p n.value)) (heap ms a)
+  added_heap ms ms' p n (is, _, _, _) a = ap (λ (l : List (Entry (Node Links (TreeNode V)))). heap l a) is
+
+  pub added_held : (ms ms' : List (Entry (Node Links (TreeNode V)))) (p : Pointer) (n : Node Links (TreeNode V))
+      → Added ms ms' p n → (b : Pointer) → Held ms b → Held ms' b
+  added_held ms ms' p n (is, _, _, _) b (j, is_at) =
+      subst (λ (l : List (Entry (Node Links (TreeNode V)))). Held l b) (sym is)
+        (suc j, (omega only is_at.0, λ it also. is_at.1 it also))
+
+  pub added_here : (ms ms' : List (Entry (Node Links (TreeNode V)))) (p : Pointer) (n : Node Links (TreeNode V))
+      → Added ms ms' p n → Held ms' p
+  added_here ms ms' p n (is, _, _, _) =
+      subst (λ (l : List (Entry (Node Links (TreeNode V)))). Held l p) (sym is)
+        (0, (omega, λ it also. grind only also))
+
+  pub added_list : (ms ms' : List (Entry (Node Links (TreeNode V)))) (p : Pointer) (n : Node Links (TreeNode V))
+      → Added ms ms' p n
+      → (first : Pointer) (order : List Pointer) → WordList ms first order → WordList ms' first order
+  added_list ms ms' p n (is, _, _, _) first order (starts, distinct, words) =
+      ( starts
+      , distinct
+      , λ i a at_i.
+          let (real, (m, (j, at_j), previous, next)) = words i a at_i in
+          subst (λ (l : List (Entry (Node Links (TreeNode V)))). IsWord l order i a) (sym is)
+            (real, (m, (suc j, at_j), previous, next)) )
+
+  pub added_count : (ms ms' : List (Entry (Node Links (TreeNode V)))) (p : Pointer) (n : Node Links (TreeNode V))
+      → Added ms ms' p n → count (values ms') ≡ one_if_word (entry p n.value) + count (values ms)
+  added_count ms ms' p n (is, _, _, _) = ap (λ (l : List (Entry (Node Links (TreeNode V)))). count (values l)) is
+
+-- ---- A block taken out
+
+mod _ {A : Type 0} where
+  new_member : (a : ℕ) (vs : List (Entry A)) (i : ℕ) (it : Entry A) → IsNew a vs → get_elem? vs i ≡ some it
+      → a ≢ it.address.address
+  new_member _ [] _ _ _ found = absurd (grind only found)
+  new_member a (x ∷ _) zero it is found = grind only (is.0, found)
+  new_member a (_ ∷ rest) (suc i) it is found = new_member a rest i it is.1 found
+
+  new_without : (a : ℕ) (vs : List (Entry A)) (i : ℕ) → IsNew a vs → IsNew a (without vs i)
+  new_without _ [] zero _ = tt
+  new_without _ [] (suc _) _ = tt
+  new_without _ (_ ∷ _) zero is = is.1
+  new_without a (_ ∷ rest) (suc i) is = (is.0, new_without a rest i is.1)
+
+  pub apart_without : (vs : List (Entry A)) (i : ℕ) → AreApart vs → AreApart (without vs i)
+  apart_without [] zero _ = tt
+  apart_without [] (suc _) _ = tt
+  apart_without (_ ∷ _) zero are = are.1
+  apart_without (x ∷ rest) (suc i) are =
+      (new_without x.address.address rest i are.0, apart_without rest i are.1)
+
+  -- Without one entry, nothing is found at its address, and the rest is found as before.
+  pub find_without : (vs : List (Entry A)) → AreApart vs → (i : ℕ) (old : Entry A) → get_elem? vs i ≡ some old
+      → (a : ℕ) → find (without vs i) a ≡ cond (eqb a old.address.address) none (find vs a)
+  find_without [] _ _ _ found _ = absurd (grind only found)
+  find_without (x ∷ rest) are zero old found a = grind only (found, find_new rest x.address.address are.0)
+  find_without (x ∷ rest) are (suc i) old found a =
+      grind only (find_without rest are.1 i old found a, new_member x.address.address rest i old are.0 found)
+
+mod _ {V : Type 0} where
+  -- `remove_at(at)` took the block `r` out.
+  abbrev pub Removed : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer) (r : Node Links (TreeNode V))
+      → Type 0
+  Removed ms ms' at r = (index : ℕ) × (get_elem? ms index ≡ some (entry at r)) × (ms' ≡ without ms index)
+
+  pub removed : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer) (r : Node Links (TreeNode V))
+      → Held ms at
+      → ((index : ℕ) → IsAt ms index at → get_elem? ms index ≡ some (entry at r))
+      → ((index : ℕ) → IsAt ms index at → ms' ≡ without ms index)
+      → Removed ms ms' at r
+  removed ms ms' at r (index, is_at) value rest = (index, value index is_at, rest index is_at)
+
+  values_without : (ms : List (Entry (Node Links (TreeNode V)))) (i : ℕ)
+      → values (without ms i) ≡ without (values ms) i
+  values_without [] zero = refl
+  values_without [] (suc _) = refl
+  values_without (_ ∷ _) zero = refl
+  values_without (x ∷ rest) (suc i) = ap (λ (l : List (Entry (TreeNode V))). view x ∷ l) (values_without rest i)
+
+  pub removed_old : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer) (r : Node Links (TreeNode V))
+      → AreApart ms → Removed ms ms' at r → heap ms at.address ≡ some (entry at r.value)
+  removed_old ms ms' at r are (index, found, _) =
+      member_find (values ms) (values_apart ms are) index (view (entry at r)) (values_at ms index (entry at r) found)
+
+  pub removed_heap : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer) (r : Node Links (TreeNode V))
+      → AreApart ms → Removed ms ms' at r
+      → (a : ℕ) → heap ms' a ≡ cond (eqb a at.address) none (heap ms a)
+  removed_heap ms ms' at r are (index, found, is) a =
+      ap (λ (l : List (Entry (Node Links (TreeNode V)))). heap l a) is
+      ∙ ap (λ (l : List (Entry (TreeNode V))). find l a) (values_without ms index)
+      ∙ find_without (values ms) (values_apart ms are) index (view (entry at r))
+          (values_at ms index (entry at r) found) a
+
+  pub removed_apart : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer)
+      (r : Node Links (TreeNode V))
+      → AreApart ms → Removed ms ms' at r → AreApart ms'
+  removed_apart ms ms' at r are (index, _, is) =
+      subst (λ (l : List (Entry (Node Links (TreeNode V)))). AreApart l) (sym is) (apart_without ms index are)
+
+  -- A list of words that the block is not in is as it was.
+  pub removed_list : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer) (r : Node Links (TreeNode V))
+      → Removed ms ms' at r
+      → (first : Pointer) (order : List Pointer) → WordList ms first order
+      → ((j : ℕ) (b : Pointer) → get_elem? order j ≡ some b → b.address ≢ at.address)
+      → WordList ms' first order
+  removed_list ms ms' at r (index, found, is) first order (starts, distinct, words) out =
+      let inside = at_bound ms index found in
+      ( starts
+      , distinct
+      , λ i a at_i.
+          let (real, (n, (j, at_j), previous, next)) = words i a at_i in
+          let other : j ≢ index = λ same. out i a at_i (grind only (same, at_j, found)) in
+          let split : (j < index) ⊎ (index < j) = omega only other in
+          subst (λ (l : List (Entry (Node Links (TreeNode V)))). IsWord l order i a) (sym is)
+            (elim split [
+              | inl low ↦ (real, (n, (j, without_low ms index j inside low ∙ at_j), previous, next))
+              | inr high ↦
+                  let (before, is_suc) : (before : ℕ) × (j ≡ suc before) = (j - 1, omega only high) in
+                  ( real
+                  , ( n
+                    , ( before
+                      , without_high ms index before inside (omega only (high, is_suc))
+                        ∙ ap (λ (k : ℕ). get_elem? ms k) (sym is_suc) ∙ at_j )
+                    , previous
+                    , next ) )
+            ]) )
+
+  count_without : (vs : List (Entry (TreeNode V))) (i : ℕ) (old : Entry (TreeNode V))
+      → get_elem? vs i ≡ some old → count vs ≡ one_if_word old + count (without vs i)
+  count_without [] _ _ found = absurd (grind only found)
+  count_without (_ ∷ _) zero _ found = grind only found
+  count_without (_ ∷ rest) (suc i) old found = omega only (count_without rest i old found)
+
+  pub removed_count : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer)
+      (r : Node Links (TreeNode V))
+      → Removed ms ms' at r → count (values ms) ≡ one_if_word (entry at r.value) + count (values ms')
+  removed_count ms ms' at r (index, found, is) =
+      subst
+        (λ (l : List (Entry (Node Links (TreeNode V)))).
+          count (values ms) ≡ one_if_word (entry at r.value) + count (values l))
+        (sym is)
+        (count_without (values ms) index (view (entry at r)) (values_at ms index (entry at r) found)
+          ∙ ap (λ (l : List (Entry (TreeNode V))). one_if_word (entry at r.value) + count l)
+              (sym (values_without ms index)))
+
+  -- A block that was taken out is no longer there: nothing may read it.
+  pub removed_gone : (ms ms' : List (Entry (Node Links (TreeNode V)))) (at : Pointer) (r : Node Links (TreeNode V))
+      → AreApart ms → Removed ms ms' at r → Held ms' at → ⊥
+  removed_gone ms ms' at r are rm (index, is_at) =
+      let (e, found, _) = held_found ms' (removed_apart ms ms' at r are rm) at index is_at in
+      absurd (grind only (found, removed_heap ms ms' at r are rm at.address))

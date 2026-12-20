@@ -1,0 +1,54 @@
+MUTATION: NEGATIVE prev_word_node: every word before the node is strictly before the result
+--- replaced:
+          → (result.address ≢ 0) × (text_cmp (key x) (key result.address) ≢ Greater))
+
+--- with:
+          → (result.address ≢ 0) × (text_cmp (key x) (key result.address) ≡ Less))
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[1 / 1] no actions running
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `text_cmp (key x) (key value.parent.address) ≡ Less`, but this has type `text_cmp (key x) (key value.parent.address) ≢ Greater`
+   --> flash_radix_tree/proofs/Order.antt:583:13
+    |
+583 |           , subst (λ (a : ℕ). text_cmp (key x) (key a) ≢ Greater) (sym is_p)
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `text_cmp (key x) (key value.parent.address) ≡ Less`
+      (expected) and `Path Ordering (list_cmp nat_cmp (key x) (key value.parent.address)) Greater → ⊥` (found)
+      this is a function: an argument may be missing, or parentheses around a call, as in `f (g x)`
+      (to paste this, add: from Rattle.core.specs.Traits.Cmp use list_cmp)
+
+error: expected type `text_cmp (key x) (key result.address) ≡ Less`, but this has type `text_cmp (key x) (key result.address) ≢ Greater`
+   --> flash_radix_tree/proofs/Order.antt:695:25
+    |
+695 |                         less_not_after (text_cmp (key x) (key result.address))
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `text_cmp (key x) (key result.address) ≡ Less` (expected) and `Path Ordering (list_cmp nat_cmp (key x) (key result.address)) Greater → ⊥` (found)
+      this is a function: an argument may be missing, or parentheses around a call, as in `f (g x)`
+      (to paste this, add: from Rattle.core.specs.Traits.Cmp use list_cmp)
+
+error: a dimension (`0`, `1` or an interval variable) is expected here
+   --> flash_radix_tree/proofs/Place.antt:245:36
+    |
+245 |                         not_after (grind only (back, x_key, x0_key))) )
+    |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 3 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.439s, Critical Path: 6.37s
+INFO: 4 processes: 81 action cache hit, 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

@@ -1,0 +1,44 @@
+MUTATION: NEGATIVE insert_rooted puts the value even if the key is there or empty
+--- replaced:
+self.new.nodes (specs.model.added key.now value es)
+
+--- with:
+self.new.nodes (specs.model.put key.now value es)
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (165 packages loaded, 6935 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[69 / 86] checking cached actions
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: write each value, and call `grind` for each other field: `(v, grind L, grind L)` for a value and two fields after it; list the hypothesis that the call needs, or take `only` out
+    --> flash_radix_tree/proofs/Tree.antt:1857:18
+     |
+1857 |     λ es stands. grind only (known.end-self, (ended_out known.args.self.old.root known.args.self.old.first_word known.loop-remaining.self-first_word known.args.self.old.nodes known.loop-remaining.self-nodes known.loop-remaining.current known.loop-remaining.value known.loop-remaining.inserted known.args.key.now known.loop-remaining.remaining.now known.args.value known.loop-remaining.invariant.1 (empty_if_short known.loop-remaining.remaining.now (grind only (known.is_empty.ensures.value, known.loop-remaining-test.is))) (null_of known.is_null.result known.loop-remaining.inserted known.is_null.ensures.value known.if-is_null.is) es stands).0)
+     |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      under `only` the hypotheses are just those that the goal binds: `grind` builds no proof here: it met a field that is a value, and found no value for it at which it proves the later fields
+
+error: write each value, and call `grind` for each other field: `(v, grind L, grind L)` for a value and two fields after it; list the hypothesis that the call needs, or take `only` out
+    --> flash_radix_tree/proofs/Tree.antt:1903:10
+     |
+1903 |     inr (grind only (known.end-self, known.insert_rooted.ensures.put es stands'))
+     |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      under `only` the hypotheses are just those that the goal binds: `grind` builds no proof here: it met a field that is a value, and found no value for it at which it proves the later fields
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 10.054s, Critical Path: 6.71s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

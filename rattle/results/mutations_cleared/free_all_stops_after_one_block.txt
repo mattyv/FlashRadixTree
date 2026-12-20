@@ -1,0 +1,52 @@
+MUTATION: free_all: stops after one block
+--- replaced:
+        for (_, &child) in node.children.iter() {
+            pending.push(child);
+        }
+    }
+}
+
+--- with:
+        for (_, &child) in node.children.iter() {
+            pending.push(child);
+        }
+        break;
+    }
+}
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8213 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: record `Rattle.flash_radix_tree.crate.given.free_all-loop-child` has no field `nodes` (did you mean `node`?)
+   --> flash_radix_tree/proofs/Invariants.antt:122:37
+    |
+122 |   loop-child = λ now. IsDropping now.nodes.old now.pending now.child-iterator.left
+    |                                     ^^^^^^
+      the fields that can be named here are `this-call`, `args`, `root`, `pending`, `pending-initial`, `at`, `node`, `child-iterator`, `child-iterator-initial`, `target`
+
+error: module `Rattle.flash_radix_tree.crate.needs` has no `free_all-loop-pending-preserved-goal` that can be named from here (names in it that begin alike: `free_all-loop-pending-init-goal`, `free_all-loop-child-init-goal`, `free_all-loop-child-preserved-goal`, `free_all-lemma`, `free_all-at-loop-child-init`, `free_all-at-loop-child-preserved`, `free_all-at-loop-pending-init`, `free_all-at-remove_at-node-requires-clause-apart`)
+   --> flash_radix_tree/proofs/Tree.antt:104:5
+    |
+104 |     free_all-loop-pending-preserved-goal,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.096s, Critical Path: 6.13s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

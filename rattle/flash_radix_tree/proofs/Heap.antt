@@ -1,0 +1,143 @@
+-- Lemmas on the heap that a contract sees: what is at each address (layer 5). No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Apart use AreApart, IsNew
+from Rattle.blocks.specs.Linked use Entry, IsAt, Links, Node, entry
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, has_some
+from Rattle.flash_radix_tree.crate.proofs.Chain use same_at
+from Rattle.flash_radix_tree.specs.Tree use Found, count, find, heap, one_if_word, values, view
+from Rattle.flash_radix_tree.specs.Words use SameValues
+from Rattle.flash_radix_tree.types use TreeNode
+from RattleGenerated.Prelude use cond, eqb
+from RattleLanguage.Value use Pointer
+from native.List use get_elem?, length, set
+from std.List use List, [], map, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ {A : Type 0} where
+  pub new_here : (a : ℕ) (vs : List (Entry A)) (j : ℕ) (y : Entry A)
+      → IsNew a vs → get_elem? vs j ≡ some y → a ≢ y.address.address
+  new_here _ [] _ _ _ found = absurd (grind only found)
+  new_here _ (_ ∷ _) zero _ is found = grind only (is.0, found)
+  new_here a (_ ∷ rest) (suc j) y is found = new_here a rest j y is.1 found
+
+  -- What `find` gives is an entry of the list, at the address that was sought.
+  pub find_member : (vs : List (Entry A)) (a : ℕ) (it : Entry A)
+      → find vs a ≡ some it → (i : ℕ) × (get_elem? vs i ≡ some it) × (it.address.address ≡ a)
+  find_member [] _ _ found = absurd (grind only found)
+  find_member (x ∷ rest) a it found =
+      let split : (a ≡ x.address.address) ⊎ (a ≢ x.address.address) = omega in
+      elim split [
+        | inl same ↦ (0, grind only (found, same), grind only (found, same))
+        | inr other ↦
+            let (i, at_i, is) = find_member rest a it (grind only (found, other)) in
+            (suc i, at_i, is)
+      ]
+
+  -- An entry of a list whose addresses differ is what `find` gives for its address.
+  pub member_find : (vs : List (Entry A)) → AreApart vs → (i : ℕ) (it : Entry A)
+      → get_elem? vs i ≡ some it → find vs it.address.address ≡ some it
+  member_find [] _ _ _ found = absurd (grind only found)
+  member_find (x ∷ rest) are zero it found = grind only found
+  member_find (x ∷ rest) are (suc i) it found =
+      let other = new_here x.address.address rest i it are.0 found in
+      let below = member_find rest are.1 i it found in
+      grind only (other, below)
+
+  -- A fresh address has no entry.
+  pub find_new : (vs : List (Entry A)) (a : ℕ) → IsNew a vs → find vs a ≡ none
+  find_new [] _ _ = refl
+  find_new (x ∷ rest) a is = grind only (is.0, find_new rest a is.1)
+
+  -- Writing one entry, at the same address, changes what is found there and nothing else.
+  pub find_set : (vs : List (Entry A)) → AreApart vs → (i : ℕ) (old e : Entry A)
+      → get_elem? vs i ≡ some old → e.address.address ≡ old.address.address
+      → (a : ℕ) → find (set vs i e) a ≡ cond (eqb a old.address.address) (some e) (find vs a)
+  find_set [] _ _ _ _ found _ _ = absurd (grind only found)
+  find_set (x ∷ rest) are zero old e found same a = grind only (found, same)
+  find_set (x ∷ rest) are (suc i) old e found same a =
+      let other = new_here x.address.address rest i old are.0 found in
+      let below = find_set rest are.1 i old e found same a in
+      grind only (other, below)
+
+mod _ {V : Type 0} where
+  pub values_at : (ms : List (Entry (Node Links (TreeNode V)))) (i : ℕ) (m : Entry (Node Links (TreeNode V)))
+      → get_elem? ms i ≡ some m → get_elem? (values ms) i ≡ some (view m)
+  values_at [] _ _ found = absurd (grind only found)
+  values_at (_ ∷ _) zero _ found = grind only found
+  values_at (_ ∷ rest) (suc i) m found = values_at rest i m found
+
+  pub values_back : (ms : List (Entry (Node Links (TreeNode V)))) (i : ℕ) (e : Entry (TreeNode V))
+      → get_elem? (values ms) i ≡ some e
+      → (m : Entry (Node Links (TreeNode V))) × (get_elem? ms i ≡ some m) × (e ≡ view m)
+  values_back [] _ _ found = absurd (grind only found)
+  values_back (x ∷ _) zero _ found = (x, refl, grind only found)
+  values_back (_ ∷ rest) (suc i) e found = values_back rest i e found
+
+  pub new_values : (a : ℕ) (ms : List (Entry (Node Links (TreeNode V)))) → IsNew a ms → IsNew a (values ms)
+  new_values _ [] _ = tt
+  new_values a (_ ∷ rest) is = (is.0, new_values a rest is.1)
+
+  pub values_apart : (ms : List (Entry (Node Links (TreeNode V)))) → AreApart ms → AreApart (values ms)
+  values_apart [] _ = tt
+  values_apart (x ∷ rest) are = (new_values x.address.address rest are.0, values_apart rest are.1)
+
+  -- A pointer that the heap has is one that `get_at` may read.
+  pub found_held : (ms : List (Entry (Node Links (TreeNode V)))) (at : Pointer)
+      → Found (heap ms) at → (index : ℕ) × IsAt ms index at
+  found_held ms at (e, found, is) =
+      let (i, at_i, _) = find_member (values ms) at.address e found in
+      let (m, at_m, same) = values_back ms i e at_i in
+      (i, (at_bound ms i at_m, λ it also. grind only (at_m, also, same, is)))
+
+  -- What `get_at` read there is what the heap has.
+  pub found_read : (ms : List (Entry (Node Links (TreeNode V)))) (at : Pointer) (e : Entry (TreeNode V))
+      → heap ms at.address ≡ some e → e.address ≡ at
+      → (seen : Node Links (TreeNode V))
+      → ((index : ℕ) → IsAt ms index at → get_elem? ms index ≡ some (entry at seen))
+      → (links : Links) (value : TreeNode V) → seen ≡ record { links = links; value = value }
+      → e.value ≡ value
+  found_read ms at e found is seen has links value is_seen =
+      let (i, at_i, _) = find_member (values ms) at.address e found in
+      let (m, at_m, same) = values_back ms i e at_i in
+      let is_at : IsAt ms i at = (at_bound ms i at_m, λ it also. grind only (at_m, also, same, is)) in
+      grind only (has i is_at, at_m, same, is_seen)
+
+  -- The same, for any entry that the heap has at that address.
+  pub read_at : (ms : List (Entry (Node Links (TreeNode V)))) (at : Pointer) → Found (heap ms) at
+      → (seen : Node Links (TreeNode V))
+      → ((index : ℕ) → IsAt ms index at → get_elem? ms index ≡ some (entry at seen))
+      → (links : Links) (value : TreeNode V) → seen ≡ record { links = links; value = value }
+      → (e : Entry (TreeNode V)) → heap ms at.address ≡ some e → e.value ≡ value
+  read_at ms at (e0, found0, is0) seen has links value is_seen e found =
+      grind only (found, found0, found_read ms at e0 found0 is0 seen has links value is_seen)
+
+  -- A block that `get_at` may read is one that the heap has.
+  pub held_found : (ms : List (Entry (Node Links (TreeNode V)))) → AreApart ms → (at : Pointer) (k : ℕ)
+      → IsAt ms k at → Found (heap ms) at
+  held_found ms are at k is_at =
+      let (m, at_m) = has_some ms k is_at.0 in
+      let is : m.address ≡ at = is_at.1 m at_m in
+      let found = member_find (values ms) (values_apart ms are) k (view m) (values_at ms k m at_m) in
+      (view m, grind only (found, is), is)
+
+  -- The block that the heap has at a pointer, with its links.
+  pub found_node : (ms : List (Entry (Node Links (TreeNode V)))) (at : Pointer) → Found (heap ms) at
+      → (n : Node Links (TreeNode V)) × ((index : ℕ) × (get_elem? ms index ≡ some (entry at n)))
+  found_node ms at (e, found, is) =
+      let (i, at_i, _) = find_member (values ms) at.address e found in
+      let (m, at_m, same) = values_back ms i e at_i in
+      (m.value, (i, grind only (at_m, same, is)))
+
+  -- Blocks whose values are the same make the same heap.
+  pub values_same : (old new : List (Entry (Node Links (TreeNode V)))) → SameValues old new
+      → values new ≡ values old
+  values_same [] [] _ = refl
+  values_same [] (_ ∷ _) same = absurd (grind only same.0)
+  values_same (_ ∷ _) [] same = absurd (grind only same.0)
+  values_same (x ∷ xs) (y ∷ ys) same =
+      let (links, at_0) = same.1 0 x refl in
+      let head : view y ≡ view x = grind only at_0 in
+      let tail = values_same xs ys (grind only same.0, λ index it found. same.1 (suc index) it found) in
+      grind only (head, tail)

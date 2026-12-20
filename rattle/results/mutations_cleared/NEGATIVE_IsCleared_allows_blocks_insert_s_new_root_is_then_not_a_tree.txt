@@ -1,0 +1,181 @@
+MUTATION: NEGATIVE IsCleared allows blocks: insert's new root is then not a tree
+--- replaced:
+  IsCleared root first size ms = (root.address ≡ 0) × (first.address ≡ 0) × (size ≡ 0) × (ms ≡ [])
+--- with:
+  IsCleared root first size ms = (root.address ≡ 0) × (first.address ≡ 0) × (size ≡ 0)
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: write a tuple pattern of 3 components — this tuple pattern has 4 components, but `IsCleared {V = V} root first size ms` has 3
+  --> flash_radix_tree/proofs/Whole.antt:19:29
+   |
+19 |   rooted_tree _ _ _ _ (inl (null, _, _, _)) real = absurd (real null)
+   |                             ^^^^^^^^^^^^^
+      `root`, `first`, `size`, `ms` are not in scope here, so what is shown does not paste back as it stands: the text binds them as `_`, at 19:15, 19:17, 19:19 and 19:21; write names there first
+
+error: write a tuple pattern of 3 components — this tuple pattern has 4 components, but `IsCleared {V = V} root first size ms` has 3
+  --> flash_radix_tree/proofs/Whole.antt:25:28
+   |
+25 |   found_tree _ _ _ _ (inl (_, _, _, empty)) at (e, found, _) = absurd (grind only (empty, found))
+   |                            ^^^^^^^^^^^^^^
+      `root`, `first`, `size`, `ms` are not in scope here, so what is shown does not paste back as it stands: the text binds them as `_`, at 25:14, 25:16, 25:18 and 25:20; write names there first
+
+error: write a tuple pattern of 3 components — this tuple pattern has 4 components, but `IsCleared {V = V} root first size ms` has 3
+  --> flash_radix_tree/proofs/Whole.antt:30:27
+   |
+30 |   held_tree _ _ _ _ (inl (_, _, _, empty)) at (index, (below, _)) = absurd (grind only (empty, below))
+   |                           ^^^^^^^^^^^^^^
+      `root`, `first`, `size`, `ms` are not in scope here, so what is shown does not paste back as it stands: the text binds them as `_`, at 30:13, 30:15, 30:17 and 30:19; write names there first
+
+error: write a tuple pattern of 3 components — this tuple pattern has 4 components, but `IsCleared {V = V} root first size ms` has 3
+  --> flash_radix_tree/proofs/Whole.antt:36:28
+   |
+36 |   whole_list _ _ _ _ (inl (_, null, _, _)) =
+   |                            ^^^^^^^^^^^^^
+      `root`, `first`, `size`, `ms` are not in scope here, so what is shown does not paste back as it stands: the text binds them as `_`, at 36:14, 36:16, 36:18 and 36:20; write names there first
+
+error: this tuple has 4 components but its type has 3 (if a component of the type is itself a product, it is written as a tuple inside the tuple: `(a , (b , c))`)
+  --> flash_radix_tree/proofs/Whole.antt:43:56
+   |
+43 |   cleared _ _ _ _ no_root no_first no_size empty = inl (no_root, no_first, no_size, empty)
+   |                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      the type is `IsCleared {V = V} root first size ms`
+      `root`, `first`, `size`, `ms` are not in scope here, so what is shown does not paste back as it stands: the text binds them as `_`, at 43:11, 43:13, 43:15 and 43:17; write names there first
+
+error: this tuple pattern has 4 components, but `IsCleared known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes` has 3
+    --> flash_radix_tree/proofs/Tree.antt:2186:17
+     |
+2186 |                 let (_, no_first, no_size, empty) =
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed, `IsCleared known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      reads `known.args.self.old.root.address ≡ 0 × known.args.self.old.first_word.address ≡ 0 × known.args.self.old.size ≡ 0`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use IsCleared)
+
+error: `impl-FlashRadixTree-V-2-find_exact` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:462:5
+    |
+462 |     pub fn find_exact(&self, key: &[u8]) -> Option<&V>
+    |     ^
+    given loop-current : (impl-FlashRadixTree-V-2-find_exact-loop-current generics) → Type κ
+      -- impl-FlashRadixTree-V-2-find_exact-loop-current generics is { this-call : ThisCall; args : { self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }; self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; current : PointerValue; current-initial : PointerValue; key_prefix : ℕ; key_prefix-initial : ℕ; remaining : slice-RefSlice-Value ℕ; remaining-initial : slice-RefSlice-Value ℕ; seen : ℕ; seen-initial : ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.now; self-size : args.self.now.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+      is_empty : { result : Bool; ensures : { value : ⟦result ≡ eqb (length self.now) 0⟧ where self = args.key, result = is_empty.result; }; }
+      if-is_empty : { is : is_empty.result ≡ false; }
+      element-key : { value : ℕ; is : get_elem? args.key.now 0 ≡ Some element-key.value; }
+      ranges-key : { key_prefix : element-key.value < (2 ^ 8); }
+      loop-current : { current : PointerValue; key_prefix : ℕ; remaining : slice-RefSlice-Value ℕ; seen : ℕ; invariant : (impl-FlashRadixTree-V-2-find_exact generics).loop-current { this-call = this-call; args = args; self = args.self; key = args.key; current = loop-current.current; key_prefix = loop-current.key_prefix; remaining = loop-current.remaining; seen = loop-current.seen; current-initial = args.self.now.root; key_prefix-initial = element-key.value; remaining-initial = args.key; seen-initial = 0; target = target; }; }
+      ranges-loop-current : { key_prefix : loop-current.key_prefix < (2 ^ 8); remaining-length : (2 * (length loop-current.remaining.now)) < (address_space target); remaining-items : EachItem ℕ (λ item. item < (2 ^ 8)) loop-current.remaining.now; seen : loop-current.seen < (address_space target); }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-current.current, result = is_null.result; }; }
+      loop-current-test : { is : is_null.result ≡ false; }
+    goal get_at-requires-clause-apart, line 472 : ⟦specs.apart.AreApart self.now⟧ where self = { now = args.self.now.nodes; }
+      get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.now.nodes; }, at = loop-current.current, result = get_at.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      get : { result : option-Option-Value (RefValue PointerValue); ensures : { value : ⟦specs.btree.seen result ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)⟧ where self = { now = fields_of-value.value.children; }, key = { now = loop-current.key_prefix; }, result = get.result; }; }
+      in-Some : { field-0 : RefValue PointerValue; is : get.result ≡ option-Option-make-Some (RefValue PointerValue) in-Some.field-0; }
+    goal get_at-node-requires-clause-apart, line 477 : ⟦specs.apart.AreApart self.now⟧ where self = { now = args.self.now.nodes; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-find_exact-get_at-requires-clause-apart-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-find_exact-get_at-requires-clause-apart {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-find_exact-get_at-requires-clause-apart-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-find_exact-get_at-requires-clause-apart generics known = grind_qf
+
+error: `impl-FlashRadixTree-V-2-get_prefix` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:500:5
+    |
+500 |     pub fn get_prefix(&self, key: &[u8]) -> Option<&V>
+    |     ^
+    given loop-current : (impl-FlashRadixTree-V-2-get_prefix-loop-current generics) → Type κ
+      -- impl-FlashRadixTree-V-2-get_prefix-loop-current generics is { this-call : ThisCall; args : { self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }; self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; current : PointerValue; current-initial : PointerValue; key_prefix : ℕ; key_prefix-initial : ℕ; seen : ℕ; seen-initial : ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.now; self-size : args.self.now.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+      is_empty : { result : Bool; ensures : { value : ⟦result ≡ eqb (length self.now) 0⟧ where self = args.key, result = is_empty.result; }; }
+      if-is_empty : { is : is_empty.result ≡ false; }
+      element-key : { value : ℕ; is : get_elem? args.key.now 0 ≡ Some element-key.value; }
+      ranges-key : { key_prefix : element-key.value < (2 ^ 8); }
+      loop-current : { current : PointerValue; key_prefix : ℕ; seen : ℕ; invariant : (impl-FlashRadixTree-V-2-get_prefix generics).loop-current { this-call = this-call; args = args; self = args.self; key = args.key; current = loop-current.current; key_prefix = loop-current.key_prefix; seen = loop-current.seen; current-initial = args.self.now.root; key_prefix-initial = element-key.value; seen-initial = 0; target = target; }; }
+      ranges-loop-current : { key_prefix : loop-current.key_prefix < (2 ^ 8); seen : loop-current.seen < (address_space target); }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-current.current, result = is_null.result; }; }
+      loop-current-test : { is : is_null.result ≡ false; }
+    goal get_at-requires-clause-apart, line 509 : ⟦specs.apart.AreApart self.now⟧ where self = { now = args.self.now.nodes; }
+      get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.now.nodes; }, at = loop-current.current, result = get_at.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      get : { result : option-Option-Value (RefValue PointerValue); ensures : { value : ⟦specs.btree.seen result ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)⟧ where self = { now = fields_of-value.value.children; }, key = { now = loop-current.key_prefix; }, result = get.result; }; }
+      in-Some : { field-0 : RefValue PointerValue; is : get.result ≡ option-Option-make-Some (RefValue PointerValue) in-Some.field-0; }
+    goal get_at-node-requires-clause-apart, line 514 : ⟦specs.apart.AreApart self.now⟧ where self = { now = args.self.now.nodes; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-get_prefix-get_at-requires-clause-apart-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-get_prefix-get_at-requires-clause-apart {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-get_prefix-get_at-requires-clause-apart-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-get_prefix-get_at-requires-clause-apart generics known = grind_qf
+
+error: `impl-Words-a-V-key` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:571:5
+    |
+571 |     pub fn key(&self) -> Vec<u8> {
+    |     ^
+    given loop-at : (impl-Words-a-V-key-loop-at generics) → Type κ
+    given loop-i : (impl-Words-a-V-key-loop-i generics) → Type κ
+      -- impl-Words-a-V-key-loop-at generics is { this-call : ThisCall; args : { self : RefValue (Words-Value generics.V.Value); }; self : RefValue (Words-Value generics.V.Value); tree : RefValue (FlashRadixTree-Value generics.V.Value); edges : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; edges-initial : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; at : PointerValue; at-initial : PointerValue; target : Target; }
+      -- impl-Words-a-V-key-loop-i generics is { this-call : ThisCall; args : { self : RefValue (Words-Value generics.V.Value); }; self : RefValue (Words-Value generics.V.Value); tree : RefValue (FlashRadixTree-Value generics.V.Value); edges : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; at : PointerValue; key : vec-Vec-Value ℕ alloc-Global-Value; key-initial : vec-Vec-Value ℕ alloc-Global-Value; i : ℕ; i-initial : ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : RefValue (Words-Value generics.V.Value); }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : Words-invariant-as-written generics.V.Value { } args.self.now; self-tree-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.now.tree.now; self-tree-size : args.self.now.tree.now.size < (address_space target); }
+      new-edges : { result : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; ensures : { value : ⟦result ≡ []⟧ where result = new-edges.result; }; range-facts : vec-Vec-facts (slice-RefSlice-Value ℕ) alloc-Global-Value target (λ item. BothFacts ((2 * (length item.now)) < (address_space target)) (EachItem ℕ (λ item. item < (2 ^ 8)) item.now)) (λ item. NoFact) new-edges.result; }
+      loop-at : { edges : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; at : PointerValue; invariant : (impl-Words-a-V-key generics).loop-at { this-call = this-call; args = args; self = args.self; tree = args.self.now.tree; edges = loop-at.edges; at = loop-at.at; edges-initial = new-edges.result; at-initial = args.self.now.last; target = target; }; }
+      ranges-loop-at : { edges-facts : vec-Vec-facts (slice-RefSlice-Value ℕ) alloc-Global-Value target (λ item. BothFacts ((2 * (length item.now)) < (address_space target)) (EachItem ℕ (λ item. item < (2 ^ 8)) item.now)) (λ item. NoFact) loop-at.edges; }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-at.at, result = is_null.result; }; }
+      loop-at-test : { is : is_null.result ≡ false; }
+    goal get_at-node-requires-clause-apart, line 576 : ⟦specs.apart.AreApart self.now⟧ where self = { now = args.self.now.tree.now.nodes; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-Words-a-V-key-get_at-node-requires-clause-apart-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-Words-a-V-key-get_at-node-requires-clause-apart {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-Words-a-V-key-get_at-node-requires-clause-apart-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-Words-a-V-key-get_at-node-requires-clause-apart generics known = grind_qf
+
+found 9 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.198s, Critical Path: 6.20s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

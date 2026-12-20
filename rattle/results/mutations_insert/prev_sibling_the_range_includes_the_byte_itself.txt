@@ -1,0 +1,49 @@
+MUTATION: prev_sibling: the range includes the byte itself
+--- replaced:
+children.range(..key).next_back()
+--- with:
+children.range(..=key).next_back()
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[1 / 1] no actions running
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: as printed, the two types first differ where one has `Less` (expected), right after `… ≡ take (length (Rattle.std.specs.Collections.KeyRanges.below (tie_as`, and the other has `Greater` (found)
+   --> flash_radix_tree/proofs/Tree.antt:310:17
+    |
+310 |               , known.range.ensures.all
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types differ only where one has `Less` (expected) and the other has `Greater` (found)
+      expected type `known.range.result ≡ take (length (Rattle.std.specs.Collections.KeyRanges.below (tie_as Less (nat_cmp known.args.key)) (entries known.fields_of-value.value.children))) (entries known.fields_of-value.value.children)`
+      but this has type `known.range.result ≡ take (length (Rattle.std.specs.Collections.KeyRanges.below (tie_as Greater (cmp-scalars-impl-Ord-for-u8-cmp {𝓁} known.args.key)) (entries known.fields_of-value.value.children))) (entries known.fields_of-value.value.children)`
+      one side (found) is shown computed, as a hole's goal is
+      (to paste this, add: from Rattle.core.crate.impls.Scalars use cmp-scalars-impl-Ord-for-u8-cmp; from Rattle.core.specs.Traits.Cmp use Greater, Less; from Rattle.std.specs.Collections.KeyRanges use tie_as)
+
+error: as printed, the two types first differ where one has `Less` (expected), right after `… ≡ take (length (Rattle.std.specs.Collections.KeyRanges.below (tie_as`, and the other has `Greater` (found)
+    --> flash_radix_tree/proofs/Tree.antt:3107:17
+     |
+3107 |               , known.range.ensures.all
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types differ only where one has `Less` (expected) and the other has `Greater` (found)
+      expected type `known.range.result ≡ take (length (Rattle.std.specs.Collections.KeyRanges.below (tie_as Less (nat_cmp known.args.key)) (entries known.fields_of-value.value.children))) (entries known.fields_of-value.value.children)`
+      but this has type `known.range.result ≡ take (length (Rattle.std.specs.Collections.KeyRanges.below (tie_as Greater (cmp-scalars-impl-Ord-for-u8-cmp {𝓁} known.args.key)) (entries known.fields_of-value.value.children))) (entries known.fields_of-value.value.children)`
+      one side (found) is shown computed, as a hole's goal is
+      (to paste this, add: from Rattle.core.crate.impls.Scalars use cmp-scalars-impl-Ord-for-u8-cmp; from Rattle.core.specs.Traits.Cmp use Greater, Less; from Rattle.std.specs.Collections.KeyRanges use tie_as)
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.558s, Critical Path: 6.46s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

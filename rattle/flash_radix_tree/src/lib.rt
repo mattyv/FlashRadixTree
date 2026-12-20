@@ -1,0 +1,699 @@
+//! FlashRadixTree, ported from C++ (FlashRadixTree.hpp at HEAD): an ordered map from byte strings to values,
+//! stored as a radix (prefix-compressed) tree. Each node holds the edge's bytes, a value if a key ends there, its
+//! children in an ordered map keyed by the first byte of each child's edge, and `parent`, `next` and `prev`
+//! links. The `next`/`prev` links thread the nodes that hold a value in key order, from `first_word`, and
+//! iteration follows them.
+//!
+//! Nodes live in blocks of their own that `nodes` owns (std's `Blocks`, vendored and proved in the crate `blocks`),
+//! and they point to each other by address. A contract sees the tree as the sorted list of its entries, `specs.Entries V`.
+//! See NOTES.md for what differs from the C++.
+
+#![targets("x86_64-linux")]
+
+mod words;
+
+use blocks::{Address, Blocks, Links, Node};
+use core::ptr;
+use edge::Edge;
+use std::collections::BTreeMap;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Nodes
+
+/// C++ `FlashRadixTreeNode`, without `deleted` and the cached full key, which only the `string_view` keys use.
+/// `isEndOfWord` is `value.is_some()`. The node's `next` and `prev` are the `links` of the block that holds it
+/// (`Node<Links, TreeNode<V>>`, the layout of std's linked list): the next and previous nodes that have a value, in
+/// key order. They are null at the ends, and in nodes that have no value.
+#[derive(Drop)]
+struct TreeNode<V> {
+    value: Option<V>,
+    /// The bytes of the edge from the parent. The root's is empty, and no other node's is.
+    prefix: Edge,
+    parent: Address,
+    /// Keyed by the first byte of each child's `prefix`. C++ has a `std::map<char, unique_ptr<Node>>`.
+    children: BTreeMap<u8, Address>,
+}
+
+fn tree_node<V>(value: Option<V>, prefix: Edge, parent: Address) -> Node<Links, TreeNode<V>>
+    ensures { result.value ≡ specs.tree.fresh value prefix parent }
+{
+    Node {
+        links: Links { previous: ptr::null_mut(), next: ptr::null_mut() },
+        value: TreeNode { value, prefix, parent, children: BTreeMap::new() },
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The tree
+
+/// An ordered map from byte strings to `V`. The empty key can't be stored, as in the C++.
+///
+/// The C++ chooses `MatchMode::Exact` or `MatchMode::Prefix` as a template parameter. Here `find_exact` is the one
+/// and `get_prefix` the other, so a tree is built once and may be searched either way.
+pub struct FlashRadixTree<V> {
+    /// Null after `clear`, as the C++ `_root` is. `insert` makes a root again.
+    root: Address,
+    /// The first node, in key order, that has a value. Null if there is none.
+    first_word: Address,
+    size: usize,
+    nodes: Blocks<Node<Links, TreeNode<V>>>,
+
+    ghost shaped: { specs.tree.IsWhole root first_word size nodes },
+}
+
+/// Follows the `next` links from the first word node, giving each value in key order. A walk that gives only the
+/// values is what C++ `for (auto it = begin(); it != end(); ++it) it->value` does.
+#[derive(Drop)]
+pub struct Words<'a, V> {
+    tree: &'a FlashRadixTree<V>,
+    node: Address,
+    /// The node that `next` gave last, for `key`.
+    last: Address,
+
+    ghost at_word: { specs.tree.IsCursor tree.now.nodes tree.now.first_word node last },
+}
+
+impl<V> FlashRadixTree<V> {
+    pub fn len(&self) -> usize
+        ensures { result ≡ self.now.size }
+        ensures counted {
+            (es : specs.model.Entries V) → specs.tree.Represents self.now.root self.now.first_word self.now.nodes es
+            → result ≡ length es
+        }
+    {
+        self.size
+    }
+
+    pub fn is_empty(&self) -> bool
+        ensures { result ≡ eqb self.now.size 0 }
+        ensures counted {
+            (es : specs.model.Entries V) → specs.tree.Represents self.now.root self.now.first_word self.now.nodes es
+            → result ≡ eqb (length es) 0
+        }
+    {
+        self.size == 0
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Walking the tree to find where a word goes in the list. These take the blocks, not the tree, because `insert`
+// calls them between its writes, when the tree's invariant does not hold yet.
+
+/// C++ `_lastChild`.
+fn last_child<V>(nodes: &Blocks<Node<Links, TreeNode<V>>>, node: Address) -> Address
+    requires apart { specs.apart.AreApart nodes.now }
+    requires shaped { specs.tree.Shaped (specs.tree.heap nodes.now) }
+    requires held { specs.tree.Found (specs.tree.heap nodes.now) node }
+    ensures child { specs.tree.IsLastChild (specs.tree.heap nodes.now) node result }
+    ensures greatest { specs.tree.IsGreatest (specs.tree.heap nodes.now) node result }
+{
+    match nodes.get_at(node).value.children.last_key_value() {
+        Some((_, &last)) => last,
+        None => ptr::null_mut(),
+    }
+}
+
+/// C++ `_lastInSubtree`: the last node in key order of the subtree, including `node` itself.
+fn last_in_subtree<V>(nodes: &Blocks<Node<Links, TreeNode<V>>>, node: Address) -> Address
+    requires apart { specs.apart.AreApart nodes.now }
+    requires shaped { specs.tree.Shaped (specs.tree.heap nodes.now) }
+    requires held { specs.tree.Found (specs.tree.heap nodes.now) node }
+    ensures below { specs.tree.IsLastBelow (specs.tree.heap nodes.now) node result }
+    ensures last { specs.tree.IsLastOf (specs.tree.heap nodes.now) node result }
+{
+    let mut node = node;
+    loop {
+        let last = last_child(nodes, node);
+        if last.is_null() {
+            return node;
+        }
+        node = last;
+    }
+}
+
+/// C++ `_prevSibling`: the child of `parent` with the largest key smaller than `key`. (C++ takes
+/// `lower_bound(key)` and steps back one; a range query in reverse does the same.)
+fn prev_sibling<V>(nodes: &Blocks<Node<Links, TreeNode<V>>>, parent: Address, key: u8) -> Address
+    requires apart { specs.apart.AreApart nodes.now }
+    requires shaped { specs.tree.Shaped (specs.tree.heap nodes.now) }
+    requires held { specs.tree.Found (specs.tree.heap nodes.now) parent }
+    ensures sibling { specs.tree.IsSiblingBefore (specs.tree.heap nodes.now) parent key result }
+    ensures greatest { specs.tree.IsGreatestBefore (specs.tree.heap nodes.now) parent key result }
+{
+    match nodes.get_at(parent).value.children.range(..key).next_back() {
+        Some((_, &sibling)) => sibling,
+        None => ptr::null_mut(),
+    }
+}
+
+/// C++ `_prevWordNode`. The nearest word node before `node` in key order, found from the structure of the tree.
+/// It does not need the node to be in the list.
+fn prev_word_node<V>(nodes: &Blocks<Node<Links, TreeNode<V>>>, node: Address) -> Address
+    requires apart { specs.apart.AreApart nodes.now }
+    requires shaped { specs.tree.Shaped (specs.tree.heap nodes.now) }
+    requires full { specs.tree.AreFull (specs.tree.heap nodes.now) 0 }
+    requires held { specs.tree.Found (specs.tree.heap nodes.now) node }
+    ensures word { specs.tree.IsWordBefore (specs.tree.heap nodes.now) node result }
+    ensures before { specs.tree.IsJustBefore (specs.tree.heap nodes.now) node result }
+{
+    let mut current = node;
+    loop {
+        let parent = nodes.get_at(current).value.parent;
+        if parent.is_null() {
+            return ptr::null_mut();
+        }
+        // A previous sibling's subtree comes entirely before us. Its last node is always a word (a leaf).
+        let sibling = prev_sibling(nodes, parent, nodes.get_at(current).value.prefix.first());
+        if !sibling.is_null() {
+            return last_in_subtree(nodes, sibling);
+        }
+        // No previous sibling, so the parent itself comes directly before us (if it is a word).
+        if nodes.get_at(parent).value.value.is_some() {
+            return parent;
+        }
+        current = parent;
+    }
+}
+
+/// C++ `_linkWord`. Links a word node into the list in key order. The node must already be in the tree.
+/// `_prevWordNode` finds the node before it, and `words::link_after` writes the links.
+fn link_word<V>(nodes: &mut Blocks<Node<Links, TreeNode<V>>>, first_word: &mut Address, node: Address)
+    requires apart { specs.apart.AreApart nodes.old }
+    requires shaped { specs.tree.Shaped (specs.tree.heap nodes.old) }
+    requires full { specs.tree.AreFull (specs.tree.heap nodes.old) 0 }
+    requires listed {
+        (order : List specs.words.Pointer) × specs.words.WordList nodes.old first_word.old order
+        × specs.tree.CanThread (specs.tree.heap nodes.old) order node
+    }
+    ensures apart { specs.apart.AreApart nodes.new }
+    ensures kept { specs.words.SameValues nodes.old nodes.new }
+    ensures linked {
+        (order : List specs.words.Pointer) → specs.words.WordList nodes.old first_word.old order
+        → specs.tree.CanThread (specs.tree.heap nodes.old) order node
+        → (order' : List specs.words.Pointer) × specs.words.WordList nodes.new first_word.new order'
+          × specs.tree.Threaded (specs.tree.heap nodes.new) order' 0
+    }
+    ensures placed {
+        (root : specs.words.Pointer) (es : specs.model.Entries V) (word : List ℕ) (v : V)
+        → specs.tree.Awaits root first_word.old nodes.old node es word v
+        → specs.tree.Stands root first_word.new nodes.new (specs.model.put word v es)
+    }
+{
+    let prev = prev_word_node(nodes, node);
+    words::link_after(nodes, first_word, node, prev);
+}
+
+
+/// C++ `_unlinkWord`.
+pub(crate) fn unlink_word<V>(nodes: &mut Blocks<Node<Links, TreeNode<V>>>, first_word: &mut Address, node: Address)
+    requires apart { specs.apart.AreApart nodes.old }
+    requires listed {
+        (order : List specs.words.Pointer) × (i : ℕ)
+        × specs.words.WordList nodes.old first_word.old order × (specs.words.get_elem? order i ≡ Some node)
+    }
+    ensures apart { specs.apart.AreApart nodes.new }
+    ensures kept { specs.words.SameValues nodes.old nodes.new }
+    ensures unlinked {
+        (order : List specs.words.Pointer) (i : ℕ)
+        → specs.words.WordList nodes.old first_word.old order → specs.words.get_elem? order i ≡ Some node
+        → specs.words.WordList nodes.new first_word.new (specs.linked.without order i)
+    }
+{
+    words::unlink(nodes, first_word, node);
+}
+
+/// C++ `_absorbOnlyChild`. `node` is not a word and has exactly one child: merge the child into it. The child is
+/// freed.
+pub(crate) fn absorb_only_child<V: Drop>(
+    nodes: &mut Blocks<Node<Links, TreeNode<V>>>,
+    first_word: &mut Address,
+    node: Address,
+)
+    requires lone {
+        (root : specs.words.Pointer) × (size : ℕ) × specs.tree.IsLone root first_word.old size nodes.old node
+    }
+    ensures whole {
+        (root : specs.words.Pointer) (size : ℕ) → specs.tree.IsLone root first_word.old size nodes.old node
+        → specs.tree.IsTree root first_word.new size nodes.new
+    }
+    ensures same {
+        (root : specs.words.Pointer) (size : ℕ) (es : specs.model.Entries V)
+        → specs.tree.IsLone root first_word.old size nodes.old node
+        → specs.tree.Stands root first_word.old nodes.old es
+        → specs.tree.Stands root first_word.new nodes.new es
+    }
+{
+    let child = match nodes.get_at(node).value.children.first_key_value() {
+        Some((_, &child)) => child,
+        None => return,
+    };
+    // The merged node takes the word list position of the child.
+    if nodes.get_at(child).value.value.is_some() {
+        words::take_place(nodes, first_word, node, child);
+    }
+
+    let Node { links: _, value: TreeNode { value, prefix, parent: _, children } } = nodes.remove_at(child);
+    // The grandchildren now have `node` for a parent.
+    for (_, &grandchild) in children.iter() {
+        nodes.get_mut_at(grandchild).value.parent = node;
+    }
+    let merged = &mut nodes.get_mut_at(node).value;
+    merged.prefix.append(&prefix);
+    merged.value = value;
+    merged.children = children;
+}
+
+/// The loop of `clear`: frees every node, from an explicit stack (C++ `_root->clear()` and `~unique_ptr` free them
+/// through the map). No block is left.
+#[inline]
+pub(crate) fn free_all<V: Drop>(nodes: &mut Blocks<Node<Links, TreeNode<V>>>, root: Address)
+    requires whole {
+        (first : specs.words.Pointer) × (size : ℕ) × specs.tree.IsTree root first size nodes.old
+    }
+    ensures freed { nodes.new ≡ [] }
+{
+    let mut pending = Vec::new();
+    pending.push(root);
+    while let Some(at) = pending.pop() {
+        let Node { links: _, value: node } = nodes.remove_at(at);
+        for (_, &child) in node.children.iter() {
+            pending.push(child);
+        }
+    }
+}
+
+impl<V: Drop> FlashRadixTree<V> {
+    pub fn new() -> FlashRadixTree<V>
+        ensures empty { specs.tree.Represents result.root result.first_word result.nodes [] }
+    {
+        let mut nodes = Blocks::new();
+        let root = nodes.insert(0, tree_node(None, Edge::new(), ptr::null_mut()));
+        // Does nothing when run: it tells the proof that the root's block is not at null.
+        nodes.apart();
+        FlashRadixTree { root, first_word: ptr::null_mut(), size: 0, nodes }
+    }
+
+    /// C++ `clear()`: frees every node and leaves the tree with no root. `insert` makes one again.
+    pub fn clear(&mut self)
+        ensures cleared { specs.tree.IsCleared self.new.root self.new.first_word self.new.size self.new.nodes }
+        ensures empty { specs.tree.Represents self.new.root self.new.first_word self.new.nodes [] }
+    {
+        if !self.root.is_null() {
+            free_all(&mut self.nodes, self.root);
+        }
+        self.root = ptr::null_mut();
+        self.size = 0;
+        self.first_word = ptr::null_mut();
+    }
+
+    /// C++ `_insert`. Adds the entry unless the key is there already or is empty, and says whether it did. The old
+    /// value stays, as in the C++ (it returned `end()` and left the node alone).
+    pub fn insert(&mut self, key: &[u8], value: V) -> bool
+        ensures put {
+            (es : specs.model.Entries V)
+            → specs.tree.Represents self.old.root self.old.first_word self.old.nodes es
+            → specs.tree.Represents self.new.root self.new.first_word self.new.nodes
+                (specs.model.added key.now value es)
+        }
+        ensures told {
+            (es : specs.model.Entries V)
+            → specs.tree.Represents self.old.root self.old.first_word self.old.nodes es
+            → result ≡ specs.model.adds key.now es
+        }
+    {
+        if self.root.is_null() {
+            // If the root doesn't exist, create it.
+            self.root = self.nodes.insert(0, tree_node(None, Edge::new(), ptr::null_mut()));
+            // Does nothing when run: it tells the proof that the root's block is not at null.
+            self.nodes.apart();
+        }
+        self.insert_rooted(key, value)
+    }
+
+    /// The rest of C++ `_insert`, after it has made sure of a root.
+    #[inline]
+    fn insert_rooted(&mut self, key: &[u8], value: V) -> bool
+        requires rooted { self.old.root.address ≢ 0 }
+        ensures put {
+            (es : specs.model.Entries V) → specs.tree.Stands self.old.root self.old.first_word self.old.nodes es
+            → specs.tree.Stands self.new.root self.new.first_word self.new.nodes (specs.model.added key.now value es)
+        }
+        ensures told {
+            (es : specs.model.Entries V) → specs.tree.Stands self.old.root self.old.first_word self.old.nodes es
+            → result ≡ specs.model.adds key.now es
+        }
+    {
+        let mut value = Some(value);
+        let mut current = self.root;
+        let mut inserted: Address = ptr::null_mut();
+        let mut remaining = key;
+
+        while !remaining.is_empty() {
+            let first = remaining[0];
+            let found = self.nodes.get_at(current).value.children.get(&first).copied();
+            match found {
+                Some(child) => {
+                    // Found a common prefix. Work out how much of the edge the key shares.
+                    let edge_len = self.nodes.get_at(child).value.prefix.len();
+                    let mut common = 0;
+                    {
+                        let edge = self.nodes.get_at(child).value.prefix.as_slice();
+                        while common < remaining.len() && common < edge_len && remaining[common] == edge[common] {
+                            common += 1;
+                        }
+                    }
+                    let whole = common == remaining.len();
+
+                    if common < edge_len {
+                        // Split the edge: a new node takes the common part and adopts the old child.
+                        let (common_prefix, suffix_edge) = {
+                            let edge = self.nodes.get_at(child).value.prefix.as_slice();
+                            (Edge::from(&edge[..common]), Edge::from(&edge[common..]))
+                        };
+                        let adopted = suffix_edge.first();
+                        let upper_value = if whole { value.take() } else { None };
+                        let upper = self.nodes.insert(0, tree_node(upper_value, common_prefix, current));
+                        // Does nothing when run: it tells the proof that the new block is apart from the others.
+                        self.nodes.apart();
+                        inserted = upper;
+                        let _ = self.nodes.get_mut_at(upper).value.children.insert(adopted, child);
+                        self.nodes.get_mut_at(child).value.prefix = suffix_edge;
+                        self.nodes.get_mut_at(child).value.parent = upper;
+                        // The new node takes the old child's place under the current node.
+                        let _ = self.nodes.get_mut_at(current).value.children.insert(first, upper);
+                        prove! {
+                            specs.tree.IsSplit self.old.root self.old.first_word self.old.size self.old.nodes upper whole
+                                remaining.now common
+                        };
+                        prove! {
+                            specs.tree.IsSplitPut self.old.root args.self.old.first_word self.old.first_word
+                                args.self.old.nodes self.old.nodes upper whole key.now remaining.now common args.value
+                        };
+                        current = upper;
+                        // Only a word node lives in the linked list. The split node precedes everything below it.
+                        if whole {
+                            link_word(&mut self.nodes, &mut self.first_word, current);
+                        }
+                    } else {
+                        // The whole edge is a common prefix: go on with the child.
+                        current = child;
+                        if whole {
+                            // The key ends exactly at this node.
+                            if self.nodes.get_at(current).value.value.is_none() {
+                                // An interior node that was not a word becomes one.
+                                self.nodes.get_mut_at(current).value.value = value.take();
+                                prove! {
+                                    specs.tree.IsGrown self.old.root self.old.first_word self.old.size self.old.nodes current
+                                };
+                                prove! {
+                                    specs.tree.IsAwaited self.old.root args.self.old.first_word self.old.first_word
+                                        args.self.old.nodes self.old.nodes current key.now args.value
+                                };
+                                link_word(&mut self.nodes, &mut self.first_word, current);
+                                inserted = current;
+                            }
+                            // Otherwise the key exists already.
+                        }
+                    }
+                    remaining = &remaining[common..];
+                }
+                None => {
+                    // No common prefix: a new edge for the rest of the key.
+                    let leaf = self.nodes.insert(0, tree_node(value.take(), Edge::from(remaining), current));
+                    self.nodes.apart();
+                    let _ = self.nodes.get_mut_at(current).value.children.insert(first, leaf);
+                    inserted = leaf;
+                    prove! { specs.tree.IsGrown self.old.root self.old.first_word self.old.size self.old.nodes leaf };
+                    prove! {
+                        specs.tree.IsAwaited self.old.root args.self.old.first_word self.old.first_word
+                            args.self.old.nodes self.old.nodes leaf key.now args.value
+                    };
+                    link_word(&mut self.nodes, &mut self.first_word, leaf);
+                    // As the rest of the key is in, we're done.
+                    remaining = &remaining[remaining.len()..];
+                }
+            }
+        }
+        if inserted.is_null() {
+            return false;
+        }
+        // Does nothing when run: it tells the proof that there are fewer blocks than addresses, so the count fits.
+        self.nodes.apart();
+        self.size += 1;
+        true
+    }
+
+    /// C++ `_erase`. Removes the key, and says whether it was there. The value is dropped.
+    pub fn erase(&mut self, key: &[u8]) -> bool
+        ensures gone {
+            (es : specs.model.Entries V)
+            → specs.tree.Represents self.old.root self.old.first_word self.old.nodes es
+            → specs.tree.Represents self.new.root self.new.first_word self.new.nodes (specs.model.without key.now es)
+        }
+        ensures told {
+            (es : specs.model.Entries V)
+            → specs.tree.Represents self.old.root self.old.first_word self.old.nodes es
+            → result ≡ specs.model.has key.now es
+        }
+    {
+        if key.is_empty() || self.root.is_null() {
+            return false;
+        }
+
+        // Step 1: find the node.
+        let mut current = self.root;
+        let mut parent: Address = ptr::null_mut();
+        let mut remaining = key;
+        while !current.is_null() && !remaining.is_empty() {
+            parent = current;
+            let child = match self.nodes.get_at(current).value.children.get(&remaining[0]) {
+                Some(&child) => child,
+                None => return false,
+            };
+            let edge_len = {
+                let edge = self.nodes.get_at(child).value.prefix.as_slice();
+                if !remaining.starts_with(edge) {
+                    return false;
+                }
+                edge.len()
+            };
+            remaining = &remaining[edge_len..];
+            current = child;
+        }
+
+        // If the end of the key has been reached and it is not a word, the key does not exist.
+        if current.is_null() || self.nodes.get_at(current).value.value.is_none() {
+            return false;
+        }
+
+        // Step 2: unmark the end of the word and take the node out of the linked list of words.
+        unlink_word(&mut self.nodes, &mut self.first_word, current);
+        self.nodes.get_mut_at(current).value.value = None;
+        self.size -= 1;
+        prove! {
+            specs.tree.IsUnmarked self.old.root self.old.first_word self.old.size self.old.nodes current parent
+        };
+        prove! {
+            specs.tree.IsErased self.old.root args.self.old.first_word self.old.first_word args.self.old.nodes
+                self.old.nodes key.now
+        };
+
+        // With more than one child, we're done.
+        let children = self.nodes.get_at(current).value.children.len();
+        if children > 1 {
+            return true;
+        }
+
+        // Step 3: clean up the tree.
+        if children == 0 {
+            // Remove the leaf, which frees it.
+            let first = self.nodes.get_at(current).value.prefix.first();
+            let _ = self.nodes.get_mut_at(parent).value.children.remove(&first);
+            {
+                // The leaf's value, edge and (empty) map are dropped here.
+                let Node { links: _, value: _leaf } = self.nodes.remove_at(current);
+            }
+            prove! { specs.tree.IsPruned self.old.root self.old.first_word self.old.size self.old.nodes parent };
+            prove! {
+                specs.tree.IsErased self.old.root args.self.old.first_word self.old.first_word args.self.old.nodes
+                    self.old.nodes key.now
+            };
+
+            // If the parent is left with a single child and is not a word (and is not the root), compress.
+            if parent != self.root {
+                let node = &self.nodes.get_at(parent).value;
+                if node.value.is_none() && node.children.len() == 1 {
+                    absorb_only_child(&mut self.nodes, &mut self.first_word, parent);
+                }
+            }
+        } else {
+            // One child, which can be merged into this node.
+            absorb_only_child(&mut self.nodes, &mut self.first_word, current);
+        }
+        true
+    }
+
+    /// C++ `_findExact`: the whole key is compared at each edge.
+    pub fn find_exact(&self, key: &[u8]) -> Option<&V>
+        ensures found {
+            (es : specs.model.Entries V) → specs.tree.Represents self.now.root self.now.first_word self.now.nodes es
+            → elim result [ Some it ↦ Some it.now | None ↦ None ] ≡ specs.model.lookup key.now es
+        }
+    {
+        if key.is_empty() {
+            return None;
+        }
+        let mut current = self.root;
+        let mut key_prefix = key[0];
+        let mut remaining = key;
+        let mut seen = 0;
+        while !current.is_null() {
+            let child = match self.nodes.get_at(current).value.children.get(&key_prefix) {
+                Some(&child) => child,
+                None => return None,
+            };
+            current = child;
+            let node = &self.nodes.get_at(child).value;
+            let edge = node.prefix.as_slice();
+            if !remaining.starts_with(edge) {
+                return None;
+            } else if node.value.is_some() && remaining == edge {
+                return node.value.as_ref();
+            } else if key.len() > seen + edge.len() {
+                // Look below, for the next possible edge.
+                seen += edge.len();
+                key_prefix = key[seen];
+                remaining = &key[seen..];
+            } else {
+                // The key ends on a node that is not a word.
+                return None;
+            }
+        }
+        None
+    }
+
+    /// C++ `_findPrefix`: only the first byte of each edge is looked at, and an edge's other bytes are trusted.
+    /// A node with a value and no children is taken as the answer, and so is a node with a value whose edge is as
+    /// long as what is left of the key. That is right for any key that is in the tree, and a key that isn't may
+    /// give some other entry, or nothing. It is memory-safe either way.
+    pub fn get_prefix(&self, key: &[u8]) -> Option<&V>
+        ensures hit {
+            (es : specs.model.Entries V) → specs.tree.Represents self.now.root self.now.first_word self.now.nodes es
+            → (v : V) → specs.model.lookup key.now es ≡ Some v
+            → elim result [ Some it ↦ Some it.now | None ↦ None ] ≡ Some v
+        }
+        ensures stored {
+            (es : specs.model.Entries V) → specs.tree.Represents self.now.root self.now.first_word self.now.nodes es
+            → (v : V) → elim result [ Some it ↦ Some it.now | None ↦ None ] ≡ Some v
+            → specs.model.Holds es v
+        }
+    {
+        if key.is_empty() {
+            return None;
+        }
+        let mut current = self.root;
+        let mut key_prefix = key[0];
+        let mut seen = 0;
+        while !current.is_null() {
+            let child = match self.nodes.get_at(current).value.children.get(&key_prefix) {
+                Some(&child) => child,
+                None => return None,
+            };
+            current = child;
+            let node = &self.nodes.get_at(child).value;
+            let remaining_size = key.len() - seen;
+            if node.value.is_some() && (node.children.is_empty() || node.prefix.len() == remaining_size) {
+                // No children below, or an edge as long as the rest of the key: this is the one.
+                return node.value.as_ref();
+            } else if key.len() > seen + node.prefix.len() {
+                seen += node.prefix.len();
+                key_prefix = key[seen];
+            } else {
+                // The key ends on a node that is not a word.
+                return None;
+            }
+        }
+        None
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Iteration
+
+    /// C++ `begin()`: `_getMinimum`. An iterator at the first value, in key order.
+    pub fn words(&self) -> Words<'_, V>
+        ensures first {
+            (es : specs.model.Entries V) → specs.tree.Represents self.now.root self.now.first_word self.now.nodes es
+            → specs.tree.IsAtEntry result.tree.now.root result.tree.now.first_word result.tree.now.nodes result.node
+                result.last es 0
+        }
+    {
+        let mut node = self.first_word;
+        while !node.is_null() && self.nodes.get_at(node).value.value.is_none() {
+            node = self.nodes.get_at(node).links.next;
+        }
+        Words { tree: self, node, last: ptr::null_mut() }
+    }
+}
+
+/// C++ `~FlashRadixTree() { clear(); }`. `clear` promises that no block is left; a `Drop` impl can't repeat
+/// that as an `ensures` of its own (Rattle takes an impl method's contract from its trait).
+impl<V: Drop> Drop for FlashRadixTree<V> {
+    fn drop(&mut self) {
+        self.clear();
+    }
+}
+
+impl<'a, V: Drop> Words<'a, V> {
+    /// C++ `operator*` and `operator++`: the value here, and a step to the next word node.
+    pub fn next(&mut self) -> Option<&'a V>
+        ensures step {
+            (es : specs.model.Entries V) (i : ℕ)
+            → specs.tree.IsAtEntry self.old.tree.now.root self.old.tree.now.first_word self.old.tree.now.nodes
+                self.old.node self.old.last es i
+            → (elim result [ Some it ↦ Some it.now | None ↦ None ] ≡ specs.model.value_at es i)
+              × specs.tree.IsAtEntry self.new.tree.now.root self.new.tree.now.first_word self.new.tree.now.nodes
+                  self.new.node self.new.last es (specs.model.after es i)
+        }
+    {
+        if self.node.is_null() {
+            return None;
+        }
+        let tree = self.tree;
+        let node = tree.nodes.get_at(self.node);
+        let value = node.value.value.as_ref();
+        self.last = self.node;
+        let mut at = node.links.next;
+        while !at.is_null() && tree.nodes.get_at(at).value.value.is_none() {
+            at = tree.nodes.get_at(at).links.next;
+        }
+        self.node = at;
+        value
+    }
+
+    /// C++ `getFullKey()` of the node that `next` gave last: its edge, and those of its ancestors, joined. It is
+    /// for checking the order. The walk itself needs no key.
+    pub fn key(&self) -> Vec<u8>
+        ensures named {
+            (es : specs.model.Entries V) (i : ℕ)
+            → specs.tree.IsAtEntry self.now.tree.now.root self.now.tree.now.first_word self.now.tree.now.nodes
+                self.now.node self.now.last es (i + 1)
+            → specs.model.key_at es i ≡ Some result
+        }
+    {
+        let tree = self.tree;
+        let mut edges: Vec<&[u8]> = Vec::new();
+        let mut at = self.last;
+        while !at.is_null() {
+            let node = &tree.nodes.get_at(at).value;
+            edges.push(node.prefix.as_slice());
+            at = node.parent;
+        }
+        let mut key = Vec::new();
+        let mut i = edges.len();
+        while i > 0 {
+            i -= 1;
+            key.extend_from_copies(edges[i]);
+        }
+        key
+    }
+}

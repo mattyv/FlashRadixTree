@@ -1,0 +1,39 @@
+MUTATION: NEGATIVE key names the entry that next gives next
+--- replaced:
+            → specs.model.key_at es i ≡ Some result
+
+--- with:
+            → specs.model.key_at es (i + 1) ≡ Some result
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (168 packages loaded, 7005 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[69 / 86] checking cached actions
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: list a lemma about the terms that it did not look into; list the hypothesis that the call needs, or take `only` out — under `only` the hypotheses are just those that the goal binds
+    --> flash_radix_tree/proofs/Tree.antt:4033:7
+     |
+4033 |       grind only (named, known.loop-i.invariant.1, done)
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` found no proof. It did not look into `get_elem? es (i + 1)`, `get_elem? es i`, `joined_back known.loop-at.edges`, so these may not break the goal: the goal fails, where it asks for `key_at es (i + 1) ≡ some known.loop-i.key`, at `key_at es (i + 1)` = `none`, `get_elem? es (i + 1)` = `none`, `get_elem? es i` = `some x`, `key_at es i` = `some (joined_back known.loop-at.edges)`,
+        `known.loop-i.i` = `0`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Model use key_at; from Rattle.flash_radix_tree.specs.Tree use joined_back)
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.813s, Critical Path: 6.52s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

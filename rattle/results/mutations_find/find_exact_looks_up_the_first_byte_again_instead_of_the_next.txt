@@ -1,0 +1,39 @@
+MUTATION: find_exact: looks up the first byte again instead of the next
+--- replaced:
+                key_prefix = key[seen];
+                remaining = &key[seen..];
+--- with:
+                key_prefix = key[0];
+                remaining = &key[seen..];
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-find_exact-known-25` has no field `element-key-2` (did you mean `element-key`
+    --> flash_radix_tree/proofs/Tree.antt:2487:12
+     |
+2487 |     , known.element-key-2.is
+     |            ^^^^^^^^^^^^^^
+      ?) (an operator that touches a label is read as a part of it)
+      the fields that can be named here are `at-index-remaining-requires`, `index-remaining`, `at-overflow_add-seen-then-len-seen`, `seen`, `at-overflow_add-seen`, `if-len-seen`, `len-then-len-seen`, `before`, `len`, `len-else-is_some`, `not-then-is_some`, `is_some`, `if-not-starts_with`, `starts_with`, `at-get_at-node-requires-clause-held`, `get_at-node`, `fields_of-value-2`, `as_slice-edge`,
+        `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `get`, `loop-current-test`, `ranges-loop-current`, `is_null`, `at-loop-current-init`, `loop-current`, `at-in_bounds-key`, `element-key`, `ranges-key`, `if-is_empty`, `is_empty`, `this-call`, `args`, `target`, `target-width`, `wide_words`, `ranges`
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.185s, Critical Path: 6.16s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

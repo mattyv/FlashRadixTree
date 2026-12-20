@@ -1,0 +1,60 @@
+MUTATION: is_empty: true of one entry
+--- replaced:
+        self.size == 0
+
+--- with:
+        self.size == 1
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (174 packages loaded, 8200 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[47 / 86] checking cached actions
+[78 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests; 0s processwrapper-sandbox ... (2 actions running)
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `eqb known.args.self.now.size 1 ≡ eqb (length es) 0`, but this has type `eqb known.args.self.now.size 0 ≡ eqb (length es) 0`
+    --> flash_radix_tree/proofs/Tree.antt:4055:7
+     |
+4055 |       ap (λ (n : ℕ). eqb n 0) sized
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `length es` computes no further: `length` matches on `es`
+
+error: `impl-FlashRadixTree-V-is_empty` has goals that its tactic doesn't prove
+  --> flash_radix_tree/src/lib.rt:87:5
+   |
+87 |     pub fn is_empty(&self) -> bool
+   |     ^
+      this-call : ThisCall
+      args : { self : RefValue (FlashRadixTree-Value generics.V.Value); }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.now; self-size : args.self.now.size < (address_space target); }
+    goal returns, line 94 : ⟦result ≡ eqb self.now.size 0⟧ where self = args.self, result = eqb args.self.now.size 1
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-is_empty-returns-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-is_empty-returns {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-is_empty-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-is_empty-returns generics known = grind_qf
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.640s, Critical Path: 6.52s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

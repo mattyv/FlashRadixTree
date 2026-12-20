@@ -1,0 +1,46 @@
+MUTATION: next: does not record the node it gave
+--- replaced:
+        self.last = self.node;
+        let mut at = node.links.next;
+--- with:
+        let mut at = node.links.next;
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8077 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[47 / 86] checking cached actions
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: as printed, the two types differ only where one has `known.args.self.old.last` (expected), right after `Held known.args.self.old.tree.now.nodes`, and the other has `known.args.self.old.node` (found)
+   --> flash_radix_tree/proofs/Tree.antt:591:16
+    |
+591 |               (in_list_held known.args.self.old.tree.now.nodes known.args.self.old.tree.now.first_word known.args.self.old.node known.is_null.result
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `Held known.args.self.old.tree.now.nodes known.args.self.old.last`, but this has type `Held known.args.self.old.tree.now.nodes known.args.self.old.node`
+
+error: check the values shown by hand: change the goal if they break it, or list a lemma that rules them out; list the hypothesis that the call needs, or take `only` out
+    --> flash_radix_tree/proofs/Tree.antt:3958:73
+     |
+3958 |       (grind only (known.as_ref-value.ensures.value, valued, value_is), grind only (known.end-self, there))
+     |                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      under `only` the hypotheses are just those that the goal binds: `grind` found no proof, and could not check its values, so these may not break the goal: the goal fails, where it asks for
+        `IsAtEntry known.args.self.new.tree.now.root known.args.self.new.tree.now.first_word known.args.self.new.tree.now.nodes known.args.self.new.node known.args.self.new.last es (Rattle.flash_radix_tree.specs.Model.after es i)`
+      at `es` = `[]`, `known.args.self.new.tree.now.nodes` = `[]`, `get_elem? es i` = `none`, `i` = `0`, `known.args.self.new.tree.now.root.address` = `0`, `known.args.self.new.tree.now.first_word.address` = `0`, `known.args.self.new.node.address` = `0`, `Rattle.flash_radix_tree.specs.Model.after es i` = `0`, `known.args.self.old.tree.now.nodes` = `[]`, `known.args.self.old.tree.now.root.address` =
+        `0`, `known.args.self.old.tree.now.first_word.address` = `0`, `known.loop-at.at.address` = `0`, `known.args.self.old.node.address` = `0`
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.565s, Critical Path: 6.46s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

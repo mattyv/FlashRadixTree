@@ -1,0 +1,11 @@
+//! The one function that is not proved (BUILD.bazel lists this module as `unproved`). NOTES.md says why: a
+//! destructor has to leave its struct's invariant true, and a tree whose root has been freed is not a tree.
+
+use crate::FlashRadixTree;
+
+impl<V: Drop> Drop for FlashRadixTree<V> {
+    /// Frees every node. The loop is `free_all`, which is proved.
+    fn drop(&mut self) {
+        crate::free_all(&mut self.nodes, self.root);
+    }
+}

@@ -1,0 +1,63 @@
+MUTATION: words: reads the root, which may be null
+--- replaced:
+        let mut node = self.first_word;
+
+--- with:
+        let mut node = self.first_word;
+        let _root = self.nodes.get_at(self.root).links.next;
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (175 packages loaded, 8201 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[47 / 86] checking cached actions
+[79 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: as printed, the two types differ only where one has `known.get_at-node.result.now` (expected), at the start, and the other has `known.get_at.result.now` (found)
+   --> flash_radix_tree/proofs/Tree.antt:528:91
+    |
+528 |       known.is_null.ensures.value known.if-not-is_null.is known.get_at-node.ensures.value known.fields_of-value-2.is
+    |                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types differ only where one has `known.get_at-node.result.now` (expected) and the other has `known.get_at.result.now` (found)
+      expected type `known.get_at-node.result.now ≡ record {links = known.fields_of-value-2.links; value = known.fields_of-value-2.value}`
+      but this has type `known.get_at.result.now ≡ record {links = known.fields_of-value-2.links; value = known.fields_of-value-2.value}`
+      one side (found) is shown computed, as a hole's goal is
+
+error: `impl-FlashRadixTree-V-2-words` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:534:5
+    |
+534 |     pub fn words(&self) -> Words<'_, V> {
+    |     ^
+    given loop-node : (impl-FlashRadixTree-V-2-words-loop-node generics) → Type κ
+      -- impl-FlashRadixTree-V-2-words-loop-node generics is { this-call : ThisCall; args : { self : RefValue (FlashRadixTree-Value generics.V.Value); }; self : RefValue (FlashRadixTree-Value generics.V.Value); node : PointerValue; node-initial : PointerValue; _root : PointerValue; }
+      this-call : ThisCall
+      args : { self : RefValue (FlashRadixTree-Value generics.V.Value); }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.now; }
+    goal get_at-_root-requires-clause-held, line 536 : ⟦(index : ℕ) × specs.linked.IsAt self.now index at⟧ where self = { now = args.self.now.nodes; }, at = args.self.now.root
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-words-get_at-_root-requires-clause-held-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-words-get_at-_root-requires-clause-held {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-words-get_at-_root-requires-clause-held-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-words-get_at-_root-requires-clause-held generics known = grind_qf
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.175s, Critical Path: 6.14s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

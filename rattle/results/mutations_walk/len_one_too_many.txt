@@ -1,0 +1,63 @@
+MUTATION: len: one too many
+--- replaced:
+        self.size
+
+--- with:
+        self.size + 1
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8214 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[47 / 86] checking cached actions
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `known.args.self.now.size + 1 ≡ length es`, but this has type `known.args.self.now.size ≡ length es`
+    --> flash_radix_tree/proofs/Tree.antt:4044:7
+     |
+4044 |       sized
+     |       ^^^^^
+      computed as far as they go, the two types are `Path ℕ (known.args.self.now.size + 1) (length es)` (expected) and `Path ℕ known.args.self.now.size (length es)` (found)
+      `omega` may prove what is wanted; `omega h` also reads a term `h`
+      `length es` computes no further: `length` matches on `es`
+
+error: `impl-FlashRadixTree-V-len` has goals that its tactic doesn't prove
+  --> flash_radix_tree/src/lib.rt:77:5
+   |
+77 |     pub fn len(&self) -> usize
+   |     ^
+      this-call : ThisCall
+      args : { self : RefValue (FlashRadixTree-Value generics.V.Value); }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.now; self-size : args.self.now.size < (address_space target); }
+    goal overflow_add-result, line 84 : (args.self.now.size + 1) < (address_space target)
+    goal returns, line 84 : ⟦result ≡ self.now.size⟧ where self = args.self, result = args.self.now.size + 1
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-len-overflow_add-result-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-len-overflow_add-result {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-len-overflow_add-result-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-len-overflow_add-result generics known = grind_qf
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.650s, Critical Path: 6.59s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

@@ -1,0 +1,60 @@
+MUTATION: prev_word_node: ignores the previous sibling
+--- replaced:
+        if !sibling.is_null() {
+            return last_in_subtree(nodes, sibling);
+--- with:
+        if false {
+            return last_in_subtree(nodes, sibling);
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8035 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: module `Rattle.flash_radix_tree.crate.needs` has no `prev_word_node-returns-then-not-is_null-clause-word-goal` that can be named from here (names in it that begin alike: `prev_word_node-returns-then-clause-before-goal`, `prev_word_node-returns-then-clause-word-goal`, `prev_word_node-returns-then-is_null-clause-before-goal`, `prev_word_node-returns-then-is_null-clause-word-goal`, `prev_word_node-returns-then-is_some-clause-before-goal`, `prev_word_node-returns-then-is_some-clause-word-goal`, `prev_word_node-at-first-requires`, `prev_word_node-at-get_at-2-requires-clause-apart`). Further on in this line, not found: `prev_word_node-returns-then-not-is_null-clause-before-goal`
+  --> flash_radix_tree/proofs/Tree.antt:23:5
+   |
+23 |     prev_word_node-returns-then-not-is_null-clause-word-goal,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: record `Rattle.flash_radix_tree.crate.needs.prev_word_node-known-8` has no field `is_null-2` (did you mean `is_null`?) (an operator that touches a label is read as a part of it)
+   --> flash_radix_tree/proofs/Tree.antt:376:46
+    |
+376 |       | inl null ↦ absurd ((not_null_of known.is_null-2.result known.prev_sibling-sibling.result known.is_null-2.ensures.value known.if-not-is_null.is) null)
+    |                                              ^^^^^^^^^^
+      the fields that can be named here are `before`, `if`, `at-prev_sibling-sibling-requires-clause-apart`, `prev_sibling-sibling`, `at-first-requires`, `first`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value-2`, `if-is_null`, `at-get_at-parent-requires-clause-held`, `get_at-parent`, `fields_of-value`, `is_null`, `at-loop-parent-init`, `loop-parent`, `this-call`, `args`, `requires`,
+        `ranges`
+
+error: record `Rattle.flash_radix_tree.crate.needs.prev_word_node-known-13` has no field `is_null-2` (did you mean `is_null`?) (an operator that touches a label is read as a part of it)
+   --> flash_radix_tree/proofs/Tree.antt:434:67
+    |
+434 |         known.prev_sibling-sibling.ensures.greatest (null_of known.is_null-2.result known.prev_sibling-sibling.result known.is_null-2.ensures.value known.if-not-is_null.is)
+    |                                                                   ^^^^^^^^^^
+      the fields that can be named here are `before`, `if-is_some`, `at-get_at-2-requires-clause-held`, `get_at-2`, `fields_of-value-3`, `is_some`, `if`, `at-prev_sibling-sibling-requires-clause-apart`, `prev_sibling-sibling`, `at-first-requires`, `first`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value-2`, `if-is_null`, `at-get_at-parent-requires-clause-held`, `get_at-parent`,
+        `fields_of-value`, `is_null`, `at-loop-parent-init`, `loop-parent`, `this-call`, `args`, `requires`, `ranges`
+
+error: record `Rattle.flash_radix_tree.crate.needs.prev_word_node-known-12` has no field `is_null-2` (did you mean `is_null`?) (an operator that touches a label is read as a part of it)
+    --> flash_radix_tree/proofs/Tree.antt:3158:21
+     |
+3158 |       (null_of known.is_null-2.result known.prev_sibling-sibling.result known.is_null-2.ensures.value known.if-not-is_null.is)
+     |                     ^^^^^^^^^^
+      the fields that can be named here are `before`, `if-is_some`, `at-get_at-2-requires-clause-held`, `get_at-2`, `fields_of-value-3`, `is_some`, `if`, `at-prev_sibling-sibling-requires-clause-apart`, `prev_sibling-sibling`, `at-first-requires`, `first`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value-2`, `if-is_null`, `at-get_at-parent-requires-clause-held`, `get_at-parent`,
+        `fields_of-value`, `is_null`, `at-loop-parent-init`, `loop-parent`, `this-call`, `args`, `requires`, `ranges`
+
+found 4 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.648s, Critical Path: 6.47s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

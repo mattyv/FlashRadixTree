@@ -1,0 +1,65 @@
+MUTATION: insert_rooted: the inner loop compares with the edge's first byte
+--- replaced:
+remaining[common] == edge[common] {
+--- with:
+remaining[common] == edge[0] {
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (172 packages loaded, 8129 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[47 / 86] checking cached actions
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: list a lemma about the terms that it did not look into, or the instance that you need, `grind (h a)`; list the hypothesis that the call needs, or take `only` out
+    --> flash_radix_tree/proofs/Tree.antt:1298:30
+     |
+1298 |                             (grind only
+     |                              ^^^^^^^^^^
+      under `only` the hypotheses are just those that the goal binds: `grind` found no proof. It did not look into `get_elem? known.as_slice-edge.result.now 0`, `Rattle.flash_radix_tree.crate.proofs.Shape.child_found`, `values known.loop-remaining.self-nodes`, nor every instance of a hypothesis that holds for all values of a variable, so these may not break the goal: the goal fails, where it asks for
+        `way.element-remaining-2.value ≡ way.element-edge.value`, at `way.element-remaining-2.value` = `1`, `way.element-edge.value` = `0`, `known.first-adopted.result` = `1`, `get_elem? known.as_slice-edge.result.now 0` = `some known.element-remaining.value`, `known.loop-remaining.value` = `some x16`, `heap known.loop-remaining.self-nodes 0` = `none`, `known.element-remaining.value` = `0`,
+        `known.loop-remaining.inserted.address` = `0`, `known.loop-remaining.self-first_word.address` = `0`, and 3 more terms
+
+error: expected type `get_elem? known.as_slice-edge.result.now known.loop-common.common ≡ some (?0 this_target generics known)`
+    --> flash_radix_tree/proofs/Tree.antt:1608:58
+     |
+1608 |     , grind only (at_bound edge known.loop-common.common edge_at, known.common.is)
+     |                                                          ^^^^^^^
+      but this has type `IsItem {𝓁} ℕ known.as_slice-edge.result.now 0 known.element-edge.value`
+      here `?0` is the implicit argument {x} of `at_bound` (introduced at 1608:19)
+      computed as far as it goes, the found one is `Path (Option ℕ) (get_elem? known.as_slice-edge.result.now 0) (some known.element-edge.value)`
+      (to paste this, add: from RattleTyping.Rules.Elements use IsItem)
+
+error: expected type `get_elem? known.as_slice-edge.result.now known.loop-common.common ≡ some (?1 this_target generics known)`
+    --> flash_radix_tree/proofs/Tree.antt:1610:129
+     |
+1610 |         ( take_next known.loop-remaining.remaining.now known.loop-common.common rem_at, take_next edge known.loop-common.common edge_at, known.loop-common.invariant.2
+     |                                                                                                                                 ^^^^^^^
+      but this has type `IsItem {𝓁} ℕ known.as_slice-edge.result.now 0 known.element-edge.value`
+      here `?1` is the implicit argument {x} of `take_next` (introduced at 1610:89)
+      (to paste this, add: from RattleTyping.Rules.Elements use IsItem)
+
+error: list a lemma about the terms that it did not look into, or the instance that you need, `grind (h a)`; list the hypothesis that the call needs, or take `only` out
+    --> flash_radix_tree/proofs/Tree.antt:1836:26
+     |
+1836 |                         (grind only (same, way.element-edge.is, known.as_slice-edge.ensures.value, read_3))
+     |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      under `only` the hypotheses are just those that the goal binds: `grind` found no proof. It did not look into `get_elem? e.value.prefix known.loop-common.common`, `Rattle.flash_radix_tree.crate.proofs.Shape.child_found`, `values known.loop-remaining.self-nodes`, nor every instance of a hypothesis that holds for all values of a variable, so these may not break the goal: the goal fails, where it
+        asks for `get_elem? e.value.prefix known.loop-common.common ≡ some way.element-edge.value`
+      at `get_elem? e.value.prefix known.loop-common.common` = `none`, `known.loop-remaining.value` = `some x17`, `get_elem? known.as_slice-edge.result.now 0` = `some known.element-remaining.value`
+
+found 4 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.607s, Critical Path: 6.61s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

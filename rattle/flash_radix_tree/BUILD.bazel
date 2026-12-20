@@ -1,0 +1,10 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# The linked-list design, faithful to the C++ (nodes in blocks, linked by address). The blocks are std's `Blocks`,
+# vendored and proved in //blocks.
+# Proved: no `unproved`, no `proved = False`.
+rattle_library(
+    name = "flash_radix_tree",
+    deps = ["//blocks", "//edge", "@rattle//library/std"],
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,76 @@
+//! An edge's bytes, stored the way a `std::string` stores a short string: up to 15 bytes inline, and on the heap
+//! above that. (libstdc++'s `std::string` is 32 bytes with 15 characters of room.)
+
+use core::marker::Model;
+
+const INLINE: usize = 15;
+
+/// A contract sees the bytes as a list.
+#[derive(Drop)]
+pub(crate) struct Edge {
+    inline: [u8; 16],
+    len: usize,
+    /// Holds the bytes if `len` is above `INLINE`, and is empty otherwise.
+    heap: Vec<u8>,
+}
+
+impl Model for Edge {
+    ghost Value = { List ℕ };
+    ghost Edge = { λ inline len heap. specs.edge_text inline len heap };
+    ghost any = { [] };
+}
+
+impl Edge {
+    pub(crate) fn new() -> Edge {
+        Edge { inline: [0; 16], len: 0, heap: Vec::new() }
+    }
+
+    pub(crate) fn from(bytes: &[u8]) -> Edge {
+        let mut edge = Edge::new();
+        if bytes.len() <= INLINE {
+            let mut i = 0;
+            while i < bytes.len() {
+                edge.inline[i] = bytes[i];
+                i += 1;
+            }
+        } else {
+            edge.heap.extend_from_copies(bytes);
+        }
+        edge.len = bytes.len();
+        edge
+    }
+
+    #[inline]
+    pub(crate) fn len(&self) -> usize {
+        self.len
+    }
+
+    #[inline]
+    pub(crate) fn as_slice(&self) -> &[u8] {
+        if self.len <= INLINE { &self.inline[..self.len] } else { self.heap.as_slice() }
+    }
+
+    /// The first byte. An edge is never empty, except the root's.
+    #[inline]
+    pub(crate) fn first(&self) -> u8 {
+        if self.len <= INLINE { self.inline[0] } else { self.heap[0] }
+    }
+
+    /// C++ `std::string::append`.
+    pub(crate) fn append(&mut self, other: &Edge) {
+        let total = self.len + other.len;
+        if total <= INLINE {
+            let mut i = 0;
+            while i < other.len {
+                self.inline[self.len + i] = other.inline[i];
+                i += 1;
+            }
+        } else {
+            if self.len <= INLINE {
+                self.heap.extend_from_copies(&self.inline[..self.len]);
+            }
+            self.heap.extend_from_copies(other.as_slice());
+        }
+        self.len = total;
+    }
+}

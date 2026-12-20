@@ -1,0 +1,69 @@
+MUTATION: new: reads the first word of the empty tree
+--- replaced:
+        nodes.apart();
+        FlashRadixTree { root,
+--- with:
+        nodes.apart();
+        let _first = nodes.get_at(ptr::null_mut()).links.next;
+        FlashRadixTree { root,
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8202 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8345 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:7:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 151 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: as printed, the two types differ only where one has `known.null_mut-3.result` (expected), right after `IsTree known.insert-root.result`, and the other has `known.null_mut-2.result` (found)
+   --> flash_radix_tree/proofs/Tree.antt:613:11
+    |
+613 |           subst (λ (ms : _). IsTree root first 0 ms) (sym is)
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types differ only where one has `known.null_mut-3` (expected) and the other has `known.null_mut-2` (found), in 2 places
+      expected type `IsTree known.insert-root.result known.null_mut-3.result 0 known.borrow-apart.new`, but this has type `IsTree known.insert-root.result known.null_mut-2.result 0 known.borrow-apart.new`
+
+error: `impl-FlashRadixTree-V-2-new` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:262:5
+    |
+262 |     pub fn new() -> FlashRadixTree<V> {
+    |     ^
+      this-call : ThisCall
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      new-nodes : { result : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦result ≡ []⟧ where result = new-nodes.result; }; }
+      new : { result : Edge-Value; ensures : { value : ⟦result ≡ []⟧ where result = new.result; }; }
+      null_mut : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut.result; }; }
+      tree_node : { result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : { value : ⟦result.value ≡ specs.tree.fresh value prefix parent⟧ where value = option-Option-make-None generics.V.Value, prefix = new.result, parent = null_mut.result, result = tree_node.result; }; }
+      borrow-insert : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      insert-root : { result : PointerValue; ensures : { value : ⟦self.new ≡ specs.linked.with_one self.old index (specs.linked.entry result node)⟧ where self = { old = new-nodes.result; new = borrow-insert.new; }, index = 0, node = tree_node.result, result = insert-root.result; }; }
+      borrow-apart : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      apart : { result : ⊤; ensures : ⟦same : self.new ≡ self.old; apart : specs.apart.AreApart self.old; real : specs.apart.AreReal self.old; in_space : specs.apart.AreBelow (2 ^ 64) self.old⟧ where self = { old = borrow-insert.new; new = borrow-apart.new; }; }
+      null_mut-2 : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut-2.result; }; }
+    goal get_at-_first-requires-clause-held, line 267 : ⟦(index : ℕ) × specs.linked.IsAt self.now index at⟧ where self = { now = borrow-apart.new; }, at = null_mut-2.result
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-new-get_at-_first-requires-clause-held-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-new-get_at-_first-requires-clause-held {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-new-get_at-_first-requires-clause-held-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-new-get_at-_first-requires-clause-held generics known = grind_qf
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.169s, Critical Path: 6.14s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

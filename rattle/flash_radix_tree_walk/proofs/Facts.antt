@@ -1,0 +1,31 @@
+-- Lemmas about the model, stated for the proofs of the contracts. UNCHECKED: each one is a hole.
+-- Where `.dev` prints a goal that needs one of these, fill it in from here.
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use List, None, Option, Some, [], ℕ, ◌++◌, ◌∷◌, ◌≡◌, ◌<◌, ◌≤◌
+from RattleGenerated.Prelude use cond
+from std.Path use ap, refl
+from Rattle.flash_radix_tree_walk.specs use Ascending, Entries, Shape, has, joined, lookup, pending, prefixed, put, same, without
+
+-- A walk that starts at the root has all the entries to come.
+pub pending-root : {V : Type 0} (children : List (ℕ × Shape V))
+    → pending [ (children, 0) ] [] ≡ prefixed [] (joined children)
+pending-root children = refl
+
+pub prefixed-nil : {V : Type 0} (entries : Entries V) → prefixed [] entries ≡ entries
+prefixed-nil [] = refl
+prefixed-nil (e ∷ rest) = ap (λ r. e ∷ r) (prefixed-nil rest)
+
+-- `insert`: the sorted list stays sorted, and the key is found afterwards.
+pub put-ascending : {V : Type 0} (key : List ℕ) (value : V) (entries : Entries V)
+    → Ascending entries → Ascending (put key value entries)
+put-ascending key value entries sorted = ?put-ascending
+
+pub lookup-put : {V : Type 0} (key other : List ℕ) (value : V) (entries : Entries V)
+    → Ascending entries → lookup (put key value entries) other
+      ≡ cond (same key other) (cond (has entries key) (lookup entries other) (Some value)) (lookup entries other)
+lookup-put key other value entries sorted = ?lookup-put
+
+-- `erase`
+pub without-ascending : {V : Type 0} (key : List ℕ) (entries : Entries V)
+    → Ascending entries → Ascending (without key entries)
+without-ascending key entries sorted = ?without-ascending

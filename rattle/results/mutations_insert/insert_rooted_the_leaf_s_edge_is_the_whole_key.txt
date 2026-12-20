@@ -1,0 +1,44 @@
+MUTATION: insert_rooted: the leaf's edge is the whole key
+--- replaced:
+tree_node(value.take(), Edge::from(remaining), current)
+--- with:
+tree_node(value.take(), Edge::from(key), current)
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (174 packages loaded, 8199 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: list a lemma about the terms that it did not look into; list the hypothesis that the call needs, or take `only` out — under `only` the hypotheses are just those that the goal binds
+   --> flash_radix_tree/proofs/Tree.antt:966:8
+    |
+966 |       (grind only (known.from-in-None.ensures.value, known.element-remaining.is)) w known.fields_of-value-2.is
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` found no proof. It did not look into `get_elem? known.loop-remaining.remaining.now 0`, so these may not break the goal: the goal fails, where it asks for `get_elem? known.from-in-None.result 0 ≡ some known.element-remaining.value`
+      at `get_elem? known.from-in-None.result 0` = `none`, `known.from-in-None.result` = `[]`, `known.args.key.now` = `[]`, `get_elem? known.loop-remaining.remaining.now 0` = `some known.element-remaining.value`
+
+error: list a lemma about the terms that it did not look into; list the hypothesis that the call needs, or take `only` out — under `only` the hypotheses are just those that the goal binds
+    --> flash_radix_tree/proofs/Tree.antt:1646:10
+     |
+1646 |         (grind only (known.from-in-None.ensures.value, known.element-remaining.is))
+     |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` found no proof. It did not look into `get_elem? known.loop-remaining.remaining.now 0`, so these may not break the goal: the goal fails, where it asks for `get_elem? known.from-in-None.result 0 ≡ some known.element-remaining.value`
+      at `get_elem? known.from-in-None.result 0` = `none`, `known.from-in-None.result` = `[]`, `known.args.key.now` = `[]`, `get_elem? known.loop-remaining.remaining.now 0` = `some known.element-remaining.value`
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.535s, Critical Path: 6.44s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

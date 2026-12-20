@@ -1,0 +1,723 @@
+-- Lemmas on the order of keys (layer 6): the bytewise order on lists, and where a node's key falls among the keys
+-- of the tree. No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Traits.Cmp use text_total
+from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering, and_then, nat_cmp, reversed, text_cmp
+from Rattle.blocks.specs.Linked use Entry
+from Rattle.flash_radix_tree.crate.proofs.Find use key_up, parent_block, parent_is, rooted
+from Rattle.flash_radix_tree.crate.proofs.Maps use unique
+from Rattle.flash_radix_tree.crate.proofs.Model use itself, tied_same
+from Rattle.flash_radix_tree.crate.proofs.Shape use
+    Reads, at_end, child_ok, first_joined, found_real, in_taken, none_last, parent_of, ranged_before, root_found
+from Rattle.flash_radix_tree.specs.Tree use
+    AreFull, AreSorted, AtOrBelow, ChildOk, Found, Heap, IsAbove, IsBelow, IsGreatest, IsGreatestBefore, IsJustBefore,
+    IsLastBelow, IsLastChild, IsLastOf, IsLastSoFar, IsShape, Member, NoneBefore, up
+from Rattle.flash_radix_tree.types use TreeNode
+from RattleLanguage.Value use Pointer
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, has_some
+from Rattle.std.specs.Collections.BTree use Ascends, Each, entries, lookup, pick
+from Rattle.std.specs.Collections.KeyRanges use below, tie_as
+from native.List use drop, get_elem?, length, lengths, take
+from std.List use List, [], append-nil, append_assoc, append_cancel_left, ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- ---- The order on lists of bytes
+
+pub less_trans : (x y z : List ℕ) → text_cmp x y ≡ Less → text_cmp y z ≡ Less → text_cmp x z ≡ Less
+less_trans x y z = text_total.trans x y z
+
+pub flipped : (x y : List ℕ) → text_cmp x y ≡ Less → text_cmp y x ≡ Greater
+flipped x y less = text_total.antisymm y x ∙ ap reversed less
+
+pub unflipped : (x y : List ℕ) → text_cmp x y ≡ Greater → text_cmp y x ≡ Less
+unflipped x y greater = text_total.antisymm y x ∙ ap reversed greater
+
+pub one_of : (o : Ordering) → (o ≡ Less) ⊎ ((o ≡ Equal) ⊎ (o ≡ Greater))
+one_of Less = inl refl
+one_of Equal = inr (inl refl)
+one_of Greater = inr (inr refl)
+
+-- Not after, and after: one of them.
+pub after_or_not : (o : Ordering) → (o ≡ Greater) ⊎ (o ≢ Greater)
+after_or_not Less = inr (λ is. absurd (grind only is))
+after_or_not Equal = inr (λ is. absurd (grind only is))
+after_or_not Greater = inl refl
+
+-- Before one that is not after a third: before the third.
+pub less_then_most : (x y z : List ℕ) → text_cmp x y ≡ Less → text_cmp y z ≢ Greater → text_cmp x z ≡ Less
+less_then_most x y z less most =
+    elim (one_of (text_cmp y z)) [
+      | inl before ↦ less_trans x y z less before
+      | inr rest ↦
+          elim rest [
+            | inl tie ↦ subst (λ (l : List ℕ). text_cmp x l ≡ Less) (tied_same y z tie) less
+            | inr after ↦ absurd (most after)
+          ]
+    ]
+
+then_kept : (o p q : Ordering) → and_then o p ≡ Less → (p ≡ Less → q ≡ Less) → and_then o q ≡ Less
+then_kept Less _ _ _ _ = refl
+then_kept Equal _ _ is keeps = keeps is
+then_kept Greater _ _ is _ = absurd (grind only is)
+
+then_same : (o p q : Ordering) → (o ≡ Equal → p ≡ q) → and_then o p ≡ and_then o q
+then_same Less _ _ _ = refl
+then_same Equal _ _ same = same refl
+then_same Greater _ _ _ = refl
+
+same_head : (x : ℕ) (u w : List ℕ) → text_cmp (x ∷ u) (x ∷ w) ≡ text_cmp u w
+same_head x u w =
+    let tie : nat_cmp x x ≡ Equal = grind in
+    ap (λ (o : Ordering). and_then o (text_cmp u w)) tie
+
+-- The same start does not count.
+pub joined : (a u w : List ℕ) → text_cmp (a ++ u) (a ++ w) ≡ text_cmp u w
+joined [] _ _ = refl
+joined (x ∷ a) u w = same_head x (a ++ u) (a ++ w) ∙ joined a u w
+
+first_less : (u w : List ℕ) (k k' : ℕ) → get_elem? u 0 ≡ some k → get_elem? w 0 ≡ some k' → k < k'
+    → text_cmp u w ≡ Less
+first_less [] _ _ _ at _ _ = absurd (grind only at)
+first_less (_ ∷ _) [] _ _ _ at _ = absurd (grind only at)
+first_less (x ∷ u) (y ∷ w) k k' at_u at_w below =
+    let less : nat_cmp x y ≡ Less = grind only (at_u, at_w, below) in
+    ap (λ (o : Ordering). and_then o (text_cmp u w)) less
+
+nothing_less : (r : List ℕ) (k : ℕ) → get_elem? r 0 ≡ some k → text_cmp [] r ≡ Less
+nothing_less [] _ at = absurd (grind only at)
+nothing_less (_ ∷ _) _ _ = refl
+
+-- A key is before any longer key that starts with it.
+pub before_longer : (a r : List ℕ) (k : ℕ) → get_elem? r 0 ≡ some k → text_cmp a (a ++ r) ≡ Less
+before_longer a r k at =
+    subst (λ (l : List ℕ). text_cmp l (a ++ r) ≡ Less) (append-nil a) (joined a [] r ∙ nothing_less r k at)
+
+nothing_first : (r : List ℕ) → text_cmp r [] ≡ Less → ⊥
+nothing_first [] is = absurd (grind only is)
+nothing_first (_ ∷ _) is = absurd (grind only is)
+
+-- A key that starts with another is not before it.
+pub not_before_start : (a r : List ℕ) → text_cmp (a ++ r) a ≡ Less → ⊥
+not_before_start a r less =
+    nothing_first r
+      (sym (joined a r []) ∙ subst (λ (l : List ℕ). text_cmp (a ++ r) l ≡ Less) (sym (append-nil a)) less)
+
+pub less_not_after : (o : Ordering) → o ≡ Less → o ≢ Greater
+less_not_after o less after = absurd (grind only (less, after))
+
+-- Two keys that part after the same start: the one with the smaller byte there is before the other.
+pub parted : (a u w : List ℕ) (k k' : ℕ) → get_elem? u 0 ≡ some k → get_elem? w 0 ≡ some k' → k < k'
+    → text_cmp (a ++ u) (a ++ w) ≡ Less
+parted a u w k k' at_u at_w below = joined a u w ∙ first_less u w k k' at_u at_w below
+
+-- Before a key: before any key that starts with it.
+pub less_kept : (x y t : List ℕ) → text_cmp x y ≡ Less → text_cmp x (y ++ t) ≡ Less
+less_kept [] [] _ less = absurd (grind only less)
+less_kept [] (_ ∷ _) _ _ = refl
+less_kept (_ ∷ _) [] _ less = absurd (grind only less)
+less_kept (a ∷ x) (b ∷ y) t less =
+    then_kept (nat_cmp a b) (text_cmp x y) (text_cmp x (y ++ t)) less (λ rest. less_kept x y t rest)
+
+-- A key that does not start with `p` compares with every key that does as it compares with `p`.
+pub outside : (x p t : List ℕ) → ((r : List ℕ) → x ≡ p ++ r → ⊥) → text_cmp x (p ++ t) ≡ text_cmp x p
+outside x [] _ out = absurd (out x refl)
+outside [] (_ ∷ _) _ _ = refl
+outside (a ∷ x) (b ∷ p) t out =
+    then_same (nat_cmp a b) (text_cmp x (p ++ t)) (text_cmp x p)
+      (λ tie.
+        let same : b ≡ a = grind only tie in
+        outside x p t (λ r is. out r (grind only (is, same))))
+
+pub starts_or_not : (x p : List ℕ) → ((r : List ℕ) × (x ≡ p ++ r)) ⊎ ((r : List ℕ) → x ≡ p ++ r → ⊥)
+starts_or_not x [] = inl (x, refl)
+starts_or_not [] (_ ∷ _) = inr (λ r is. absurd (grind only is))
+starts_or_not (a ∷ x) (b ∷ p) =
+    let split : (a ≡ b) ⊎ (a ≢ b) = omega in
+    elim split [
+      | inl same ↦
+          elim (starts_or_not x p) [
+            | inl starts ↦ inl (starts.0, grind only (starts.1, same))
+            | inr out ↦ inr (λ r is. out r (grind only is))
+          ]
+      | inr differ ↦ inr (λ r is. absurd (grind only (is, differ)))
+    ]
+
+-- ---- Sorted maps
+
+mod _ {A : Type 0} where
+  each_at : (P : ℕ × A → Type 0) (list : List (ℕ × A)) (j : ℕ) (x : ℕ × A)
+      → Each P list → get_elem? list j ≡ some x → P x
+  each_at _ [] _ _ _ found = absurd (grind only found)
+  each_at P (first ∷ _) zero x each found = subst P (grind only found) each.0
+  each_at P (_ ∷ rest) (suc j) x each found = each_at P rest j x each.1 found
+
+  -- A later entry of a sorted map has a greater key.
+  pub ascends_at : (list : List (ℕ × A)) → Ascends nat_cmp list → (i j k k' : ℕ) (c c' : A) → i < j
+      → get_elem? list i ≡ some (k, c) → get_elem? list j ≡ some (k', c') → k < k'
+  ascends_at [] _ _ _ _ _ _ _ _ at_i _ = absurd (grind only at_i)
+  ascends_at (_ ∷ _) _ zero zero _ _ _ _ lower _ _ = absurd (omega only lower)
+  ascends_at (first ∷ rest) ascends zero (suc j) k k' c c' _ at_i at_j =
+      let less : nat_cmp first.0 k' ≡ Less =
+          each_at (λ (it : ℕ × A). nat_cmp first.0 it.0 ≡ Less) rest j (k', c') ascends.0 at_j in
+      grind only (less, at_i)
+  ascends_at (_ ∷ _) _ (suc i) zero _ _ _ _ lower _ _ = absurd (omega only lower)
+  ascends_at (_ ∷ rest) ascends (suc i) (suc j) k k' c c' lower at_i at_j =
+      ascends_at rest ascends.1 i j k k' c c' (omega only lower) at_i at_j
+
+  -- The last entry has the greatest key.
+  pub last_greatest : (list : List (ℕ × A)) → Ascends nat_cmp list → (j k k' : ℕ) (c c' : A)
+      → get_elem? list (length list - 1) ≡ some (k', c') → get_elem? list j ≡ some (k, c) → k ≤ k'
+  last_greatest list ascends j k k' c c' at_last at_j =
+      let bound = at_bound list j at_j in
+      let split : (j < length list - 1) ⊎ (j ≡ length list - 1) = omega only bound in
+      elim split [
+        | inl lower ↦
+            let less = ascends_at list ascends j (length list - 1) k k' c c' lower at_j at_last in
+            omega only less
+        | inr same ↦
+            let one : k ≡ k' = grind only (same, at_j, at_last) in
+            omega only one
+      ]
+
+  -- An entry whose key is below `key` is among those that a range up to `key` takes.
+  pub below_all : (list : List (ℕ × A)) (key : ℕ) → Ascends nat_cmp list → (j k : ℕ) (c : A)
+      → get_elem? list j ≡ some (k, c) → k < key → j < length (below (tie_as Less (nat_cmp key)) list)
+  below_all [] _ _ _ _ _ at_j _ = absurd (grind only at_j)
+  below_all (first ∷ rest) key ascends zero k c at_j lower =
+      let greater : tie_as Less (nat_cmp key) first.0 ≡ Greater = grind only (at_j, lower) in
+      let is : below (tie_as Less (nat_cmp key)) (first ∷ rest) ≡ first ∷ below (tie_as Less (nat_cmp key)) rest =
+          ap (λ (o : Ordering). pick o [] [] (first ∷ below (tie_as Less (nat_cmp key)) rest)) greater in
+      grind only (lengths, is)
+  below_all (first ∷ rest) key ascends (suc j) k c at_j lower =
+      let less : nat_cmp first.0 k ≡ Less =
+          each_at (λ (it : ℕ × A). nat_cmp first.0 it.0 ≡ Less) rest j (k, c) ascends.0 at_j in
+      let greater : tie_as Less (nat_cmp key) first.0 ≡ Greater = grind only (less, lower) in
+      let is : below (tie_as Less (nat_cmp key)) (first ∷ rest) ≡ first ∷ below (tie_as Less (nat_cmp key)) rest =
+          ap (λ (o : Ordering). pick o [] [] (first ∷ below (tie_as Less (nat_cmp key)) rest)) greater in
+      let inner = below_all rest key ascends.1 j k c at_j lower in
+      grind only (lengths, is, inner)
+
+  -- What a range up to `key` gave last has the greatest key below `key`.
+  pub greatest_before : (list : List (ℕ × A)) (key : ℕ) → Ascends nat_cmp list
+      → (whole after : List (ℕ × A)) (x : ℕ × A)
+      → whole ≡ take (length (below (tie_as Less (nat_cmp key)) list)) list → whole ≡ after ++ [ x ]
+      → (j k : ℕ) (c : A) → get_elem? list j ≡ some (k, c) → k < key → k ≤ x.0
+  greatest_before list key ascends whole after x all is j k c at_j lower =
+      let e = length (below (tie_as Less (nat_cmp key)) list) in
+      let inside = below_all list key ascends j k c at_j lower in
+      let bound = at_bound list j at_j in
+      let here : get_elem? (take e list) (length after) ≡ some x =
+          subst (λ (l : List (ℕ × A)). get_elem? l (length after) ≡ some x) (sym is ∙ all) (at_end after x) in
+      let at_x : get_elem? list (length after) ≡ some (x.0, x.1) = in_taken list e (length after) x here in
+      let sizes : length (take e list) ≡ length after + 1 = grind only (lengths, all, is) in
+      let split : (j < length after) ⊎ (j ≡ length after) = grind only (lengths, sizes, inside, bound) in
+      elim split [
+        | inl before ↦
+            let less = ascends_at list ascends j (length after) k x.0 c x.1 before at_j at_x in
+            omega only less
+        | inr same ↦
+            let one : k ≡ x.0 = grind only (same, at_j, at_x) in
+            omega only one
+      ]
+
+  -- If the range gave nothing, no key is below `key`.
+  pub none_before : (list : List (ℕ × A)) (key : ℕ) → Ascends nat_cmp list
+      → take (length (below (tie_as Less (nat_cmp key)) list)) list ≡ []
+      → (j k : ℕ) (c : A) → get_elem? list j ≡ some (k, c) → k < key → ⊥
+  none_before list key ascends empty j k c at_j lower =
+      let inside = below_all list key ascends j k c at_j lower in
+      let bound = at_bound list j at_j in
+      absurd (grind only (lengths, empty, inside, bound))
+
+-- ---- Where a block is in the tree, from its key
+
+mod _ {V : Type 0} where
+  -- A block `suc m` steps below `q`: the block `m` steps up from it is a child of `q`.
+  pub under : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key
+      → (q : ℕ) (ce : Entry (TreeNode V)) → h q ≡ some ce → (m a : ℕ) → up h (suc m) a ≡ q
+      → (qe : Entry (TreeNode V)) × (k : ℕ) × (c : Pointer) × (h (up h m a) ≡ some qe)
+        × Member (entries ce.value.children) (k, c) × (c.address ≡ up h m a)
+        × (get_elem? qe.value.prefix 0 ≡ some k) × (key (up h m a) ≡ key q ++ qe.value.prefix)
+  under h root key shape q ce c_found m a at =
+      let c_real = found_real h root key shape q ce c_found in
+      let (qe, q_found) = parent_block h (up h m a) (grind only (at, c_real)) in
+      let q_parent : qe.value.parent.address ≡ q = sym (parent_is h (up h m a) qe q_found) ∙ at in
+      let ((pe, k, c, at_parent, _, at_first, c_at, member), q_keys) =
+          parent_of h root key shape (up h m a) qe q_found (grind only (q_parent, c_real)) in
+      let same_parent : pe ≡ ce = grind only (at_parent, q_parent, c_found) in
+      ( qe, k, c, q_found
+      , subst (λ (x : Entry (TreeNode V)). Member (entries x.value.children) (k, c)) same_parent member
+      , c_at, at_first, grind only (q_keys, q_parent) )
+
+  below_by : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key → AreSorted h
+      → (a x : ℕ) (ae xe : Entry (TreeNode V)) → h a ≡ some ae → h x ≡ some xe
+      → (r : List ℕ) → key x ≡ key a ++ r
+      → (j q : ℕ) (ce : Entry (TreeNode V)) → h q ≡ some ce → up h j a ≡ q → (n : ℕ) → up h n x ≡ q
+      → AtOrBelow h a x
+  below_by h root key shape sorted a x ae xe a_found x_found r starts zero q ce c_found at_a n at_x =
+      (n, at_x ∙ sym at_a)
+  below_by h root key shape sorted a x ae xe a_found x_found r starts (suc j) q ce c_found at_a zero at_x =
+      let (qa, k, c, qa_found, _, _, first, keys) = under h root key shape q ce c_found j a at_a in
+      let qa_real = found_real h root key shape (up h j a) qa qa_found in
+      let (_, _, rest, a_keys, _) = key_up h root key shape j a ae a_found (up h j a) refl qa_real in
+      let same : key q ≡ ((key q ++ qa.value.prefix) ++ rest) ++ r = grind only (at_x, starts, a_keys, keys) in
+      absurd (grind only (lengths, same, at_bound qa.value.prefix 0 first))
+  below_by h root key shape sorted a x ae xe a_found x_found r starts (suc j) q ce c_found at_a (suc n) at_x =
+      let (qa, k, c, qa_found, member, c_at, first, keys) = under h root key shape q ce c_found j a at_a in
+      let (qx, k', c', qx_found, member', c_at', first', keys') = under h root key shape q ce c_found n x at_x in
+      let qa_real = found_real h root key shape (up h j a) qa qa_found in
+      let qx_real = found_real h root key shape (up h n x) qx qx_found in
+      let (_, _, rest, a_keys, _) = key_up h root key shape j a ae a_found (up h j a) refl qa_real in
+      let (_, _, rest', x_keys, _) = key_up h root key shape n x xe x_found (up h n x) refl qx_real in
+      let both : key q ++ (qx.value.prefix ++ rest') ≡ key q ++ (qa.value.prefix ++ (rest ++ r)) =
+          grind only
+            ( starts, a_keys, x_keys, keys, keys', append_assoc (key q) qx.value.prefix rest'
+            , append_assoc (key q ++ qa.value.prefix) rest r, append_assoc (key q) qa.value.prefix (rest ++ r) ) in
+      let tails : qx.value.prefix ++ rest' ≡ qa.value.prefix ++ (rest ++ r) =
+          append_cancel_left (key q) (qx.value.prefix ++ rest') (qa.value.prefix ++ (rest ++ r)) both in
+      let same_byte : k' ≡ k =
+          grind only
+            ( first_joined qx.value.prefix rest' k' first', first_joined qa.value.prefix (rest ++ r) k first
+            , tails ) in
+      let one : c' ≡ c =
+          unique (entries ce.value.children) (sorted q ce c_found) k c' c
+            (subst (λ (b : ℕ). Member (entries ce.value.children) (b, c')) same_byte member') member in
+      below_by h root key shape sorted a x ae xe a_found x_found r starts j (up h j a) qa qa_found refl n
+        (grind only (c_at, c_at', one))
+
+  -- A block whose key starts with another's key is that block or is below it.
+  pub below_block : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key → AreSorted h
+      → (a x : ℕ) (ae xe : Entry (TreeNode V)) → h a ≡ some ae → h x ≡ some xe
+      → (r : List ℕ) → key x ≡ key a ++ r → AtOrBelow h a x
+  below_block h root key shape sorted a x ae xe a_found x_found r starts =
+      let (j, at_a) = rooted h root key shape a ae a_found in
+      let (n, at_x) = rooted h root key shape x xe x_found in
+      let (re, r_found, _) = root_found h root key shape in
+      below_by h root key shape sorted a x ae xe a_found x_found r starts j root.address re r_found at_a n at_x
+
+  -- A block at or below `p`, and a child `cur` of `p`: it is `p`, or is at or below `cur`, or is at or below a
+  -- child of `p` under another byte, where its key and `cur`'s part.
+  pub beside : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key → AreSorted h
+      → (p cur : ℕ) (pe ce : Entry (TreeNode V)) → h p ≡ some pe → h cur ≡ some ce
+      → ce.value.parent.address ≡ p → (k : ℕ) → get_elem? ce.value.prefix 0 ≡ some k
+      → (x : ℕ) (xe : Entry (TreeNode V)) → h x ≡ some xe → AtOrBelow h p x
+      → (x ≡ p)
+        ⊎ (AtOrBelow h cur x
+          ⊎ ((k' : ℕ) × (c : Pointer) × (t : List ℕ) × (k' ≢ k) × Member (entries pe.value.children) (k', c)
+            × AtOrBelow h c.address x × (get_elem? t 0 ≡ some k') × (key x ≡ key p ++ t)))
+  beside h root key shape sorted p cur pe ce p_found c_found c_parent k c_first x xe x_found (zero, at) = inl at
+  beside h root key shape sorted p cur pe ce p_found c_found c_parent k c_first x xe x_found (suc n, at) =
+      let p_real = found_real h root key shape p pe p_found in
+      let (qx, k', c', qx_found, member', c_at', first', keys') = under h root key shape p pe p_found n x at in
+      let ((pe2, k2, c2, at_parent, _, first2, c_at2, member2), _) =
+          parent_of h root key shape cur ce c_found (grind only (c_parent, p_real)) in
+      let same_parent : pe2 ≡ pe = grind only (at_parent, c_parent, p_found) in
+      let member : Member (entries pe.value.children) (k, c2) =
+          subst (λ (b : ℕ). Member (entries pe.value.children) (b, c2)) (grind only (first2, c_first))
+            (subst (λ (y : Entry (TreeNode V)). Member (entries y.value.children) (k2, c2)) same_parent member2) in
+      let split : (k' ≡ k) ⊎ (k' ≢ k) = omega in
+      elim split [
+        | inl same ↦
+            let one : c' ≡ c2 =
+                unique (entries pe.value.children) (sorted p pe p_found) k c' c2
+                  (subst (λ (b : ℕ). Member (entries pe.value.children) (b, c')) same member') member in
+            inr (inl (n, grind only (c_at', c_at2, one)))
+        | inr differ ↦
+            let qx_real = found_real h root key shape (up h n x) qx qx_found in
+            let (_, _, rest, x_keys, _) = key_up h root key shape n x xe x_found (up h n x) refl qx_real in
+            inr
+              (inr
+                ( k', c', qx.value.prefix ++ rest, differ, member', (n, sym c_at')
+                , first_joined qx.value.prefix rest k' first'
+                , grind only (x_keys, keys', append_assoc (key p) qx.value.prefix rest) ))
+      ]
+
+  -- ---- `_lastChild` and `_prevSibling`, of sorted maps
+
+  pub last_child_greatest : (h : Heap {V = V}) (node result : Pointer) (value : TreeNode V) → Reads h node value
+      → (((k : ℕ) × (c : Pointer)
+          × (get_elem? (entries value.children) (length (entries value.children) - 1) ≡ some (k, c)) × (result ≡ c))
+        ⊎ ((get_elem? (entries value.children) (length (entries value.children) - 1) ≡ none)
+          × (result.address ≡ 0)))
+      → IsGreatest h node result
+  last_child_greatest h node result value read way e found ascends j k c at_j =
+      let same = read e found in
+      elim way [
+        | inl last ↦
+            let (k', c', at_last, is) = last in
+            ( k'
+            , (length (entries value.children) - 1, grind only (same, at_last, is))
+            , last_greatest (entries value.children)
+                (subst (λ (v : TreeNode V). Ascends nat_cmp (entries v.children)) same ascends) j k k' c c' at_last
+                (grind only (same, at_j)) )
+        | inr nothing ↦ absurd (grind only (same, at_j, none_last (entries value.children) nothing.0))
+      ]
+
+  pub sibling_greatest : (h : Heap {V = V}) (parent result : Pointer) (key : ℕ) (value : TreeNode V)
+      → Reads h parent value → (whole after : List (ℕ × Pointer))
+      → (((k : ℕ) × (c : Pointer)
+          × (whole
+            ≡ take (length (below (tie_as Less (nat_cmp key)) (entries value.children))) (entries value.children))
+          × (whole ≡ after ++ [ (k, c) ]) × (result ≡ c))
+        ⊎ ((result.address ≡ 0)
+          × (take (length (below (tie_as Less (nat_cmp key)) (entries value.children))) (entries value.children)
+            ≡ [])))
+      → IsGreatestBefore h parent key result
+  sibling_greatest h parent result key value read whole after way e found ascends =
+      let same = read e found in
+      let sorted : Ascends nat_cmp (entries value.children) =
+          subst (λ (v : TreeNode V). Ascends nat_cmp (entries v.children)) same ascends in
+      elim way [
+        | inl gave ↦
+            let (k, c, all, last, is_c) = gave in
+            let ((j, at_j), greater) = ranged_before nat_cmp (entries value.children) key whole after (k, c) all last in
+            inr
+              ( k
+              , (j, grind only (same, at_j, is_c))
+              , grind only greater
+              , λ j' k' c' at' lower.
+                  greatest_before (entries value.children) key sorted whole after (k, c) all last j' k' c'
+                    (grind only (same, at')) lower )
+        | inr nothing ↦
+            inl
+              ( nothing.0
+              , λ j k' c at.
+                  let split : (key ≤ k') ⊎ (k' < key) = omega in
+                  elim split [
+                    | inl fine ↦ fine
+                    | inr lower ↦
+                        absurd
+                          (none_before (entries value.children) key sorted nothing.1 j k' c (grind only (same, at))
+                            lower)
+                  ] )
+      ]
+
+  -- ---- `_lastInSubtree`
+
+  pub last_so_far_itself : (h : Heap {V = V}) (node : Pointer) → IsLastSoFar h node node
+  last_so_far_itself h node root key shape sorted x xe x_found below = inl below
+
+  pub last_so_far_child : (h : Heap {V = V}) (top node last : Pointer)
+      → Found h node → IsLastSoFar h top node → IsLastChild h node last → IsGreatest h node last
+      → last.address ≢ 0 → IsLastSoFar h top last
+  last_so_far_child h top node last (e, found, is) so_far is_last greatest not_null root key shape sorted x xe x_found
+      below_top =
+      elim (is_last e found) [
+        | inl null ↦ absurd (not_null null.0)
+        | inr kid ↦
+            let (k, (le, l_found, l_is, l_parent, l_first)) = kid in
+            let real = found_real h root key shape node.address e found in
+            let (_, last_keys) =
+                parent_of h root key shape last.address le l_found (grind only (l_parent, real)) in
+            let key_last : key last.address ≡ key node.address ++ le.value.prefix =
+                grind only (last_keys, l_parent) in
+            elim (so_far root key shape sorted x xe x_found below_top) [
+              | inr less ↦
+                  inr
+                    (subst (λ (l : List ℕ). text_cmp (key x) l ≡ Less) (sym key_last)
+                      (less_kept (key x) (key node.address) le.value.prefix less))
+              | inl at_node ↦
+                  elim
+                    (beside h root key shape sorted node.address last.address e le found l_found l_parent k l_first x
+                      xe x_found at_node) [
+                    | inl same ↦
+                        inr
+                          (subst (λ (l : List ℕ). text_cmp (key x) l ≡ Less) (sym key_last)
+                            (subst (λ (a : ℕ). text_cmp (key a) (key node.address ++ le.value.prefix) ≡ Less)
+                              (sym same) (before_longer (key node.address) le.value.prefix k l_first)))
+                    | inr rest ↦
+                        elim rest [
+                          | inl at_last ↦ inl at_last
+                          | inr other ↦
+                              let (k', c, t, differ, (j', at_j'), _, t_first, x_keys) = other in
+                              let (kmax, (jmax, at_max), most) =
+                                  greatest e found (sorted node.address e found) j' k' c at_j' in
+                              let (le2, l_found2, _, _, l_first2) =
+                                  child_ok h root key shape node.address e found jmax kmax last at_max in
+                              let same_byte : kmax ≡ k = grind only (l_found, l_found2, l_first, l_first2) in
+                              let lower : k' < k = omega only (most, same_byte, differ) in
+                              inr
+                                (subst (λ (l : List ℕ). text_cmp (key x) l ≡ Less) (sym key_last)
+                                  (subst (λ (l : List ℕ). text_cmp l (key node.address ++ le.value.prefix) ≡ Less)
+                                    (sym x_keys)
+                                    (parted (key node.address) t le.value.prefix k' k t_first l_first lower)))
+                        ]
+                  ]
+            ]
+      ]
+
+  -- Nothing is below a block that has no child.
+  leaf_only : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key
+      → (node : ℕ) (e : Entry (TreeNode V)) → h node ≡ some e → entries e.value.children ≡ []
+      → (x : ℕ) → AtOrBelow h node x → text_cmp (key x) (key node) ≢ Greater
+  leaf_only h root key shape node e found leaf x (zero, at) =
+      λ after. absurd (grind only (after, ap key at, itself (key node)))
+  leaf_only h root key shape node e found leaf x (suc m, at) =
+      let (_, _, _, _, (j, at_j), _, _, _) = under h root key shape node e found m x at in
+      absurd (grind only (at_j, leaf))
+
+  pub last_of : (h : Heap {V = V}) (top node last : Pointer)
+      → Found h node → IsLastSoFar h top node → IsLastChild h node last → last.address ≡ 0
+      → IsLastOf h top node
+  last_of h top node last (e, found, is) so_far is_last null root key shape sorted x xe x_found below_top =
+      let leaf : entries e.value.children ≡ [] =
+          elim (is_last e found) [
+            | inl empty ↦ empty.1
+            | inr kid ↦
+                let (k, (ce, c_found, _, _, _)) = kid in
+                absurd (found_real h root key shape last.address ce c_found null)
+          ] in
+      elim (so_far root key shape sorted x xe x_found below_top) [
+        | inr less ↦ less_not_after (text_cmp (key x) (key node.address)) less
+        | inl at_node ↦ leaf_only h root key shape node.address e found leaf x at_node
+      ]
+
+  -- ---- `_prevWordNode`
+
+  pub none_before_itself : (h : Heap {V = V}) (node : Pointer) → Found h node → NoneBefore h node node
+  none_before_itself h node (e, found, is) root key shape sorted x xe x_found word (n, at) less =
+      let real = found_real h root key shape node.address e found in
+      let (_, _, rest, x_keys, _) = key_up h root key shape n x xe x_found node.address at real in
+      not_before_start (key node.address) rest
+        (subst (λ (l : List ℕ). text_cmp l (key node.address) ≡ Less) x_keys less)
+
+  -- A word before `node`, where the walk is at the child `current` of `p` and no word at or below `current` is
+  -- before `node`: it is before every key that starts with `p`'s, or it is `p`, or it is at or below a child of `p`
+  -- under a smaller byte than `current`'s.
+  around : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key → AreSorted h
+      → (node current : Pointer) (p : ℕ) (ce pe : Entry (TreeNode V)) → h current.address ≡ some ce → h p ≡ some pe
+      → ce.value.parent.address ≡ p → (k : ℕ) → get_elem? ce.value.prefix 0 ≡ some k
+      → (rest : List ℕ) → key node.address ≡ key current.address ++ rest
+      → key current.address ≡ key p ++ ce.value.prefix
+      → ((x : ℕ) (xe : Entry (TreeNode V)) → h x ≡ some xe → xe.value.value ≢ none
+        → AtOrBelow h current.address x → text_cmp (key x) (key node.address) ≡ Less → ⊥)
+      → (x : ℕ) (xe : Entry (TreeNode V)) → h x ≡ some xe → xe.value.value ≢ none
+      → text_cmp (key x) (key node.address) ≡ Less
+      → ((t : List ℕ) → text_cmp (key x) (key p ++ t) ≡ Less)
+        ⊎ ((x ≡ p)
+          ⊎ ((k' : ℕ) × (c : Pointer) × (t : List ℕ) × (k' < k) × Member (entries pe.value.children) (k', c)
+            × AtOrBelow h c.address x × (get_elem? t 0 ≡ some k') × (key x ≡ key p ++ t)))
+  around h root key shape sorted node current p ce pe c_found p_found c_parent k c_first rest key_node key_current
+      clear x xe x_found word less =
+      let tail = ce.value.prefix ++ rest in
+      let node_keys : key node.address ≡ key p ++ tail =
+          grind only (key_node, key_current, append_assoc (key p) ce.value.prefix rest) in
+      let less' : text_cmp (key x) (key p ++ tail) ≡ Less =
+          subst (λ (l : List ℕ). text_cmp (key x) l ≡ Less) node_keys less in
+      elim (starts_or_not (key x) (key p)) [
+        | inr out ↦
+            inl (λ t. outside (key x) (key p) t out ∙ sym (outside (key x) (key p) tail out) ∙ less')
+        | inl starts ↦
+            let (r, x_starts) = starts in
+            let at_p = below_block h root key shape sorted p x pe xe p_found x_found r x_starts in
+            elim
+              (beside h root key shape sorted p current.address pe ce p_found c_found c_parent k c_first x xe
+                x_found at_p) [
+              | inl same ↦ inr (inl same)
+              | inr others ↦
+                  elim others [
+                    | inl at_current ↦ absurd (clear x xe x_found word at_current less)
+                    | inr other ↦
+                        let (k', c, t, differ, member, at_c, t_first, x_keys) = other in
+                        let split : (k' < k) ⊎ (k < k') = omega only differ in
+                        elim split [
+                          | inl lower ↦ inr (inr (k', c, t, lower, member, at_c, t_first, x_keys))
+                          | inr higher ↦
+                              let after : text_cmp (key p ++ tail) (key p ++ t) ≡ Less =
+                                  parted (key p) tail t k k' (first_joined ce.value.prefix rest k c_first) t_first
+                                    higher in
+                              let back : text_cmp (key p ++ t) (key p ++ tail) ≡ Greater =
+                                  flipped (key p ++ tail) (key p ++ t) after in
+                              absurd (grind only (back, less', x_keys))
+                        ]
+                  ]
+            ]
+      ]
+
+  -- The walk reached the root: no word is before the node.
+  pub before_none : (h : Heap {V = V}) (node current result : Pointer) (value : TreeNode V)
+      → Found h current → Reads h current value → value.parent.address ≡ 0 → NoneBefore h node current
+      → result.address ≡ 0 → IsJustBefore h node result
+  before_none h node current result value (ce, c_found, c_is) read no_parent clear null root key shape sorted =
+      ( inl null
+      , λ x xe x_found word less.
+          let same = read ce c_found in
+          let (_, _, top, _) = shape.2 current.address ce c_found in
+          let is_root : ce.address ≡ root = top (grind only (same, no_parent)) in
+          let (n, at) = rooted h root key shape x xe x_found in
+          absurd
+            (clear root key shape sorted x xe x_found word (n, grind only (at, is_root, c_is)) less) )
+
+  -- What the three ways on from a node that has a parent share.
+  abbrev pub Climbing : (h : Heap {V = V}) (node current : Pointer) (value : TreeNode V) (first : ℕ) → Type 0
+  Climbing h node current value first =
+      Found h current × Reads h current value × (value.parent.address ≢ 0)
+      × (get_elem? value.prefix 0 ≡ some first) × IsAbove h node current × NoneBefore h node current
+
+  -- No sibling is before, and the parent is a word: it is the word just before.
+  pub before_parent : (h : Heap {V = V}) (node current sibling : Pointer) (value : TreeNode V) (first : ℕ)
+      → Climbing h node current value first
+      → IsGreatestBefore h value.parent first sibling → sibling.address ≡ 0
+      → IsJustBefore h node value.parent
+  before_parent h node current sibling value first ((ce, c_found, c_is), read, has_parent, at_first, above, clear)
+      before null root key shape sorted =
+      let same = read ce c_found in
+      let p = ce.value.parent.address in
+      let ((pe, _, _, p_found, _, _, _, _), key_current) =
+          parent_of h root key shape current.address ce c_found (grind only (same, has_parent)) in
+      let (rest, key_node) = above root key shape in
+      let c_first : get_elem? ce.value.prefix 0 ≡ some first = grind only (same, at_first) in
+      let tail = ce.value.prefix ++ rest in
+      let node_keys : key node.address ≡ key p ++ tail =
+          grind only (key_node, key_current, append_assoc (key p) ce.value.prefix rest) in
+      let is_p : value.parent.address ≡ p = grind only same in
+      let first_part : text_cmp (key value.parent.address) (key node.address) ≡ Less =
+          subst (λ (a : ℕ). text_cmp (key a) (key node.address) ≡ Less) (sym is_p)
+            (subst (λ (l : List ℕ). text_cmp (key p) l ≡ Less) (sym node_keys)
+              (before_longer (key p) tail first (first_joined ce.value.prefix rest first c_first))) in
+      ( inr first_part
+      , λ x xe x_found word less.
+          ( grind only (is_p, found_real h root key shape p pe p_found)
+          , subst (λ (a : ℕ). text_cmp (key x) (key a) ≢ Greater) (sym is_p)
+              (elim
+                (around h root key shape sorted node current p ce pe c_found p_found refl first c_first rest
+                  key_node key_current (clear root key shape sorted) x xe x_found word less) [
+                | inl out ↦
+                    less_not_after (text_cmp (key x) (key p))
+                      (subst (λ (l : List ℕ). text_cmp (key x) l ≡ Less) (append-nil (key p)) (out []))
+                | inr others ↦
+                    elim others [
+                      | inl here ↦ λ after. absurd (grind only (after, ap key here, itself (key p)))
+                      | inr other ↦
+                          let (k', c, t, lower, (j, at_j), _, _, _) = other in
+                          elim (before pe (grind only (p_found, is_p)) (sorted p pe p_found)) [
+                            | inl nothing ↦ absurd (omega only (nothing.1 j k' c at_j, lower))
+                            | inr sib ↦
+                                let (k0, (j0, at_j0), _, _) = sib in
+                                let (se, s_found, _, _, _) =
+                                    child_ok h root key shape p pe p_found j0 k0 sibling at_j0 in
+                                absurd (found_real h root key shape sibling.address se s_found null)
+                          ]
+                    ]
+              ]) ) )
+
+  -- No sibling is before, and the parent is not a word: the walk goes on from the parent.
+  pub before_step : (h : Heap {V = V}) (node current sibling : Pointer) (value parent_value : TreeNode V)
+      (first : ℕ)
+      → Climbing h node current value first
+      → IsGreatestBefore h value.parent first sibling → sibling.address ≡ 0
+      → Reads h value.parent parent_value → parent_value.value ≡ none
+      → NoneBefore h node value.parent
+  before_step h node current sibling value parent_value first
+      ((ce, c_found, c_is), read, has_parent, at_first, above, clear) before null read_parent no_value root key shape
+      sorted x xe x_found word at_parent less =
+      let same = read ce c_found in
+      let p = ce.value.parent.address in
+      let ((pe, _, _, p_found, _, _, _, _), key_current) =
+          parent_of h root key shape current.address ce c_found (grind only (same, has_parent)) in
+      let (rest, key_node) = above root key shape in
+      let c_first : get_elem? ce.value.prefix 0 ≡ some first = grind only (same, at_first) in
+      let is_p : value.parent.address ≡ p = grind only same in
+      let p_real = found_real h root key shape p pe p_found in
+      elim
+        (around h root key shape sorted node current p ce pe c_found p_found refl first c_first rest key_node
+          key_current (clear root key shape sorted) x xe x_found word less) [
+        | inl out ↦
+            let (n, at) = at_parent in
+            let (_, _, r, x_keys, _) =
+                key_up h root key shape n x xe x_found p (grind only (at, is_p)) p_real in
+            not_before_start (key p) r
+              (subst (λ (l : List ℕ). text_cmp l (key p) ≡ Less) x_keys
+                (subst (λ (l : List ℕ). text_cmp (key x) l ≡ Less) (append-nil (key p)) (out [])))
+        | inr others ↦
+            elim others [
+              | inl here ↦
+                  let bare : pe.value.value ≡ none =
+                      grind only (read_parent pe (grind only (p_found, is_p)), no_value) in
+                  absurd (word (grind only (bare, here, x_found, p_found)))
+              | inr other ↦
+                  let (k', c, t, lower, (j, at_j), _, _, _) = other in
+                  elim (before pe (grind only (p_found, is_p)) (sorted p pe p_found)) [
+                    | inl nothing ↦ absurd (omega only (nothing.1 j k' c at_j, lower))
+                    | inr sib ↦
+                        let (k0, (j0, at_j0), _, _) = sib in
+                        let (se, s_found, _, _, _) = child_ok h root key shape p pe p_found j0 k0 sibling at_j0 in
+                        absurd (found_real h root key shape sibling.address se s_found null)
+                  ]
+            ]
+      ]
+
+  -- A sibling is before: the last node below it is the word just before.
+  pub before_sibling : (h : Heap {V = V}) (node current sibling result : Pointer) (value : TreeNode V) (first : ℕ)
+      → Climbing h node current value first
+      → IsGreatestBefore h value.parent first sibling → sibling.address ≢ 0
+      → IsLastBelow h sibling result → IsLastOf h sibling result
+      → IsJustBefore h node result
+  before_sibling h node current sibling result value first
+      ((ce, c_found, c_is), read, has_parent, at_first, above, clear) before not_null last_below last_of root key shape
+      sorted =
+      let same = read ce c_found in
+      let p = ce.value.parent.address in
+      let ((pe, _, _, p_found, _, _, _, _), key_current) =
+          parent_of h root key shape current.address ce c_found (grind only (same, has_parent)) in
+      let (rest, key_node) = above root key shape in
+      let c_first : get_elem? ce.value.prefix 0 ≡ some first = grind only (same, at_first) in
+      let tail = ce.value.prefix ++ rest in
+      let node_keys : key node.address ≡ key p ++ tail =
+          grind only (key_node, key_current, append_assoc (key p) ce.value.prefix rest) in
+      let is_p : value.parent.address ≡ p = grind only same in
+      let p_real = found_real h root key shape p pe p_found in
+      elim (before pe (grind only (p_found, is_p)) (sorted p pe p_found)) [
+        | inl nothing ↦ absurd (not_null nothing.0)
+        | inr sib ↦
+            let (k0, (j0, at_j0), lower0, greatest) = sib in
+            let (se, s_found, _, s_parent, s_first) = child_ok h root key shape p pe p_found j0 k0 sibling at_j0 in
+            let (_, key_sibling) =
+                parent_of h root key shape sibling.address se s_found (grind only (s_parent, p_real)) in
+            let (re, r_found, _, _, (rest2, key_result), _) = last_below root key shape in
+            let tail2 = se.value.prefix ++ rest2 in
+            let result_keys : key result.address ≡ key p ++ tail2 =
+                grind only (key_result, key_sibling, s_parent, append_assoc (key p) se.value.prefix rest2) in
+            let first2 : get_elem? tail2 0 ≡ some k0 = first_joined se.value.prefix rest2 k0 s_first in
+            ( inr
+                (subst (λ (l : List ℕ). text_cmp (key result.address) l ≡ Less) (sym node_keys)
+                  (subst (λ (l : List ℕ). text_cmp l (key p ++ tail) ≡ Less) (sym result_keys)
+                    (parted (key p) tail2 tail k0 first first2 (first_joined ce.value.prefix rest first c_first)
+                      lower0)))
+            , λ x xe x_found word less.
+                ( found_real h root key shape result.address re r_found
+                , elim
+                    (around h root key shape sorted node current p ce pe c_found p_found refl first c_first rest
+                      key_node key_current (clear root key shape sorted) x xe x_found word less) [
+                    | inl out ↦
+                        less_not_after (text_cmp (key x) (key result.address))
+                          (subst (λ (l : List ℕ). text_cmp (key x) l ≡ Less) (sym result_keys) (out tail2))
+                    | inr others ↦
+                        elim others [
+                          | inl here ↦
+                              less_not_after (text_cmp (key x) (key result.address))
+                                (subst (λ (l : List ℕ). text_cmp (key x) l ≡ Less) (sym result_keys)
+                                  (subst (λ (a : ℕ). text_cmp (key a) (key p ++ tail2) ≡ Less) (sym here)
+                                    (before_longer (key p) tail2 k0 first2)))
+                          | inr other ↦
+                              let (k', c, t, lower, (j, at_j), at_c, t_first, x_keys) = other in
+                              let most = greatest j k' c at_j lower in
+                              let split : (k' ≡ k0) ⊎ (k' < k0) = omega only most in
+                              elim split [
+                                | inl same_byte ↦
+                                    let one : c ≡ sibling =
+                                        unique (entries pe.value.children) (sorted p pe p_found) k0 c sibling
+                                          (j, grind only (at_j, same_byte)) (j0, at_j0) in
+                                    last_of root key shape sorted x xe x_found
+                                      (subst (λ (q : Pointer). AtOrBelow h q.address x) one at_c)
+                                | inr lower2 ↦
+                                    less_not_after (text_cmp (key x) (key result.address))
+                                      (subst (λ (l : List ℕ). text_cmp (key x) l ≡ Less) (sym result_keys)
+                                        (subst (λ (l : List ℕ). text_cmp l (key p ++ tail2) ≡ Less) (sym x_keys)
+                                          (parted (key p) t tail2 k' k0 t_first first2 lower2)))
+                              ]
+                        ]
+                  ] ) )
+      ]

@@ -1,0 +1,10 @@
+-- The paths that std's specs/Lib.antt gives the vendored modules, so that blocks.rt's clauses read the same.
+pub mod Allows
+pub mod Linked
+pub mod Apart
+
+pub use Rattle.alloc.specs.Vec as vec
+pub use Rattle.blocks.specs.Linked as linked
+pub use Rattle.blocks.specs.Linked.Owning as linked_owning
+pub from RattleOwnership.References use MutValue
+pub use Rattle.blocks.specs.Apart as apart

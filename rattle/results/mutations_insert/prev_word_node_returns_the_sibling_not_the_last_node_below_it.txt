@@ -1,0 +1,50 @@
+MUTATION: prev_word_node: returns the sibling, not the last node below it
+--- replaced:
+            return last_in_subtree(nodes, sibling);
+--- with:
+            return sibling;
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 7861 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: module `Rattle.flash_radix_tree.crate.needs` has no `prev_word_node-last_in_subtree-requires-clause-held-goal` that can be named from here (names in it that begin alike: `prev_word_node-lemma`, `prev_word_node-loop-parent-init-goal`, `prev_word_node-loop-parent-preserved-goal`, `prev_word_node-at-first-requires`, `prev_word_node-at-get_at-2-requires-clause-apart`, `prev_word_node-at-get_at-2-requires-clause-held`, `prev_word_node-at-get_at-parent-requires-clause-apart`, `prev_word_node-at-get_at-parent-requires-clause-held`)
+  --> flash_radix_tree/proofs/Tree.antt:22:5
+   |
+22 |     prev_word_node-last_in_subtree-requires-clause-held-goal,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: record `Rattle.flash_radix_tree.crate.needs.prev_word_node-known-8` has no field `last_in_subtree`
+   --> flash_radix_tree/proofs/Tree.antt:391:12
+    |
+391 |       known.last_in_subtree.result known.fields_of-value.value known.first.result known.loop-parent.invariant.0
+    |            ^^^^^^^^^^^^^^^^
+      the fields that can be named here are `before`, `if-not-is_null`, `at-prev_sibling-sibling-requires-clause-apart`, `prev_sibling-sibling`, `is_null-2`, `at-first-requires`, `first`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value-2`, `if-is_null`, `at-get_at-parent-requires-clause-held`, `get_at-parent`, `fields_of-value`, `is_null`, `at-loop-parent-init`, `loop-parent`,
+        `this-call`, `args`, `requires`, `ranges`
+
+error: record `Rattle.flash_radix_tree.crate.needs.prev_word_node-known-8` has no field `last_in_subtree`
+    --> flash_radix_tree/proofs/Tree.antt:3139:12
+     |
+3139 |       known.last_in_subtree.result known.fields_of-value.value known.first.result climbing
+     |            ^^^^^^^^^^^^^^^^
+      the fields that can be named here are `before`, `if-not-is_null`, `at-prev_sibling-sibling-requires-clause-apart`, `prev_sibling-sibling`, `is_null-2`, `at-first-requires`, `first`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value-2`, `if-is_null`, `at-get_at-parent-requires-clause-held`, `get_at-parent`, `fields_of-value`, `is_null`, `at-loop-parent-init`, `loop-parent`,
+        `this-call`, `args`, `requires`, `ranges`
+
+found 3 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.615s, Critical Path: 6.47s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

@@ -1,0 +1,66 @@
+MUTATION: last_in_subtree: reads the null last child
+--- replaced:
+        if last.is_null() {
+            return node;
+--- with:
+        if last.is_null() {
+            return nodes.get_at(last).value.parent;
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (135 packages loaded, 5137 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8345 targets configured).
+[25 / 86] [Prepa] Running the bodies step of //flash_radix_tree:flash_radix_tree
+[75 / 86] [Prepa] Checking the contracts of //flash_radix_tree:flash_radix_tree ... (2 actions, 0 running)
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:7:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 151 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: computed as far as they go, the two types differ only where one has `known.fields_of-value.value.parent` (expected) and the other has `known.loop-last.node` (found), in 3 places
+   --> flash_radix_tree/proofs/Tree.antt:210:5
+    |
+210 |     last_below (heap known.args.nodes.now) known.args.node known.loop-last.node known.last_child-last.result
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `last_in_subtree-ensures-as-written {𝓁} generics.V.Value record {} known.this-call known.args.nodes known.args.node known.fields_of-value.value.parent`
+      but this has type `IsLastBelow (heap known.args.nodes.now) known.args.node known.loop-last.node`
+      (to paste this, add: from Rattle.flash_radix_tree.crate.contracts use last_in_subtree-ensures-as-written; from Rattle.flash_radix_tree.specs.Tree use IsLastBelow)
+
+error: `last_in_subtree` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:108:1
+    |
+108 | fn last_in_subtree<V>(nodes: &Blocks<Node<Links, TreeNode<V>>>, node: Address) -> Address
+    | ^
+    given loop-last : (last_in_subtree-loop-last generics) → Type κ
+      -- last_in_subtree-loop-last generics is { this-call : ThisCall; args : { nodes : RefValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); node : PointerValue; }; nodes : RefValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); node-2 : PointerValue; node : PointerValue; node-initial : PointerValue; }
+      this-call : ThisCall
+      args : { nodes : RefValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); node : PointerValue; }
+      requires : ⟦apart : specs.apart.AreApart nodes.now; shaped : specs.tree.Shaped (specs.tree.heap nodes.now); held : specs.tree.Found (specs.tree.heap nodes.now) node⟧ where nodes = args.nodes, node = args.node
+      loop-last : { node : PointerValue; invariant : (last_in_subtree generics).loop-last { this-call = this-call; args = args; nodes = args.nodes; node-2 = args.node; node = loop-last.node; node-initial = args.node; }; }
+      last_child-last : { result : PointerValue; ensures : { value : ⟦specs.tree.IsLastChild (specs.tree.heap nodes.now) node result⟧ where nodes = args.nodes, node = loop-last.node, result = last_child-last.result; }; }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = last_child-last.result, result = is_null.result; }; }
+      if-is_null : { is : is_null.result ≡ true; }
+    goal get_at-requires-clause-held, line 118 : ⟦(index : ℕ) × specs.linked.IsAt self.now index at⟧ where self = args.nodes, at = last_child-last.result
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use last_in_subtree-get_at-requires-clause-held-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub last_in_subtree-get_at-requires-clause-held {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → last_in_subtree-get_at-requires-clause-held-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      last_in_subtree-get_at-requires-clause-held generics known = grind_qf
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 10.029s, Critical Path: 6.17s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

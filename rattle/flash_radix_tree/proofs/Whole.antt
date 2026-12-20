@@ -1,0 +1,65 @@
+-- A `FlashRadixTree` is cleared or is a tree. These say which, from what the code has just tested or read.
+-- No goal of the crate is cited here.
+from Prim.Native.Nat use ℕ
+from Rattle.blocks.specs.Linked use Entry, Links, Node
+from Rattle.flash_radix_tree.specs.Tree use Found, Held, IsCleared, IsTree, IsWhole, heap
+from Rattle.flash_radix_tree.specs.Words use WordList
+from Rattle.flash_radix_tree.types use TreeNode
+from RattleLanguage.Value use Pointer
+from native.List use get_elem?
+from std.List use List, []
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use refl, subst, sym, ◌≡◌
+
+mod _ {V : Type 0} where
+  -- With a root, it is a tree.
+  pub rooted_tree : (root first : Pointer) (size : ℕ) (ms : List (Entry (Node Links (TreeNode V))))
+      → IsWhole root first size ms → root.address ≢ 0 → IsTree root first size ms
+  rooted_tree _ _ _ _ (inl (null, _, _, _)) real = absurd (real null)
+  rooted_tree _ _ _ _ (inr tree) _ = tree
+
+  -- With a block, it is a tree.
+  pub found_tree : (root first : Pointer) (size : ℕ) (ms : List (Entry (Node Links (TreeNode V))))
+      → IsWhole root first size ms → (at : Pointer) → Found (heap ms) at → IsTree root first size ms
+  found_tree _ _ _ _ (inl (_, _, _, empty)) at (e, found, _) = absurd (grind only (empty, found))
+  found_tree _ _ _ _ (inr tree) _ _ = tree
+
+  pub held_tree : (root first : Pointer) (size : ℕ) (ms : List (Entry (Node Links (TreeNode V))))
+      → IsWhole root first size ms → (at : Pointer) → Held ms at → IsTree root first size ms
+  held_tree _ _ _ _ (inl (_, _, _, empty)) at (index, (below, _)) = absurd (grind only (empty, below))
+  held_tree _ _ _ _ (inr tree) _ _ = tree
+
+  -- Either way there is a list of words: the empty one, when it is cleared.
+  pub whole_list : (root first : Pointer) (size : ℕ) (ms : List (Entry (Node Links (TreeNode V))))
+      → IsWhole root first size ms → (order : List Pointer) × WordList ms first order
+  whole_list _ _ _ _ (inl (_, null, _, _)) =
+      ([], (null, (λ i j a b at_i _ _. absurd (grind only at_i)), λ i a at_i. absurd (grind only at_i)))
+  whole_list _ _ _ _ (inr (_, _, _, (order, list, _), _)) = (order, list)
+
+  -- With no root, no first word, no entries and no blocks, it is cleared.
+  pub cleared : (root first : Pointer) (size : ℕ) (ms : List (Entry (Node Links (TreeNode V))))
+      → root.address ≡ 0 → first.address ≡ 0 → size ≡ 0 → ms ≡ [] → IsWhole root first size ms
+  cleared _ _ _ _ no_root no_first no_size empty = inl (no_root, no_first, no_size, empty)
+
+  -- With no root, it is cleared: a tree's root is a block, and no block is at null.
+  pub unrooted : (root first : Pointer) (size : ℕ) (ms : List (Entry (Node Links (TreeNode V))))
+      → IsWhole root first size ms → root.address ≡ 0 → IsCleared root first size ms
+  unrooted _ _ _ _ (inl is) _ = is
+  unrooted _ _ _ _ (inr (_, (_, (no_null, (re, found, _, _), _)), _, _, _)) null =
+      absurd (grind only (no_null, found, null))
+
+  -- The same, of a root and blocks that are equal to these.
+  pub whole_as : (root root' first first' : Pointer) (size size' : ℕ) (ms ms' : List (Entry (Node Links (TreeNode V))))
+      → IsWhole root' first' size' ms' → root ≡ root' → first ≡ first' → size ≡ size' → ms ≡ ms'
+      → IsWhole root first size ms
+  whole_as root root' first first' size size' ms ms' whole same_root same_first same_size same_blocks =
+      subst (λ (p : Pointer). IsWhole p first size ms) (sym same_root)
+        (subst (λ (p : Pointer). IsWhole root' p size ms) (sym same_first)
+          (subst (λ (n : ℕ). IsWhole root' first' n ms) (sym same_size)
+            (subst (λ (l : List (Entry (Node Links (TreeNode V)))). IsWhole root' first' size' l) (sym same_blocks)
+              whole)))
+
+  -- No block is found among none.
+  pub unfound : (ms : List (Entry (Node Links (TreeNode V)))) (at : Pointer) → ms ≡ [] → Found (heap ms) at → ⊥
+  unfound _ _ empty (e, found, _) = absurd (grind only (empty, found))

@@ -1,0 +1,267 @@
+-- Lemmas on a `BTreeMap` with byte keys, as a contract sees it: a list of entries (layer 5). No goal is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌≤◌
+from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering, nat_cmp
+from Rattle.flash_radix_tree.specs.Tree use Member
+from Rattle.std.specs.Collections.BTree use Alters, Ascends, Each, altered, keyed, lookup, pick, put
+from native.List use get_elem?, length
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ {A : Type 0} where
+  -- No two entries have one key.
+  abbrev pub Unique : List (ℕ × A) → Type 0
+  Unique list = (k : ℕ) (c d : A) → Member list (k, c) → Member list (k, d) → c ≡ d
+
+  -- What `insert(k, v)` makes of a map's entries.
+  abbrev pub PutIn : (old new : List (ℕ × A)) (k : ℕ) (v : A) → Type 0
+  PutIn old new k v =
+      ((x : ℕ × A) → Member new x → Member old x ⊎ (x ≡ (k, v)))
+      × ((x : ℕ × A) → Member old x → x.0 ≢ k → Member new x)
+      × Member new (k, v)
+      × (length old ≤ length new)
+      × (lookup (nat_cmp k) old ≡ none → length new ≡ length old + 1)
+      × (lookup (nat_cmp k) old ≡ none → (c : A) → Member old (k, c) → ⊥)
+      × Unique old × Unique new
+
+  later : (first : ℕ × A) (rest : List (ℕ × A)) (x : ℕ × A) → Member rest x → Member (first ∷ rest) x
+  later _ _ _ (j, at_j) = (suc j, at_j)
+
+  each_at : (P : ℕ × A → Type 0) (list : List (ℕ × A)) (j : ℕ) (x : ℕ × A)
+      → Each P list → get_elem? list j ≡ some x → P x
+  each_at _ [] _ _ _ found = absurd (grind only found)
+  each_at P (first ∷ _) zero x each found = subst P (grind only found) each.0
+  each_at P (_ ∷ rest) (suc j) x each found = each_at P rest j x each.1 found
+
+  pub unique : (list : List (ℕ × A)) → Ascends nat_cmp list → Unique list
+  unique [] _ _ _ _ (i, at_i) _ = absurd (grind only at_i)
+  unique (first ∷ rest) ascends k c d (zero, at_i) (zero, at_j) = grind only (at_i, at_j)
+  unique (first ∷ rest) ascends k c d (zero, at_i) (suc j, at_j) =
+      let less : nat_cmp first.0 k ≡ Less =
+          each_at (λ (it : ℕ × A). nat_cmp first.0 it.0 ≡ Less) rest j (k, d) ascends.0 at_j in
+      absurd (grind only (less, at_i))
+  unique (first ∷ rest) ascends k c d (suc i, at_i) (zero, at_j) =
+      let less : nat_cmp first.0 k ≡ Less =
+          each_at (λ (it : ℕ × A). nat_cmp first.0 it.0 ≡ Less) rest i (k, c) ascends.0 at_i in
+      absurd (grind only (less, at_j))
+  unique (first ∷ rest) ascends k c d (suc i, at_i) (suc j, at_j) = unique rest ascends.1 k c d (i, at_i) (j, at_j)
+
+  -- A key is at one index only.
+  pub one_index : (list : List (ℕ × A)) → Ascends nat_cmp list → (i j k : ℕ) (c d : A)
+      → get_elem? list i ≡ some (k, c) → get_elem? list j ≡ some (k, d) → i ≡ j
+  one_index [] _ _ _ _ _ _ at_i _ = absurd (grind only at_i)
+  one_index (_ ∷ _) _ zero zero _ _ _ _ _ = refl
+  one_index (first ∷ rest) ascends zero (suc j) k c d at_i at_j =
+      let less : nat_cmp first.0 k ≡ Less =
+          each_at (λ (it : ℕ × A). nat_cmp first.0 it.0 ≡ Less) rest j (k, d) ascends.0 at_j in
+      absurd (grind only (less, at_i))
+  one_index (first ∷ rest) ascends (suc i) zero k c d at_i at_j =
+      let less : nat_cmp first.0 k ≡ Less =
+          each_at (λ (it : ℕ × A). nat_cmp first.0 it.0 ≡ Less) rest i (k, c) ascends.0 at_i in
+      absurd (grind only (less, at_j))
+  one_index (_ ∷ rest) ascends (suc i) (suc j) k c d at_i at_j =
+      omega only (one_index rest ascends.1 i j k c d at_i at_j)
+
+  -- A key that a look-up misses is no entry's.
+  absent_by : (o : Ordering) (k : ℕ) (first : ℕ × A) (rest : List (ℕ × A)) (c : A)
+      → nat_cmp k first.0 ≡ o → Each (λ (it : ℕ × A). nat_cmp first.0 it.0 ≡ Less) rest
+      → pick o none (some first.1) (lookup (nat_cmp k) rest) ≡ none
+      → (Member rest (k, c) → lookup (nat_cmp k) rest ≡ none → ⊥)
+      → Member (first ∷ rest) (k, c) → ⊥
+  absent_by Less k first rest c is each _ _ (zero, at_j) = absurd (grind only (is, at_j))
+  absent_by Less k first rest c is each _ _ (suc j, at_j) =
+      let less : nat_cmp first.0 k ≡ Less =
+          each_at (λ (it : ℕ × A). nat_cmp first.0 it.0 ≡ Less) rest j (k, c) each at_j in
+      absurd (grind only (is, less))
+  absent_by Equal _ _ _ _ _ _ missed _ _ = absurd (grind only missed)
+  absent_by Greater k first rest c is _ missed below (zero, at_j) = absurd (grind only (is, at_j))
+  absent_by Greater k first rest c is _ missed below (suc j, at_j) = below (j, at_j) missed
+
+  pub absent : (list : List (ℕ × A)) (k : ℕ) → Ascends nat_cmp list → lookup (nat_cmp k) list ≡ none
+      → (c : A) → Member list (k, c) → ⊥
+  absent [] _ _ _ _ (j, at_j) = absurd (grind only at_j)
+  absent (first ∷ rest) k ascends missed c member =
+      absent_by (nat_cmp k first.0) k first rest c refl ascends.0 missed
+        (λ below still. absent rest k ascends.1 still c below) member
+
+  -- ---- The entries after `insert`
+
+  mod _ (k : ℕ) (v : A) where
+    new_by : (o : Ordering) (first : ℕ × A) (rest : List (ℕ × A)) (x : ℕ × A)
+        → nat_cmp k first.0 ≡ o
+        → (Member (altered (nat_cmp k) (some (k, v)) (some v) rest) x → Member rest x ⊎ (x ≡ (k, v)))
+        → Member
+            (pick o (put (some (k, v)) (first ∷ rest)) (put (keyed first.0 (some v)) rest)
+              (first ∷ altered (nat_cmp k) (some (k, v)) (some v) rest))
+            x
+        → Member (first ∷ rest) x ⊎ (x ≡ (k, v))
+    new_by Less first rest x _ _ (zero, at_j) = inr (grind only at_j)
+    new_by Less first rest x _ _ (suc j, at_j) = inl (j, at_j)
+    new_by Equal first rest x is _ (zero, at_j) = inr (grind only (is, at_j))
+    new_by Equal first rest x _ _ (suc j, at_j) = inl (suc j, at_j)
+    new_by Greater first rest x _ _ (zero, at_j) = inl (0, at_j)
+    new_by Greater first rest x _ below (suc j, at_j) =
+        elim (below (j, at_j)) [
+          | inl old ↦ inl (later first rest x old)
+          | inr is ↦ inr is
+        ]
+
+    pub put_new : (list : List (ℕ × A)) (x : ℕ × A)
+        → Member (altered (nat_cmp k) (some (k, v)) (some v) list) x → Member list x ⊎ (x ≡ (k, v))
+    put_new [] x (zero, at_j) = inr (grind only at_j)
+    put_new [] x (suc j, at_j) = absurd (grind only at_j)
+    put_new (first ∷ rest) x member =
+        new_by (nat_cmp k first.0) first rest x refl (put_new rest x) member
+
+    kept_by : (o : Ordering) (first : ℕ × A) (rest : List (ℕ × A)) (x : ℕ × A)
+        → nat_cmp k first.0 ≡ o → x.0 ≢ k
+        → (Member rest x → Member (altered (nat_cmp k) (some (k, v)) (some v) rest) x)
+        → Member (first ∷ rest) x
+        → Member
+            (pick o (put (some (k, v)) (first ∷ rest)) (put (keyed first.0 (some v)) rest)
+              (first ∷ altered (nat_cmp k) (some (k, v)) (some v) rest))
+            x
+    kept_by Less first rest x _ _ _ (j, at_j) = (suc j, at_j)
+    kept_by Equal first rest x is other _ (zero, at_j) = absurd (other (grind only (is, at_j)))
+    kept_by Equal first rest x _ _ _ (suc j, at_j) = (suc j, at_j)
+    kept_by Greater first rest x _ _ _ (zero, at_j) = (0, at_j)
+    kept_by Greater first rest x _ _ below (suc j, at_j) =
+        later first (altered (nat_cmp k) (some (k, v)) (some v) rest) x (below (j, at_j))
+
+    pub put_kept : (list : List (ℕ × A)) (x : ℕ × A) → Member list x → x.0 ≢ k
+        → Member (altered (nat_cmp k) (some (k, v)) (some v) list) x
+    put_kept [] x (j, at_j) _ = absurd (grind only at_j)
+    put_kept (first ∷ rest) x member other =
+        kept_by (nat_cmp k first.0) first rest x refl other (λ below. put_kept rest x below other) member
+
+    has_by : (o : Ordering) (first : ℕ × A) (rest : List (ℕ × A))
+        → nat_cmp k first.0 ≡ o → Member (altered (nat_cmp k) (some (k, v)) (some v) rest) (k, v)
+        → Member
+            (pick o (put (some (k, v)) (first ∷ rest)) (put (keyed first.0 (some v)) rest)
+              (first ∷ altered (nat_cmp k) (some (k, v)) (some v) rest))
+            (k, v)
+    has_by Less _ _ _ _ = (0, refl)
+    has_by Equal first rest is _ = (0, grind only is)
+    has_by Greater first rest _ below = later first (altered (nat_cmp k) (some (k, v)) (some v) rest) (k, v) below
+
+    pub put_has : (list : List (ℕ × A)) → Member (altered (nat_cmp k) (some (k, v)) (some v) list) (k, v)
+    put_has [] = (0, refl)
+    put_has (first ∷ rest) = has_by (nat_cmp k first.0) first rest refl (put_has rest)
+
+    longer_by : (o : Ordering) (first : ℕ × A) (rest : List (ℕ × A))
+        → length rest ≤ length (altered (nat_cmp k) (some (k, v)) (some v) rest)
+        → length (first ∷ rest)
+          ≤ length
+            (pick o (put (some (k, v)) (first ∷ rest)) (put (keyed first.0 (some v)) rest)
+              (first ∷ altered (nat_cmp k) (some (k, v)) (some v) rest))
+    longer_by Less _ _ _ = omega
+    longer_by Equal _ _ _ = omega
+    longer_by Greater _ _ below = omega only below
+
+    pub put_longer : (list : List (ℕ × A)) → length list ≤ length (altered (nat_cmp k) (some (k, v)) (some v) list)
+    put_longer [] = omega
+    put_longer (first ∷ rest) = longer_by (nat_cmp k first.0) first rest (put_longer rest)
+
+    one_more_by : (o : Ordering) (first : ℕ × A) (rest : List (ℕ × A))
+        → pick o none (some first.1) (lookup (nat_cmp k) rest) ≡ none
+        → (lookup (nat_cmp k) rest ≡ none
+          → length (altered (nat_cmp k) (some (k, v)) (some v) rest) ≡ length rest + 1)
+        → length
+            (pick o (put (some (k, v)) (first ∷ rest)) (put (keyed first.0 (some v)) rest)
+              (first ∷ altered (nat_cmp k) (some (k, v)) (some v) rest))
+          ≡ length (first ∷ rest) + 1
+    one_more_by Less _ _ _ _ = omega
+    one_more_by Equal _ _ missed _ = absurd (grind only missed)
+    one_more_by Greater _ _ missed below = omega only (below missed)
+
+    pub put_one_more : (list : List (ℕ × A)) → lookup (nat_cmp k) list ≡ none
+        → length (altered (nat_cmp k) (some (k, v)) (some v) list) ≡ length list + 1
+    put_one_more [] _ = omega
+    put_one_more (first ∷ rest) missed =
+        one_more_by (nat_cmp k first.0) first rest missed (put_one_more rest)
+
+  -- What `insert` promises, as facts about the entries.
+  pub put_in : (old new : List (ℕ × A)) (k : ℕ) (v : A)
+      → Alters nat_cmp old new (nat_cmp k) (some (k, v)) (some v) → PutIn old new k v
+  put_in old new k v ((valid_old, valid_new), is) =
+      let as_new : (x : ℕ × A) → Member new x → Member (altered (nat_cmp k) (some (k, v)) (some v) old) x =
+          λ x member. subst (λ (l : List (ℕ × A)). Member l x) is member in
+      let to_new : (x : ℕ × A) → Member (altered (nat_cmp k) (some (k, v)) (some v) old) x → Member new x =
+          λ x member. subst (λ (l : List (ℕ × A)). Member l x) (sym is) member in
+      ( λ x member. put_new k v old x (as_new x member)
+      , λ x member other. to_new x (put_kept k v old x member other)
+      , to_new (k, v) (put_has k v old)
+      , subst (λ (l : List (ℕ × A)). length old ≤ length l) (sym is) (put_longer k v old)
+      , λ missed. subst (λ (l : List (ℕ × A)). length l ≡ length old + 1) (sym is) (put_one_more k v old missed)
+      , λ missed. absent old k valid_old.ascends missed
+      , unique old valid_old.ascends
+      , unique new valid_new.ascends )
+
+  -- ---- The entries after `remove`
+
+  -- What `remove(k)` makes of a map's entries.
+  abbrev pub TakenOut : (old new : List (ℕ × A)) (k : ℕ) → Type 0
+  TakenOut old new k =
+      ((x : ℕ × A) → Member new x → Member old x × (x.0 ≢ k))
+      × ((x : ℕ × A) → Member old x → x.0 ≢ k → Member new x)
+      × ((c : A) → Member old (k, c) → length old ≡ length new + 1)
+
+  mod _ (k : ℕ) where
+    was_by : (o : Ordering) (first : ℕ × A) (rest : List (ℕ × A)) (x : ℕ × A)
+        → (Member (altered (nat_cmp k) none none rest) x → Member rest x)
+        → Member (pick o (first ∷ rest) rest (first ∷ altered (nat_cmp k) none none rest)) x
+        → Member (first ∷ rest) x
+    was_by Less _ _ _ _ member = member
+    was_by Equal first rest x _ member = later first rest x member
+    was_by Greater _ _ _ _ (zero, at_j) = (0, at_j)
+    was_by Greater first rest x below (suc j, at_j) = later first rest x (below (j, at_j))
+
+    out_was : (list : List (ℕ × A)) (x : ℕ × A) → Member (altered (nat_cmp k) none none list) x → Member list x
+    out_was [] _ member = member
+    out_was (first ∷ rest) x member = was_by (nat_cmp k first.0) first rest x (out_was rest x) member
+
+    stays_by : (o : Ordering) (first : ℕ × A) (rest : List (ℕ × A)) (x : ℕ × A)
+        → nat_cmp k first.0 ≡ o → x.0 ≢ k
+        → (Member rest x → Member (altered (nat_cmp k) none none rest) x)
+        → Member (first ∷ rest) x
+        → Member (pick o (first ∷ rest) rest (first ∷ altered (nat_cmp k) none none rest)) x
+    stays_by Less _ _ _ _ _ _ member = member
+    stays_by Equal first rest x is other _ (zero, at_j) = absurd (other (grind only (is, at_j)))
+    stays_by Equal _ _ _ _ _ _ (suc j, at_j) = (j, at_j)
+    stays_by Greater _ _ _ _ _ _ (zero, at_j) = (0, at_j)
+    stays_by Greater first rest x _ _ below (suc j, at_j) =
+        later first (altered (nat_cmp k) none none rest) x (below (j, at_j))
+
+    out_stays : (list : List (ℕ × A)) (x : ℕ × A) → Member list x → x.0 ≢ k
+        → Member (altered (nat_cmp k) none none list) x
+    out_stays [] _ member _ = member
+    out_stays (first ∷ rest) x member other =
+        stays_by (nat_cmp k first.0) first rest x refl other (λ below. out_stays rest x below other) member
+
+    shorter_by : (o : Ordering) (first : ℕ × A) (rest : List (ℕ × A))
+        → pick o none (some first.1) (lookup (nat_cmp k) rest) ≢ none
+        → (lookup (nat_cmp k) rest ≢ none → length rest ≡ length (altered (nat_cmp k) none none rest) + 1)
+        → length (first ∷ rest)
+          ≡ length (pick o (first ∷ rest) rest (first ∷ altered (nat_cmp k) none none rest)) + 1
+    shorter_by Less _ _ found _ = absurd (found refl)
+    shorter_by Equal _ _ _ _ = omega
+    shorter_by Greater _ _ found below = omega only (below found)
+
+    out_shorter : (list : List (ℕ × A)) → lookup (nat_cmp k) list ≢ none
+        → length list ≡ length (altered (nat_cmp k) none none list) + 1
+    out_shorter [] found = absurd (found refl)
+    out_shorter (first ∷ rest) found = shorter_by (nat_cmp k first.0) first rest found (out_shorter rest)
+
+  pub taken_out : (old new : List (ℕ × A)) (k : ℕ)
+      → Alters nat_cmp old new (nat_cmp k) none none → lookup (nat_cmp k) new ≡ none → TakenOut old new k
+  taken_out old new k ((valid_old, valid_new), is) gone =
+      ( λ x member.
+          ( out_was k old x (subst (λ (l : List (ℕ × A)). Member l x) is member)
+          , λ same.
+              absent new k valid_new.ascends gone x.1
+                (subst (λ (n : ℕ). Member new (n, x.1)) same member) )
+      , λ x member other. subst (λ (l : List (ℕ × A)). Member l x) (sym is) (out_stays k old x member other)
+      , λ c member.
+          subst (λ (l : List (ℕ × A)). length old ≡ length l + 1) (sym is)
+            (out_shorter k old (λ missed. absent old k valid_old.ascends missed c member)) )

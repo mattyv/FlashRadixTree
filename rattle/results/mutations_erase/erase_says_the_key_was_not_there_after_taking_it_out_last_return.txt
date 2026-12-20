@@ -1,0 +1,241 @@
+MUTATION: erase: says the key was not there after taking it out (last return)
+--- replaced:
+            absorb_only_child(&mut self.nodes, &mut self.first_word, current);
+        }
+        true
+    }
+--- with:
+            absorb_only_child(&mut self.nodes, &mut self.first_word, current);
+        }
+        false
+    }
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8072 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8352 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 163 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `impl-FlashRadixTree-V-2-erase` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:439:5
+    |
+439 |     pub fn erase(&mut self, key: &[u8]) -> bool
+    |     ^
+    given loop-current : (impl-FlashRadixTree-V-2-erase-loop-current generics) → Type κ
+      -- impl-FlashRadixTree-V-2-erase-loop-current generics is { this-call : ThisCall; args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }; self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; current : PointerValue; current-initial : PointerValue; parent : PointerValue; parent-initial : PointerValue; remaining : slice-RefSlice-Value ℕ; remaining-initial : slice-RefSlice-Value ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.old; self-size : args.self.old.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+      is_empty : { result : Bool; ensures : { value : ⟦result ≡ eqb (length self.now) 0⟧ where self = args.key, result = is_empty.result; }; }
+      after-if-is_empty-2 : { branch :
+      | inl way
+        if-is_empty : { is : is_empty.result ≡ true; }
+      | inr way
+        if-is_empty : { is : is_empty.result ≡ false; }
+        is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = args.self.old.root, result = is_null.result; }; }
+        if-is_null : { is : is_null.result ≡ true; }
+      }
+      end-self : args.self.new ≡ args.self.old
+      -- no longer known: after-if-is_empty-2, end-self
+      if-is_empty : { is : is_empty.result ≡ false; }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = args.self.old.root, result = is_null.result; }; }
+      if-is_null : { is : is_null.result ≡ false; }
+      null_mut-parent : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut-parent.result; }; }
+      loop-current : { current : PointerValue; parent : PointerValue; remaining : slice-RefSlice-Value ℕ; invariant : (impl-FlashRadixTree-V-2-erase generics).loop-current { this-call = this-call; args = args; self = args.self; key = args.key; current = loop-current.current; parent = loop-current.parent; remaining = loop-current.remaining; current-initial = args.self.old.root; parent-initial = null_mut-parent.result; remaining-initial = args.key; target = target; }; }
+      ranges-loop-current : { remaining-length : (2 * (length loop-current.remaining.now)) < (address_space target); remaining-items : EachItem ℕ (λ item. item < (2 ^ 8)) loop-current.remaining.now; }
+      is_null-2 : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-current.current, result = is_null-2.result; }; }
+      if-not-is_null : { is : is_null-2.result ≡ false; }
+      is_empty-then-not-is_null : { result : Bool; ensures : { value : ⟦result ≡ eqb (length self.now) 0⟧ where self = loop-current.remaining, result = is_empty-then-not-is_null.result; }; }
+      if-not-is_empty : { is : is_empty-then-not-is_null.result ≡ false; }
+      get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.old.nodes; }, at = loop-current.current, result = get_at.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      element-remaining : { value : ℕ; is : get_elem? loop-current.remaining.now 0 ≡ Some element-remaining.value; }
+      ranges-remaining : { value : element-remaining.value < (2 ^ 8); }
+      get : { result : option-Option-Value (RefValue PointerValue); ensures : { value : ⟦specs.btree.seen result ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)⟧ where self = { now = fields_of-value.value.children; }, key = { now = element-remaining.value; }, result = get.result; }; }
+      in-None : { is : get.result ≡ option-Option-make-None (RefValue PointerValue); }
+      end-self : args.self.new ≡ args.self.old
+      -- no longer known: in-None, end-self
+      in-Some : { field-0 : RefValue PointerValue; is : get.result ≡ option-Option-make-Some (RefValue PointerValue) in-Some.field-0; }
+      get_at-then-not-is_empty : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.old.nodes; }, at = in-Some.field-0.now, result = get_at-then-not-is_empty.result; }; }
+      fields_of-value-2 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-then-not-is_empty.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links fields_of-value-2.value; }
+      as_slice-edge : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦result.now ≡ self.now⟧ where self = { now = fields_of-value-2.value.prefix; }, result = as_slice-edge.result; }; range-length : (2 * (length as_slice-edge.result.now)) < (address_space target); range-items : EachItem ℕ (λ item. item < (2 ^ 8)) as_slice-edge.result.now; }
+      starts_with : { result : Bool; ensures : ⟦fits : result ≡ true → length needle.now ≤ length self.now; value : result ≡ specs.search.starts_with T-PartialEq.eq self.now needle.now⟧ where self = loop-current.remaining, needle = as_slice-edge.result, result = starts_with.result; }
+      if-not-starts_with : { is : starts_with.result ≡ false; }
+      end-self : args.self.new ≡ args.self.old
+      -- no longer known: if-not-starts_with, end-self
+      if-not-starts_with : { is : starts_with.result ≡ true; }
+      len-edge_len : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = as_slice-edge.result, result = len-edge_len.result; }; range : len-edge_len.result < (address_space target); }
+      index-remaining : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { start = len-edge_len.result; }, slice = loop-current.remaining, result = index-remaining.result; }; range-length; range-items; }
+      -- no longer known: if-not-is_null, is_empty-then-not-is_null, if-not-is_empty, get_at, fields_of-value, element-remaining, ranges-remaining, get, in-Some, get_at-then-not-is_empty, fields_of-value-2, as_slice-edge, starts_with, if-not-starts_with, len-edge_len, index-remaining
+      not-then-not-is_null : { branch :
+      | inl way
+        if-not-is_null : { is : is_null-2.result ≡ true; }
+      | inr way
+        if-not-is_null : { is : is_null-2.result ≡ false; }
+        is_empty-then-not-is_null : { result : Bool; ensures : { value : ⟦result ≡ eqb (length self.now) 0⟧ where self = loop-current.remaining, result = is_empty-then-not-is_null.result; }; }
+        if-not-is_empty : { is : is_empty-then-not-is_null.result ≡ true; }
+      }
+      is_null-3 : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-current.current, result = is_null-3.result; }; }
+      if-is_null-2 : { is : is_null-3.result ≡ false; }
+      -- no longer known: if-is_null-2
+      after-if-is_null-2 : { branch :
+      | inl way
+        if-is_null-2 : { is : is_null-3.result ≡ true; }
+      | inr way
+        if-is_null-2 : { is : is_null-3.result ≡ false; }
+        get_at-else-is_null : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.old.nodes; }, at = loop-current.current, result = get_at-else-is_null.result; }; }
+        fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-else-is_null.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+        is_none : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ false | None ↦ true ]⟧ where self = { now = fields_of-value.value.value; }, result = is_none.result; }; }
+        if-is_none : { is : is_none.result ≡ true; }
+      }
+      end-self : args.self.new ≡ args.self.old
+      -- no longer known: after-if-is_null-2, end-self
+      if-is_null-2 : { is : is_null-3.result ≡ false; }
+      get_at-else-is_null : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.old.nodes; }, at = loop-current.current, result = get_at-else-is_null.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-else-is_null.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      is_none : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ false | None ↦ true ]⟧ where self = { now = fields_of-value.value.value; }, result = is_none.result; }; }
+      if-is_none : { is : is_none.result ≡ false; }
+      borrow-unlink_word : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      borrow-unlink_word-2 : { new : PointerValue; }
+      unlink_word : { result : ⊤; ensures : ⟦apart : specs.apart.AreApart nodes.new; kept : specs.words.SameValues nodes.old nodes.new; unlinked : (order : List specs.words.Pointer) (i : ℕ) → specs.words.WordList nodes.old first_word.old order → specs.words.get_elem? order i ≡ Some node → specs.words.WordList nodes.new first_word.new (specs.linked.without order i)⟧ where nodes = { old = args.self.old.nodes; new = borrow-unlink_word.new; }, first_word = { old = args.self.old.first_word; new = borrow-unlink_word-2.new; }, node = loop-current.current; }
+      borrow-get_mut_at : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      get_mut_at : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-unlink_word.new; new = borrow-get_mut_at.new; }, at = loop-current.current, result = get_mut_at.result; }
+      fields_of-value-2 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links fields_of-value-2.value; }
+      drop-value-value-value : ⟦dropped self⟧ where self = fields_of-value-2.value.value
+      end-value : get_mut_at.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links { value = option-Option-make-None generics.V.Value; prefix = fields_of-value-2.value.prefix; parent = fields_of-value-2.value.parent; children = fields_of-value-2.value.children; }
+      prove : impl-FlashRadixTree-V-2-erase-claim-0 generics args { old = { root = args.self.old.root; first_word = borrow-unlink_word-2.new; size = args.self.old.size - 1; nodes = borrow-get_mut_at.new; }; new = args.self.new; } args.key loop-current.current loop-current.parent loop-current.remaining
+      prove-2 : impl-FlashRadixTree-V-2-erase-claim-1 generics args { old = { root = args.self.old.root; first_word = borrow-unlink_word-2.new; size = args.self.old.size - 1; nodes = borrow-get_mut_at.new; }; new = args.self.new; } args.key loop-current.current loop-current.parent loop-current.remaining
+      get_at-2 : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = borrow-get_mut_at.new; }, at = loop-current.current, result = get_at-2.result; }; }
+      fields_of-value-3 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-2.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-3.links fields_of-value-3.value; }
+      len-children : { result : ℕ; ensures : ⟦value : result ≡ length (specs.btree.entries self.now); valid : specs.btree.IsValid K-Ord.cmp self.now; fits : result < 2 ^ 63⟧ where self = { now = fields_of-value-3.value.children; }, result = len-children.result; range : len-children.result < (address_space target); }
+      if-children-gt1 : { is : 1 < len-children.result; }
+      end-self : args.self.new ≡ { root = args.self.old.root; first_word = borrow-unlink_word-2.new; size = args.self.old.size - 1; nodes = borrow-get_mut_at.new; }
+      -- no longer known: if-children-gt1, end-self
+      if-children-gt1 : { is : len-children.result ≤ 1; }
+      if-children-eq0 : { is : len-children.result ≡ 0; }
+      get_at-then-children-eq0 : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = borrow-get_mut_at.new; }, at = loop-current.current, result = get_at-then-children-eq0.result; }; }
+      fields_of-value-4 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-then-children-eq0.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-4.links fields_of-value-4.value; }
+      first-first : { result : ℕ; ensures : { value : ⟦item_at self.now 0 ≡ Some result⟧ where self = { now = fields_of-value-4.value.prefix; }, result = first-first.result; }; range : first-first.result < (2 ^ 8); }
+      borrow-get_mut_at-then-children-eq0 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      get_mut_at-then-children-eq0 : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at.new; new = borrow-get_mut_at-then-children-eq0.new; }, at = loop-current.parent, result = get_mut_at-then-children-eq0.result; }
+      fields_of-value-5 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-children-eq0.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links fields_of-value-5.value; }
+      borrow-remove : { new : collections-btree_map-BTreeMap-Value ℕ PointerValue; }
+      remove : { result : option-Option-Value PointerValue; ensures : ⟦removes : let query = specs.against Q-Ord.cmp K-Borrow.borrowed key in (result ≡ specs.btree.lookup query (specs.btree.entries self.old)) × specs.btree.Alters K-Ord.cmp self.old self.new query None None; gone : specs.btree.has (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.new ≡ false; drops : (stored : K) → specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.old ≡ Some stored → K-Drop.dropped stored⟧ where self = { old = fields_of-value-5.value.children; new = borrow-remove.new; }, key = { now = first-first.result; }, result = remove.result; }
+      end-value-2 : get_mut_at-then-children-eq0.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links { value = fields_of-value-5.value.value; prefix = fields_of-value-5.value.prefix; parent = fields_of-value-5.value.parent; children = borrow-remove.new; }
+      borrow-remove_at : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      remove_at-_leaf : { result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result; rest : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.linked.without self.old index⟧ where self = { old = borrow-get_mut_at-then-children-eq0.new; new = borrow-remove_at.new; }, at = loop-current.current, result = remove_at-_leaf.result; }
+      fields_of-value-6 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : remove_at-_leaf.result ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-6.links fields_of-value-6.value; }
+      drop-_leaf : ⟦dropped self⟧ where self = fields_of-value-6.value
+      prove-then-children-eq0 : impl-FlashRadixTree-V-2-erase-claim-2 generics args { old = { root = args.self.old.root; first_word = borrow-unlink_word-2.new; size = args.self.old.size - 1; nodes = borrow-remove_at.new; }; new = args.self.new; } args.key loop-current.current loop-current.parent loop-current.remaining len-children.result first-first.result
+      prove-then-children-eq0-2 : impl-FlashRadixTree-V-2-erase-claim-3 generics args { old = { root = args.self.old.root; first_word = borrow-unlink_word-2.new; size = args.self.old.size - 1; nodes = borrow-remove_at.new; }; new = args.self.new; } args.key loop-current.current loop-current.parent loop-current.remaining len-children.result first-first.result
+      eq : { result : Bool; ensures : { value : ⟦result ≡ eq self.now other.now⟧ where self = { now = loop-current.parent; }, other = { now = args.self.old.root; }, result = eq.result; }; }
+      if-not-eq : { is : eq.result ≡ false; }
+      get_at-node : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = borrow-remove_at.new; }, at = loop-current.parent, result = get_at-node.result; }; }
+      fields_of-value-7 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-node.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-7.links fields_of-value-7.value; }
+      is_none-then-not-eq : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ false | None ↦ true ]⟧ where self = { now = fields_of-value-7.value.value; }, result = is_none-then-not-eq.result; }; }
+      if-is_none-then-not-eq : { is : is_none-then-not-eq.result ≡ true; }
+      len : { result : ℕ; ensures : ⟦value : result ≡ length (specs.btree.entries self.now); valid : specs.btree.IsValid K-Ord.cmp self.now; fits : result < 2 ^ 63⟧ where self = { now = fields_of-value-7.value.children; }, result = len.result; range : len.result < (address_space target); }
+      if-len-eq1 : { is : len.result ≡ 1; }
+      borrow-absorb_only_child : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      borrow-absorb_only_child-then-len-eq1 : { new : PointerValue; }
+      -- no longer known: if-children-eq0, get_at-then-children-eq0, fields_of-value-4, first-first, borrow-get_mut_at-then-children-eq0, get_mut_at-then-children-eq0, fields_of-value-5, borrow-remove, remove, end-value-2, borrow-remove_at, remove_at-_leaf, fields_of-value-6, drop-_leaf, prove-then-children-eq0, prove-then-children-eq0-2, eq, if-not-eq, get_at-node, fields_of-value-7, is_none-then-not-eq, if-is_none-then-not-eq, len, if-len-eq1, borrow-absorb_only_child, borrow-absorb_only_child-then-len-eq1
+      if-children-eq0 : { is : ¬ (len-children.result ≡ 0); }
+      borrow-absorb_only_child-else-children-eq0 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      borrow-absorb_only_child-else-children-eq0-2 : { new : PointerValue; }
+      -- no longer known: if-children-eq0, borrow-absorb_only_child-else-children-eq0, borrow-absorb_only_child-else-children-eq0-2
+      if-children-eq0 : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); branch :
+      | inl way
+        if-children-eq0 : { is : len-children.result ≡ 0; }
+        get_at-then-children-eq0 : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = borrow-get_mut_at.new; }, at = loop-current.current, result = get_at-then-children-eq0.result; }; }
+        fields_of-value-4 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-then-children-eq0.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-4.links fields_of-value-4.value; }
+        first-first : { result : ℕ; ensures : { value : ⟦item_at self.now 0 ≡ Some result⟧ where self = { now = fields_of-value-4.value.prefix; }, result = first-first.result; }; range : first-first.result < (2 ^ 8); }
+        borrow-get_mut_at-then-children-eq0 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        get_mut_at-then-children-eq0 : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at.new; new = borrow-get_mut_at-then-children-eq0.new; }, at = loop-current.parent, result = get_mut_at-then-children-eq0.result; }
+        fields_of-value-5 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-children-eq0.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links fields_of-value-5.value; }
+        borrow-remove : { new : collections-btree_map-BTreeMap-Value ℕ PointerValue; }
+        remove : { result : option-Option-Value PointerValue; ensures : ⟦removes : let query = specs.against Q-Ord.cmp K-Borrow.borrowed key in (result ≡ specs.btree.lookup query (specs.btree.entries self.old)) × specs.btree.Alters K-Ord.cmp self.old self.new query None None; gone : specs.btree.has (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.new ≡ false; drops : (stored : K) → specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.old ≡ Some stored → K-Drop.dropped stored⟧ where self = { old = fields_of-value-5.value.children; new = borrow-remove.new; }, key = { now = first-first.result; }, result = remove.result; }
+        end-value-2 : get_mut_at-then-children-eq0.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links { value = fields_of-value-5.value.value; prefix = fields_of-value-5.value.prefix; parent = fields_of-value-5.value.parent; children = borrow-remove.new; }
+        borrow-remove_at : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        remove_at-_leaf : { result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result; rest : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.linked.without self.old index⟧ where self = { old = borrow-get_mut_at-then-children-eq0.new; new = borrow-remove_at.new; }, at = loop-current.current, result = remove_at-_leaf.result; }
+        fields_of-value-6 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : remove_at-_leaf.result ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-6.links fields_of-value-6.value; }
+        drop-_leaf : ⟦dropped self⟧ where self = fields_of-value-6.value
+        prove-then-children-eq0 : impl-FlashRadixTree-V-2-erase-claim-2 generics args { old = { root = args.self.old.root; first_word = borrow-unlink_word-2.new; size = args.self.old.size - 1; nodes = borrow-remove_at.new; }; new = args.self.new; } args.key loop-current.current loop-current.parent loop-current.remaining len-children.result first-first.result
+        prove-then-children-eq0-2 : impl-FlashRadixTree-V-2-erase-claim-3 generics args { old = { root = args.self.old.root; first_word = borrow-unlink_word-2.new; size = args.self.old.size - 1; nodes = borrow-remove_at.new; }; new = args.self.new; } args.key loop-current.current loop-current.parent loop-current.remaining len-children.result first-first.result
+        eq : { result : Bool; ensures : { value : ⟦result ≡ eq self.now other.now⟧ where self = { now = loop-current.parent; }, other = { now = args.self.old.root; }, result = eq.result; }; }
+        if-not-eq : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); branch :
+        | inl way
+          if-not-eq : { is : eq.result ≡ false; }
+          get_at-node : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = borrow-remove_at.new; }, at = loop-current.parent, result = get_at-node.result; }; }
+          fields_of-value-7 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-node.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-7.links fields_of-value-7.value; }
+          is_none-then-not-eq : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ false | None ↦ true ]⟧ where self = { now = fields_of-value-7.value.value; }, result = is_none-then-not-eq.result; }; }
+          after-if-is_none : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); branch :
+          | inl way
+            if-is_none-then-not-eq : { is : is_none-then-not-eq.result ≡ true; }
+            len : { result : ℕ; ensures : ⟦value : result ≡ length (specs.btree.entries self.now); valid : specs.btree.IsValid K-Ord.cmp self.now; fits : result < 2 ^ 63⟧ where self = { now = fields_of-value-7.value.children; }, result = len.result; range : len.result < (address_space target); }
+            if-len-eq1 : { is : len.result ≡ 1; }
+            borrow-absorb_only_child : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+            borrow-absorb_only_child-then-len-eq1 : { new : PointerValue; }
+            absorb_only_child : { result : ⊤; ensures : ⟦whole : (root : specs.words.Pointer) (size : ℕ) → specs.tree.IsLone root first_word.old size nodes.old node → specs.tree.IsTree root first_word.new size nodes.new; same : (root : specs.words.Pointer) (size : ℕ) (es : specs.model.Entries V) → specs.tree.IsLone root first_word.old size nodes.old node → specs.tree.Stands root first_word.old nodes.old es → specs.tree.Stands root first_word.new nodes.new es⟧ where nodes = { old = borrow-remove_at.new; new = borrow-absorb_only_child.new; }, first_word = { old = borrow-unlink_word-2.new; new = borrow-absorb_only_child-then-len-eq1.new; }, node = loop-current.parent; }
+            self-first_word-is : after-if-is_none.self-first_word ≡ borrow-absorb_only_child-then-len-eq1.new
+            self-nodes-is : after-if-is_none.self-nodes ≡ borrow-absorb_only_child.new
+          | inr way
+            not-then-is_none-then-not-eq : { branch :
+            | inl way
+              if-is_none-then-not-eq : { is : is_none-then-not-eq.result ≡ false; }
+            | inr way
+              if-is_none-then-not-eq : { is : is_none-then-not-eq.result ≡ true; }
+              len : { result : ℕ; ensures : ⟦value : result ≡ length (specs.btree.entries self.now); valid : specs.btree.IsValid K-Ord.cmp self.now; fits : result < 2 ^ 63⟧ where self = { now = fields_of-value-7.value.children; }, result = len.result; range : len.result < (address_space target); }
+              if-len-eq1 : { is : ¬ (len.result ≡ 1); }
+            }
+            self-first_word-is : after-if-is_none.self-first_word ≡ borrow-unlink_word-2.new
+            self-nodes-is : after-if-is_none.self-nodes ≡ borrow-remove_at.new
+          }
+          self-first_word-is : if-not-eq.self-first_word ≡ after-if-is_none.self-first_word
+          self-nodes-is : if-not-eq.self-nodes ≡ after-if-is_none.self-nodes
+        | inr way
+          if-not-eq : { is : eq.result ≡ true; }
+          self-first_word-is : if-not-eq.self-first_word ≡ borrow-unlink_word-2.new
+          self-nodes-is : if-not-eq.self-nodes ≡ borrow-remove_at.new
+        }
+        self-first_word-is : if-children-eq0.self-first_word ≡ if-not-eq.self-first_word
+        self-nodes-is : if-children-eq0.self-nodes ≡ if-not-eq.self-nodes
+      | inr way
+        if-children-eq0 : { is : ¬ (len-children.result ≡ 0); }
+        borrow-absorb_only_child-else-children-eq0 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        borrow-absorb_only_child-else-children-eq0-2 : { new : PointerValue; }
+        absorb_only_child-else-children-eq0 : { result : ⊤; ensures : ⟦whole : (root : specs.words.Pointer) (size : ℕ) → specs.tree.IsLone root first_word.old size nodes.old node → specs.tree.IsTree root first_word.new size nodes.new; same : (root : specs.words.Pointer) (size : ℕ) (es : specs.model.Entries V) → specs.tree.IsLone root first_word.old size nodes.old node → specs.tree.Stands root first_word.old nodes.old es → specs.tree.Stands root first_word.new nodes.new es⟧ where nodes = { old = borrow-get_mut_at.new; new = borrow-absorb_only_child-else-children-eq0.new; }, first_word = { old = borrow-unlink_word-2.new; new = borrow-absorb_only_child-else-children-eq0-2.new; }, node = loop-current.current; }
+        self-first_word-is : if-children-eq0.self-first_word ≡ borrow-absorb_only_child-else-children-eq0-2.new
+        self-nodes-is : if-children-eq0.self-nodes ≡ borrow-absorb_only_child-else-children-eq0.new
+      }
+      end-self : args.self.new ≡ { root = args.self.old.root; first_word = if-children-eq0.self-first_word; size = args.self.old.size - 1; nodes = if-children-eq0.self-nodes; }
+    goal returns-clause-told, line 525 : ⟦(es : specs.model.Entries V) → specs.tree.Represents self.old.root self.old.first_word self.old.nodes es → result ≡ specs.model.has key.now es⟧ where self = args.self, key = args.key, result = false
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-erase-returns-clause-told-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-erase-returns-clause-told {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-erase-returns-clause-told-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-erase-returns-clause-told generics known = grind_qf
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 10.872s, Critical Path: 7.73s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

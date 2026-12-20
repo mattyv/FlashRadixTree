@@ -1,0 +1,63 @@
+MUTATION: link_word: links the node after itself
+--- replaced:
+    words::link_after(nodes, first_word, node, prev);
+--- with:
+    let _ = prev;
+    words::link_after(nodes, first_word, node, node);
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8060 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8352 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[83 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 163 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: computed as far as they go, the two types differ only where one has `known.args.node` (expected) and the other has `known.prev_word_node-prev.result` (found)
+   --> flash_radix_tree/proofs/Tree.antt:474:22
+    |
+474 |     (order, i, list, link)
+    |                      ^^^^
+      as printed, the two types differ only where one has `known.args.node` (expected), right after `… known.prev_word_node-prev.ensures.word).0 known.args.node`
+      and the other has `known.prev_word_node-prev.result` (found)
+      `can_link` (of `Rattle.flash_radix_tree.crate.proofs.Thread`) does not unfold here: if that is in the way, use a lemma about it, or unfold `K`, if the library has a list `pub unfolding K = …` for it (this module may not unfold it by name: not marked `unfoldable`)
+      expected type `CanLink known.args.nodes.old known.requires.listed.0 (can_link known.args.nodes.old known.requires.listed.0 known.args.node known.prev_word_node-prev.result known.requires.shaped known.requires.listed.2 known.prev_word_node-prev.ensures.word).0 known.args.node known.args.node`
+      but this has type `CanLink known.args.nodes.old known.requires.listed.0 (can_link known.args.nodes.old known.requires.listed.0 known.args.node known.prev_word_node-prev.result known.requires.shaped known.requires.listed.2 known.prev_word_node-prev.ensures.word).0 known.args.node known.prev_word_node-prev.result`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Words use CanLink)
+
+error: computed as far as they go, the two types differ only where one has `known.args.node` (expected) and the other has `known.prev_word_node-prev.result` (found)
+   --> flash_radix_tree/proofs/Tree.antt:486:54
+    |
+486 |       , known.link_after.ensures.linked order i list link
+    |                                                      ^^^^
+      as printed, the two types differ only where one has `known.args.node` (expected), right after `… can known.prev_word_node-prev.ensures.word).0 known.args.node`
+      and the other has `known.prev_word_node-prev.result` (found)
+      `can_link` (of `Rattle.flash_radix_tree.crate.proofs.Thread`) does not unfold here: if that is in the way, use a lemma about it, or unfold `K`, if the library has a list `pub unfolding K = …` for it (this module may not unfold it by name: not marked `unfoldable`)
+      expected type `CanLink known.args.nodes.old order (can_link known.args.nodes.old order known.args.node known.prev_word_node-prev.result known.requires.shaped can known.prev_word_node-prev.ensures.word).0 known.args.node known.args.node`
+      but this has type `CanLink known.args.nodes.old order (can_link known.args.nodes.old order known.args.node known.prev_word_node-prev.result known.requires.shaped can known.prev_word_node-prev.ensures.word).0 known.args.node known.prev_word_node-prev.result`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Words use CanLink)
+
+error: as printed, the two types differ only where one has `known.prev_word_node-prev.result` (expected), right after `… known.args.node`, and the other has `known.args.node` (found)
+    --> flash_radix_tree/proofs/Tree.antt:3668:80
+     |
+3668 |         known.prev_word_node-prev.ensures.before known.link_after.ensures.kept known.link_after.ensures.linked
+     |                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types differ only where one has `known.prev_word_node-prev.result` (expected) and the other has `known.args.node` (found), in 2 places
+      expected type `(order : List Pointer) → (i : ℕ) → WordList known.args.nodes.old known.args.first_word.old order → CanLink known.args.nodes.old order i known.args.node known.prev_word_node-prev.result → WordList known.args.nodes.new known.args.first_word.new (with_one order i known.args.node)`
+      but this has type `(order : List Pointer) → (i : ℕ) → WordList known.args.nodes.old known.args.first_word.old order → CanLink known.args.nodes.old order i known.args.node known.args.node → WordList known.args.nodes.new known.args.first_word.new (with_one order i known.args.node)`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Words use CanLink, WordList)
+
+found 3 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.777s, Critical Path: 6.56s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

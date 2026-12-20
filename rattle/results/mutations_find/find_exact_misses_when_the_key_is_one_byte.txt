@@ -1,0 +1,85 @@
+MUTATION: find_exact: misses when the key is one byte
+--- replaced:
+        if key.is_empty() {
+            return None;
+        }
+        let mut current = self.root;
+        let mut key_prefix = key[0];
+        let mut remaining = key;
+--- with:
+        if key.len() <= 1 {
+            return None;
+        }
+        let mut current = self.root;
+        let mut key_prefix = key[0];
+        let mut remaining = key;
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: module `Rattle.flash_radix_tree.crate.needs` has no `impl-FlashRadixTree-V-2-find_exact-returns-then-is_empty-clause-found-goal`
+   --> flash_radix_tree/proofs/Tree.antt:106:5
+    |
+106 |     impl-FlashRadixTree-V-2-find_exact-returns-then-is_empty-clause-found-goal,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      that can be named from here (names in it that begin alike: `impl-FlashRadixTree-V-2-find_exact-returns-then-eq-clause-found-goal`
+      `impl-FlashRadixTree-V-2-find_exact-returns-then-len-le1-clause-found-goal`, `impl-FlashRadixTree-V-2-find_exact-returns-then-not-starts_with-clause-found-goal`
+      `impl-FlashRadixTree-V-2-find_exact-returns-clause-found-goal`, `impl-FlashRadixTree-V-2-find_exact-returns-else-len-seen-clause-found-goal`
+      `impl-FlashRadixTree-V-2-find_exact-returns-in-None-clause-found-goal`, `impl-FlashRadixTree-V-2-find_exact-at-get_at-node-requires-clause-apart`
+      `impl-FlashRadixTree-V-2-find_exact-at-get_at-node-requires-clause-held`)
+
+error: list a lemma about the terms that it did not look into; list the hypothesis that the call needs, or take `only` out — under `only` the hypotheses are just those that the goal binds
+    --> flash_radix_tree/proofs/Tree.antt:2419:9
+     |
+2419 |         grind only
+     |         ^^^^^^^^^^
+      `grind` found no proof. It did not look into `length known.fields_of-value-2.value.prefix`, `length known.loop-current.remaining.now`, `drop known.loop-current.seen known.args.key.now`, so these may not break the goal: the goal fails, where it asks for `length known.loop-current.remaining.now ≤ length known.fields_of-value-2.value.prefix`
+      at `length known.loop-current.remaining.now` = `1`, `length known.fields_of-value-2.value.prefix` = `0`, `length known.args.key.now` = `1`, `known.len-else-is_some.result` = `1`, `known.len-else-is_some-2.result` = `1`, `known.len.result` = `1`, `known.loop-current.seen` = `0`
+      these don't unfold here, and an `unfolding` line may name them: `native.List.replicate`, `std.List.zip_with`
+
+error: `impl-FlashRadixTree-V-2-find_exact` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:462:5
+    |
+462 |     pub fn find_exact(&self, key: &[u8]) -> Option<&V>
+    |     ^
+    given loop-current : (impl-FlashRadixTree-V-2-find_exact-loop-current generics) → Type κ
+      -- impl-FlashRadixTree-V-2-find_exact-loop-current generics is { this-call : ThisCall; args : { self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }; self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; current : PointerValue; current-initial : PointerValue; key_prefix : ℕ; key_prefix-initial : ℕ; remaining : slice-RefSlice-Value ℕ; remaining-initial : slice-RefSlice-Value ℕ; seen : ℕ; seen-initial : ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.now; self-size : args.self.now.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+      len : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = args.key, result = len.result; }; range : len.result < (address_space target); }
+      if-len-le1 : { is : len.result ≤ 1; }
+    goal returns-then-len-le1-clause-found, line 469 : ⟦(es : specs.model.Entries V) → specs.tree.Represents self.now.root self.now.first_word self.now.nodes es → elim result [ Some it ↦ Some it.now | None ↦ None ] ≡ specs.model.lookup key.now es⟧ where self = args.self, key = args.key, result = option-Option-make-None (RefValue generics.V.Value)
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-find_exact-returns-then-len-le1-clause-found-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-find_exact-returns-then-len-le1-clause-found {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-find_exact-returns-then-len-le1-clause-found-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-find_exact-returns-then-len-le1-clause-found generics known = grind_qf
+
+found 3 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.226s, Critical Path: 6.23s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

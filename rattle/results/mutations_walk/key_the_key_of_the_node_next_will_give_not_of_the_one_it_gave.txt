@@ -1,0 +1,48 @@
+MUTATION: key: the key of the node next will give, not of the one it gave
+--- replaced:
+        let mut at = self.last;
+
+--- with:
+        let mut at = self.node;
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8213 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: as printed, the two types differ only where one has `known.args.self.now.node` (expected), right after `MaybeHeld known.args.self.now.tree.now.nodes`, and the other has `known.args.self.now.last`
+    --> flash_radix_tree/proofs/Tree.antt:4004:7
+     |
+4004 |     ( known.ranges.self-invariant.at_word.1
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      (found)
+      computed as far as they go, the two types first differ where one has `known.args.self.now.node.address` (expected) and the other has `known.args.self.now.last.address` (found)
+      expected type `MaybeHeld known.args.self.now.tree.now.nodes known.args.self.now.node`, but this has type `MaybeHeld known.args.self.now.tree.now.nodes known.args.self.now.last`
+
+error: as printed, the two types differ only where one has `known.args.self.now.node` (expected), right after `IsClimbing (heap known.args.self.now.tree.now.nodes) known.args.self.now.last`
+    --> flash_radix_tree/proofs/Tree.antt:4005:7
+     |
+4005 |     , subst (λ (l : _). IsClimbing (heap known.args.self.now.tree.now.nodes) known.args.self.now.last known.args.self.now.last l)
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      and the other has `known.args.self.now.last` (found)
+      expected type `IsClimbing (heap known.args.self.now.tree.now.nodes) known.args.self.now.last known.args.self.now.node known.new-edges.result`
+      but this has type `IsClimbing (heap known.args.self.now.tree.now.nodes) known.args.self.now.last known.args.self.now.last known.new-edges.result`
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.610s, Critical Path: 6.51s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

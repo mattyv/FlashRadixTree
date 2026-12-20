@@ -1,0 +1,999 @@
+-- The answers for `words.rt` (layer 4).
+from RattleGenerated.Prelude use ThisTarget, ◌+◌
+mod Words ⦃this_target : ThisTarget⦄ where
+from Rattle.flash_radix_tree.crate.needs use
+    words-take_place-get_at-links-requires-clause-held-goal,
+    words-take_place-prove-goal,
+    words-take_place-get_mut_at-requires-clause-held-goal,
+    words-take_place-get_mut_at-2-requires-clause-held-goal,
+    words-take_place-get_mut_at-2-requires-clause-apart-goal,
+    words-take_place-get_mut_at-then-not-is_null-requires-clause-held-goal,
+    words-take_place-get_mut_at-then-not-is_null-requires-clause-apart-goal,
+    words-take_place-prove-2-goal,
+    words-take_place-get_mut_at-then-not-is_null-2-requires-clause-held-goal,
+    words-take_place-get_mut_at-then-not-is_null-2-requires-clause-apart-goal,
+    words-take_place-returns-clause-apart-goal,
+    words-take_place-returns-clause-kept-goal,
+    words-take_place-returns-clause-placed-goal,
+    words-link_after-get_at-next-requires-clause-held-goal,
+    words-link_after-prove-goal,
+    words-link_after-get_mut_at-requires-clause-held-goal,
+    words-link_after-get_mut_at-2-requires-clause-held-goal,
+    words-link_after-get_mut_at-2-requires-clause-apart-goal,
+    words-link_after-get_mut_at-then-not-is_null-requires-clause-held-goal,
+    words-link_after-get_mut_at-then-not-is_null-requires-clause-apart-goal,
+    words-link_after-prove-2-goal,
+    words-link_after-get_mut_at-then-not-is_null-2-requires-clause-held-goal,
+    words-link_after-get_mut_at-then-not-is_null-2-requires-clause-apart-goal,
+    words-link_after-returns-clause-apart-goal,
+    words-link_after-returns-clause-kept-goal,
+    words-link_after-returns-clause-linked-goal,
+    words-unlink-get_at-links-requires-clause-held-goal,
+    words-unlink-get_mut_at-requires-clause-held-goal,
+    words-unlink-get_mut_at-then-not-is_null-requires-clause-apart-goal,
+    words-unlink-get_mut_at-then-not-is_null-requires-clause-held-goal,
+    words-unlink-get_mut_at-2-requires-clause-apart-goal,
+    words-unlink-get_mut_at-2-requires-clause-held-goal,
+    words-unlink-get_mut_at-3-requires-clause-apart-goal,
+    words-unlink-get_mut_at-3-requires-clause-held-goal,
+    words-unlink-prove-goal,
+    words-unlink-prove-2-goal,
+    words-unlink-prove-3-goal,
+    words-unlink-returns-clause-apart-goal,
+    words-unlink-returns-clause-kept-goal,
+    words-unlink-returns-clause-unlinked-goal
+from Rattle.flash_radix_tree.crate.proofs.Chain use
+    held_pointed, held_previous, links_point, member_held, next_written, not_null_of, null_of, previous_written,
+    can_held, free_held, linked, linking_apart, linking_same, next_of_first, next_of_previous, placed,
+    same_refl, step_apart, step_same, step_written, steps_apart, steps_same, still_held, unlinked, written
+from Rattle.flash_radix_tree.specs.Words use FirstLinked, FirstMoved, FirstPlaced, Step, set_next, set_previous
+from RattleLanguage.Value use Pointer
+from std.Logic use inl, inr
+from std.Path use refl, subst, sym, ◌∙◌
+
+pub words-unlink-get_at-links-requires-clause-held {𝓁} : words-unlink-get_at-links-requires-clause-held-goal {𝓁}
+words-unlink-get_at-links-requires-clause-held generics known =
+    let (order, i, list, at_i) = known.requires.listed in
+    member_held known.args.nodes.old known.args.first_word.old order i known.args.node list at_i
+
+pub words-unlink-prove {𝓁} : words-unlink-prove-goal {𝓁}
+words-unlink-prove generics known order i list at_i =
+    links_point known.args.nodes.old known.args.first_word.old order i known.args.node
+      known.get_at-links.result.now known.fields_of-value.links known.fields_of-value.value
+      known.fields_of-links.previous known.fields_of-links.next
+      list at_i known.get_at-links.ensures.value known.fields_of-value.is known.fields_of-links.is
+
+pub words-unlink-get_mut_at-requires-clause-held {𝓁} : words-unlink-get_mut_at-requires-clause-held-goal {𝓁}
+words-unlink-get_mut_at-requires-clause-held generics known =
+    let (order, i, list, at_i) = known.requires.listed in
+    held_previous known.args.nodes.old known.args.first_word.old order i known.fields_of-links.previous list
+      (known.prove order i list at_i).0
+      (not_null_of known.is_null.result known.fields_of-links.previous known.is_null.ensures.value
+        known.if-not-is_null.is)
+
+pub words-unlink-prove-2 {𝓁} : words-unlink-prove-2-goal {𝓁}
+words-unlink-prove-2 generics known =
+    let old = known.args.nodes.old in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i) = known.requires.listed in
+    elim known.if-not-is_null.branch [
+      | inl way ↦
+          let not_null = not_null_of known.is_null.result prev known.is_null.ensures.value way.if-not-is_null.is in
+          ( step_written old way.borrow-get_mut_at.new known.if-not-is_null.nodes prev (set_next next)
+              way.get_mut_at.result.old way.get_mut_at.result.new not_null
+              (held_previous old known.args.first_word.old order i prev list (known.prove order i list at_i).0 not_null)
+              way.get_mut_at.ensures.value way.get_mut_at.ensures.writes_back
+              (next_written way.get_mut_at.result.old way.get_mut_at.result.new way.fields_of-value-2.links
+                way.fields_of-value-2.value way.fields_of-value-links.previous way.fields_of-value-links.next next
+                way.fields_of-value-2.is way.fields_of-value-links.is way.end-value)
+              way.nodes-is
+          , inl (not_null, way.first_word-is) )
+      | inr way ↦
+          let null = null_of known.is_null.result prev known.is_null.ensures.value way.if-not-is_null.is in
+          ( inr (null, way.nodes-is)
+          , inr
+              ( null
+              , elim way.if-eq.branch [
+                  | inl it ↦ inl (grind only (way.eq.ensures.value, it.if-eq.is), way.first_word-is ∙ it.first_word-is)
+                  | inr it ↦ inr (grind only (way.eq.ensures.value, it.if-eq.is), way.first_word-is ∙ it.first_word-is)
+                ] ) )
+    ]
+
+pub words-unlink-get_mut_at-then-not-is_null-requires-clause-held {𝓁} : words-unlink-get_mut_at-then-not-is_null-requires-clause-held-goal {𝓁}
+words-unlink-get_mut_at-then-not-is_null-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i) = known.requires.listed in
+    let one = known.if-not-is_null.nodes in
+    still_held old one next (step_same old old one prev (set_next next) (same_refl old) known.prove-2.0)
+      (held_pointed old first order (i + 1) next list (known.prove order i list at_i).1
+        (not_null_of known.is_null-2.result next known.is_null-2.ensures.value known.if-not-is_null-2.is))
+
+pub words-unlink-get_mut_at-then-not-is_null-requires-clause-apart {𝓁} : words-unlink-get_mut_at-then-not-is_null-requires-clause-apart-goal {𝓁}
+words-unlink-get_mut_at-then-not-is_null-requires-clause-apart generics known =
+    step_apart known.args.nodes.old known.if-not-is_null.nodes known.fields_of-links.previous
+      (set_next known.fields_of-links.next) known.requires.apart known.prove-2.0
+
+pub words-unlink-prove-3 {𝓁} : words-unlink-prove-3-goal {𝓁}
+words-unlink-prove-3 generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i) = known.requires.listed in
+    let one = known.if-not-is_null.nodes in
+    ( one
+    , known.prove-2.0
+    , elim known.if-not-is_null-2.branch [
+        | inl way ↦
+            let not_null =
+                not_null_of known.is_null-2.result next known.is_null-2.ensures.value way.if-not-is_null-2.is in
+            step_written one way.borrow-get_mut_at-then-not-is_null.new known.if-not-is_null-2.nodes next
+              (set_previous prev) way.get_mut_at-then-not-is_null.result.old
+              way.get_mut_at-then-not-is_null.result.new not_null
+              (still_held old one next
+                (step_same old old one prev (set_next next) (same_refl old) known.prove-2.0)
+                (held_pointed old first order (i + 1) next list (known.prove order i list at_i).1 not_null))
+              way.get_mut_at-then-not-is_null.ensures.value way.get_mut_at-then-not-is_null.ensures.writes_back
+              (previous_written way.get_mut_at-then-not-is_null.result.old
+                way.get_mut_at-then-not-is_null.result.new way.fields_of-value-2.links way.fields_of-value-2.value
+                way.fields_of-value-links.previous way.fields_of-value-links.next prev way.fields_of-value-2.is
+                way.fields_of-value-links.is way.end-value)
+              way.nodes-is
+        | inr way ↦
+            inr
+              ( null_of known.is_null-2.result next known.is_null-2.ensures.value way.if-not-is_null-2.is
+              , way.nodes-is )
+      ] )
+
+pub words-unlink-get_mut_at-2-requires-clause-held {𝓁} : words-unlink-get_mut_at-2-requires-clause-held-goal {𝓁}
+words-unlink-get_mut_at-2-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i) = known.requires.listed in
+    let two = known.if-not-is_null-2.nodes in
+    let same2 = steps_same old two prev (set_next next) next (set_previous prev) known.prove-3 in
+    let are2 = steps_apart old two prev (set_next next) next (set_previous prev) known.requires.apart known.prove-3 in
+    let held = member_held old first order i node list at_i in
+    still_held old two node same2 held
+
+pub words-unlink-get_mut_at-2-requires-clause-apart {𝓁} : words-unlink-get_mut_at-2-requires-clause-apart-goal {𝓁}
+words-unlink-get_mut_at-2-requires-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i) = known.requires.listed in
+    let two = known.if-not-is_null-2.nodes in
+    let same2 = steps_same old two prev (set_next next) next (set_previous prev) known.prove-3 in
+    let are2 = steps_apart old two prev (set_next next) next (set_previous prev) known.requires.apart known.prove-3 in
+    let held = member_held old first order i node list at_i in
+    are2
+
+pub words-unlink-get_mut_at-3-requires-clause-held {𝓁} : words-unlink-get_mut_at-3-requires-clause-held-goal {𝓁}
+words-unlink-get_mut_at-3-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i) = known.requires.listed in
+    let two = known.if-not-is_null-2.nodes in
+    let same2 = steps_same old two prev (set_next next) next (set_previous prev) known.prove-3 in
+    let are2 = steps_apart old two prev (set_next next) next (set_previous prev) known.requires.apart known.prove-3 in
+    let held = member_held old first order i node list at_i in
+    let three = known.borrow-get_mut_at-2.new in
+    let third =
+        written old two three node (set_previous known.null_mut-previous.result)
+          known.get_mut_at-2.result.old known.get_mut_at-2.result.new same2 are2 held
+          known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (previous_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links.previous known.fields_of-value-links.next
+            known.null_mut-previous.result known.fields_of-value-2.is known.fields_of-value-links.is known.end-value) in
+    still_held old three node third.0 held
+
+pub words-unlink-get_mut_at-3-requires-clause-apart {𝓁} : words-unlink-get_mut_at-3-requires-clause-apart-goal {𝓁}
+words-unlink-get_mut_at-3-requires-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i) = known.requires.listed in
+    let two = known.if-not-is_null-2.nodes in
+    let same2 = steps_same old two prev (set_next next) next (set_previous prev) known.prove-3 in
+    let are2 = steps_apart old two prev (set_next next) next (set_previous prev) known.requires.apart known.prove-3 in
+    let held = member_held old first order i node list at_i in
+    let three = known.borrow-get_mut_at-2.new in
+    let third =
+        written old two three node (set_previous known.null_mut-previous.result)
+          known.get_mut_at-2.result.old known.get_mut_at-2.result.new same2 are2 held
+          known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (previous_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links.previous known.fields_of-value-links.next
+            known.null_mut-previous.result known.fields_of-value-2.is known.fields_of-value-links.is known.end-value) in
+    third.1
+
+pub words-unlink-returns-clause-apart {𝓁} : words-unlink-returns-clause-apart-goal {𝓁}
+words-unlink-returns-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i) = known.requires.listed in
+    let two = known.if-not-is_null-2.nodes in
+    let same2 = steps_same old two prev (set_next next) next (set_previous prev) known.prove-3 in
+    let are2 = steps_apart old two prev (set_next next) next (set_previous prev) known.requires.apart known.prove-3 in
+    let held = member_held old first order i node list at_i in
+    let three = known.borrow-get_mut_at-2.new in
+    let third =
+        written old two three node (set_previous known.null_mut-previous.result)
+          known.get_mut_at-2.result.old known.get_mut_at-2.result.new same2 are2 held
+          known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (previous_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links.previous known.fields_of-value-links.next
+            known.null_mut-previous.result known.fields_of-value-2.is known.fields_of-value-links.is known.end-value) in
+    let four = known.args.nodes.new in
+    let fourth =
+        written old three four node (set_next known.null_mut-next.result)
+          known.get_mut_at-3.result.old known.get_mut_at-3.result.new third.0 third.1 held
+          known.get_mut_at-3.ensures.value known.get_mut_at-3.ensures.writes_back
+          (next_written known.get_mut_at-3.result.old known.get_mut_at-3.result.new known.fields_of-value-3.links
+            known.fields_of-value-3.value known.fields_of-value-links-2.previous known.fields_of-value-links-2.next
+            known.null_mut-next.result known.fields_of-value-3.is known.fields_of-value-links-2.is known.end-value-2) in
+    fourth.1
+
+pub words-unlink-returns-clause-kept {𝓁} : words-unlink-returns-clause-kept-goal {𝓁}
+words-unlink-returns-clause-kept generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i) = known.requires.listed in
+    let two = known.if-not-is_null-2.nodes in
+    let same2 = steps_same old two prev (set_next next) next (set_previous prev) known.prove-3 in
+    let are2 = steps_apart old two prev (set_next next) next (set_previous prev) known.requires.apart known.prove-3 in
+    let held = member_held old first order i node list at_i in
+    let three = known.borrow-get_mut_at-2.new in
+    let third =
+        written old two three node (set_previous known.null_mut-previous.result)
+          known.get_mut_at-2.result.old known.get_mut_at-2.result.new same2 are2 held
+          known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (previous_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links.previous known.fields_of-value-links.next
+            known.null_mut-previous.result known.fields_of-value-2.is known.fields_of-value-links.is known.end-value) in
+    let four = known.args.nodes.new in
+    let fourth =
+        written old three four node (set_next known.null_mut-next.result)
+          known.get_mut_at-3.result.old known.get_mut_at-3.result.new third.0 third.1 held
+          known.get_mut_at-3.ensures.value known.get_mut_at-3.ensures.writes_back
+          (next_written known.get_mut_at-3.result.old known.get_mut_at-3.result.new known.fields_of-value-3.links
+            known.fields_of-value-3.value known.fields_of-value-links-2.previous known.fields_of-value-links-2.next
+            known.null_mut-next.result known.fields_of-value-3.is known.fields_of-value-links-2.is known.end-value-2) in
+    fourth.0
+
+pub words-unlink-returns-clause-unlinked {𝓁} : words-unlink-returns-clause-unlinked-goal {𝓁}
+words-unlink-returns-clause-unlinked generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i) = known.requires.listed in
+    let two = known.if-not-is_null-2.nodes in
+    let same2 = steps_same old two prev (set_next next) next (set_previous prev) known.prove-3 in
+    let are2 = steps_apart old two prev (set_next next) next (set_previous prev) known.requires.apart known.prove-3 in
+    let held = member_held old first order i node list at_i in
+    let three = known.borrow-get_mut_at-2.new in
+    let third =
+        written old two three node (set_previous known.null_mut-previous.result)
+          known.get_mut_at-2.result.old known.get_mut_at-2.result.new same2 are2 held
+          known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (previous_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links.previous known.fields_of-value-links.next
+            known.null_mut-previous.result known.fields_of-value-2.is known.fields_of-value-links.is known.end-value) in
+    let four = known.args.nodes.new in
+    let fourth =
+        written old three four node (set_next known.null_mut-next.result)
+          known.get_mut_at-3.result.old known.get_mut_at-3.result.new third.0 third.1 held
+          known.get_mut_at-3.ensures.value known.get_mut_at-3.ensures.writes_back
+          (next_written known.get_mut_at-3.result.old known.get_mut_at-3.result.new known.fields_of-value-3.links
+            known.fields_of-value-3.value known.fields_of-value-links-2.previous known.fields_of-value-links-2.next
+            known.null_mut-next.result known.fields_of-value-3.is known.fields_of-value-links-2.is known.end-value-2) in
+    let (one, step1, step2) = known.prove-3 in
+    λ order' i' list' at_i'.
+      let points = known.prove order' i' list' at_i' in
+      unlinked old one two three four first known.args.first_word.new prev next node order' i' third.2.0 fourth.2.0
+        (set_previous known.null_mut-previous.result) (set_next known.null_mut-next.result)
+        known.requires.apart list' at_i' points.0 points.1 step1
+        (subst (λ (p : Pointer). FirstMoved first p prev next node) (sym known.end-first_word) known.prove-2.1)
+        step2 third.2.1 fourth.2.1
+
+pub words-link_after-get_at-next-requires-clause-held {𝓁} : words-link_after-get_at-next-requires-clause-held-goal {𝓁}
+words-link_after-get_at-next-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    held_previous old first order i prev list to_prev
+      (not_null_of known.is_null.result prev known.is_null.ensures.value known.if-not-is_null.is)
+
+pub words-link_after-prove {𝓁} : words-link_after-prove-goal {𝓁}
+words-link_after-prove generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let prev = known.args.prev in
+    λ order i list can.
+      let (inside, to_prev, _, _, _) = can in
+      elim known.if-not-is_null.branch [
+        | inl way ↦
+            next_of_previous old first order i prev known.if-not-is_null.next way.get_at-next.result.now
+              way.fields_of-value.links way.fields_of-value.value way.fields_of-value-links.previous
+              way.fields_of-value-links.next list to_prev
+              (not_null_of known.is_null.result prev known.is_null.ensures.value way.if-not-is_null.is)
+              way.get_at-next.ensures.value way.fields_of-value.is way.fields_of-value-links.is way.next-is
+        | inr way ↦
+            next_of_first old first order i prev known.if-not-is_null.next list inside to_prev
+              (null_of known.is_null.result prev known.is_null.ensures.value way.if-not-is_null.is) way.next-is
+      ]
+
+pub words-link_after-get_mut_at-requires-clause-held {𝓁} : words-link_after-get_mut_at-requires-clause-held-goal {𝓁}
+words-link_after-get_mut_at-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let held = can_held old order i node prev can in
+    held
+
+pub words-link_after-get_mut_at-2-requires-clause-held {𝓁} : words-link_after-get_mut_at-2-requires-clause-held-goal {𝓁}
+words-link_after-get_mut_at-2-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let next = known.if-not-is_null.next in
+    let held = can_held old order i node prev can in
+    let one = known.borrow-get_mut_at.new in
+    let did1 =
+        written old old one node (set_previous prev) known.get_mut_at.result.old known.get_mut_at.result.new
+          (same_refl old) known.requires.apart held known.get_mut_at.ensures.value
+          known.get_mut_at.ensures.writes_back
+          (previous_written known.get_mut_at.result.old known.get_mut_at.result.new known.fields_of-value.links
+            known.fields_of-value.value known.fields_of-value-links.previous known.fields_of-value-links.next prev
+            known.fields_of-value.is known.fields_of-value-links.is known.end-value) in
+    still_held old one node did1.0 held
+
+pub words-link_after-get_mut_at-2-requires-clause-apart {𝓁} : words-link_after-get_mut_at-2-requires-clause-apart-goal {𝓁}
+words-link_after-get_mut_at-2-requires-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let next = known.if-not-is_null.next in
+    let held = can_held old order i node prev can in
+    let one = known.borrow-get_mut_at.new in
+    let did1 =
+        written old old one node (set_previous prev) known.get_mut_at.result.old known.get_mut_at.result.new
+          (same_refl old) known.requires.apart held known.get_mut_at.ensures.value
+          known.get_mut_at.ensures.writes_back
+          (previous_written known.get_mut_at.result.old known.get_mut_at.result.new known.fields_of-value.links
+            known.fields_of-value.value known.fields_of-value-links.previous known.fields_of-value-links.next prev
+            known.fields_of-value.is known.fields_of-value-links.is known.end-value) in
+    did1.1
+
+pub words-link_after-get_mut_at-then-not-is_null-requires-clause-held {𝓁} : words-link_after-get_mut_at-then-not-is_null-requires-clause-held-goal {𝓁}
+words-link_after-get_mut_at-then-not-is_null-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let next = known.if-not-is_null.next in
+    let held = can_held old order i node prev can in
+    let one = known.borrow-get_mut_at.new in
+    let did1 =
+        written old old one node (set_previous prev) known.get_mut_at.result.old known.get_mut_at.result.new
+          (same_refl old) known.requires.apart held known.get_mut_at.ensures.value
+          known.get_mut_at.ensures.writes_back
+          (previous_written known.get_mut_at.result.old known.get_mut_at.result.new known.fields_of-value.links
+            known.fields_of-value.value known.fields_of-value-links.previous known.fields_of-value-links.next prev
+            known.fields_of-value.is known.fields_of-value-links.is known.end-value) in
+    let two = known.borrow-get_mut_at-2.new in
+    let did2 =
+        written old one two node (set_next next) known.get_mut_at-2.result.old known.get_mut_at-2.result.new
+          did1.0 did1.1 held known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (next_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links-2.previous
+            known.fields_of-value-links-2.next next known.fields_of-value-2.is known.fields_of-value-links-2.is
+            known.end-value-2) in
+    still_held old two prev did2.0
+      (held_previous old first order i prev list to_prev
+        (not_null_of known.is_null-2.result prev known.is_null-2.ensures.value known.if-not-is_null-2.is))
+
+pub words-link_after-get_mut_at-then-not-is_null-requires-clause-apart {𝓁} : words-link_after-get_mut_at-then-not-is_null-requires-clause-apart-goal {𝓁}
+words-link_after-get_mut_at-then-not-is_null-requires-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let next = known.if-not-is_null.next in
+    let held = can_held old order i node prev can in
+    let one = known.borrow-get_mut_at.new in
+    let did1 =
+        written old old one node (set_previous prev) known.get_mut_at.result.old known.get_mut_at.result.new
+          (same_refl old) known.requires.apart held known.get_mut_at.ensures.value
+          known.get_mut_at.ensures.writes_back
+          (previous_written known.get_mut_at.result.old known.get_mut_at.result.new known.fields_of-value.links
+            known.fields_of-value.value known.fields_of-value-links.previous known.fields_of-value-links.next prev
+            known.fields_of-value.is known.fields_of-value-links.is known.end-value) in
+    let two = known.borrow-get_mut_at-2.new in
+    let did2 =
+        written old one two node (set_next next) known.get_mut_at-2.result.old known.get_mut_at-2.result.new
+          did1.0 did1.1 held known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (next_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links-2.previous
+            known.fields_of-value-links-2.next next known.fields_of-value-2.is known.fields_of-value-links-2.is
+            known.end-value-2) in
+    did2.1
+
+pub words-link_after-prove-2 {𝓁} : words-link_after-prove-2-goal {𝓁}
+words-link_after-prove-2 generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let next = known.if-not-is_null.next in
+    let held = can_held old order i node prev can in
+    let one = known.borrow-get_mut_at.new in
+    let did1 =
+        written old old one node (set_previous prev) known.get_mut_at.result.old known.get_mut_at.result.new
+          (same_refl old) known.requires.apart held known.get_mut_at.ensures.value
+          known.get_mut_at.ensures.writes_back
+          (previous_written known.get_mut_at.result.old known.get_mut_at.result.new known.fields_of-value.links
+            known.fields_of-value.value known.fields_of-value-links.previous known.fields_of-value-links.next prev
+            known.fields_of-value.is known.fields_of-value-links.is known.end-value) in
+    let two = known.borrow-get_mut_at-2.new in
+    let did2 =
+        written old one two node (set_next next) known.get_mut_at-2.result.old known.get_mut_at-2.result.new
+          did1.0 did1.1 held known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (next_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links-2.previous
+            known.fields_of-value-links-2.next next known.fields_of-value-2.is known.fields_of-value-links-2.is
+            known.end-value-2) in
+    elim known.if-not-is_null-2.branch [
+      | inl way ↦
+          let not_null =
+              not_null_of known.is_null-2.result prev known.is_null-2.ensures.value way.if-not-is_null-2.is in
+          ( ( one
+            , two
+            , did1.2.0
+            , did2.2.0
+            , did1.2.1
+            , did2.2.1
+            , step_written two way.borrow-get_mut_at-then-not-is_null.new known.if-not-is_null-2.nodes prev
+                (set_next node) way.get_mut_at-then-not-is_null.result.old
+                way.get_mut_at-then-not-is_null.result.new not_null
+                (still_held old two prev did2.0 (held_previous old first order i prev list to_prev not_null))
+                way.get_mut_at-then-not-is_null.ensures.value way.get_mut_at-then-not-is_null.ensures.writes_back
+                (next_written way.get_mut_at-then-not-is_null.result.old
+                  way.get_mut_at-then-not-is_null.result.new way.fields_of-value-3.links
+                  way.fields_of-value-3.value way.fields_of-value-links-3.previous
+                  way.fields_of-value-links-3.next node way.fields_of-value-3.is way.fields_of-value-links-3.is
+                  way.end-value-3)
+                way.nodes-is )
+          , inl (not_null, way.first_word-is) )
+      | inr way ↦
+          let null = null_of known.is_null-2.result prev known.is_null-2.ensures.value way.if-not-is_null-2.is in
+          ((one, two, did1.2.0, did2.2.0, did1.2.1, did2.2.1, inr (null, way.nodes-is)), inr (null, way.first_word-is))
+    ]
+
+pub words-link_after-get_mut_at-then-not-is_null-2-requires-clause-held {𝓁} : words-link_after-get_mut_at-then-not-is_null-2-requires-clause-held-goal {𝓁}
+words-link_after-get_mut_at-then-not-is_null-2-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let next = known.if-not-is_null.next in
+    let three = known.if-not-is_null-2.nodes in
+    let (linking, firsts) = known.prove-2 in
+    let same3 = linking_same old three node prev next linking in
+    let are3 = linking_apart old three node prev next known.requires.apart linking in
+    still_held old three next same3
+      (held_pointed old first order i next list (known.prove order i list can)
+        (not_null_of known.is_null-3.result next known.is_null-3.ensures.value known.if-not-is_null-3.is))
+
+pub words-link_after-get_mut_at-then-not-is_null-2-requires-clause-apart {𝓁} : words-link_after-get_mut_at-then-not-is_null-2-requires-clause-apart-goal {𝓁}
+words-link_after-get_mut_at-then-not-is_null-2-requires-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let next = known.if-not-is_null.next in
+    let three = known.if-not-is_null-2.nodes in
+    let (linking, firsts) = known.prove-2 in
+    let same3 = linking_same old three node prev next linking in
+    let are3 = linking_apart old three node prev next known.requires.apart linking in
+    are3
+
+pub words-link_after-returns-clause-apart {𝓁} : words-link_after-returns-clause-apart-goal {𝓁}
+words-link_after-returns-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let next = known.if-not-is_null.next in
+    let three = known.if-not-is_null-2.nodes in
+    let (linking, firsts) = known.prove-2 in
+    let same3 = linking_same old three node prev next linking in
+    let are3 = linking_apart old three node prev next known.requires.apart linking in
+    let four = known.args.nodes.new in
+    let step4 : Step three four next (set_previous node) =
+        elim known.if-not-is_null-3.branch [
+          | inl way ↦
+              let not_null =
+                  not_null_of known.is_null-3.result next known.is_null-3.ensures.value way.if-not-is_null-3.is in
+              step_written three four four next (set_previous node)
+                way.get_mut_at-then-not-is_null-2.result.old way.get_mut_at-then-not-is_null-2.result.new not_null
+                (still_held old three next same3
+                  (held_pointed old first order i next list (known.prove order i list can) not_null))
+                way.get_mut_at-then-not-is_null-2.ensures.value
+                way.get_mut_at-then-not-is_null-2.ensures.writes_back
+                (previous_written way.get_mut_at-then-not-is_null-2.result.old
+                  way.get_mut_at-then-not-is_null-2.result.new way.fields_of-value-3.links
+                  way.fields_of-value-3.value way.fields_of-value-links-3.previous
+                  way.fields_of-value-links-3.next node way.fields_of-value-3.is way.fields_of-value-links-3.is
+                  way.end-value-3)
+                refl
+          | inr way ↦
+              inr
+                ( null_of known.is_null-3.result next known.is_null-3.ensures.value way.if-not-is_null-3.is
+                , way.end-nodes )
+        ] in
+    step_apart three four next (set_previous node) are3 step4
+
+pub words-link_after-returns-clause-kept {𝓁} : words-link_after-returns-clause-kept-goal {𝓁}
+words-link_after-returns-clause-kept generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let next = known.if-not-is_null.next in
+    let three = known.if-not-is_null-2.nodes in
+    let (linking, firsts) = known.prove-2 in
+    let same3 = linking_same old three node prev next linking in
+    let are3 = linking_apart old three node prev next known.requires.apart linking in
+    let four = known.args.nodes.new in
+    let step4 : Step three four next (set_previous node) =
+        elim known.if-not-is_null-3.branch [
+          | inl way ↦
+              let not_null =
+                  not_null_of known.is_null-3.result next known.is_null-3.ensures.value way.if-not-is_null-3.is in
+              step_written three four four next (set_previous node)
+                way.get_mut_at-then-not-is_null-2.result.old way.get_mut_at-then-not-is_null-2.result.new not_null
+                (still_held old three next same3
+                  (held_pointed old first order i next list (known.prove order i list can) not_null))
+                way.get_mut_at-then-not-is_null-2.ensures.value
+                way.get_mut_at-then-not-is_null-2.ensures.writes_back
+                (previous_written way.get_mut_at-then-not-is_null-2.result.old
+                  way.get_mut_at-then-not-is_null-2.result.new way.fields_of-value-3.links
+                  way.fields_of-value-3.value way.fields_of-value-links-3.previous
+                  way.fields_of-value-links-3.next node way.fields_of-value-3.is way.fields_of-value-links-3.is
+                  way.end-value-3)
+                refl
+          | inr way ↦
+              inr
+                ( null_of known.is_null-3.result next known.is_null-3.ensures.value way.if-not-is_null-3.is
+                , way.end-nodes )
+        ] in
+    step_same old three four next (set_previous node) same3 step4
+
+pub words-link_after-returns-clause-linked {𝓁} : words-link_after-returns-clause-linked-goal {𝓁}
+words-link_after-returns-clause-linked generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let prev = known.args.prev in
+    let (order, i, list, can) = known.requires.listed in
+    let (inside, to_prev, out, node_not_null, _) = can in
+    let next = known.if-not-is_null.next in
+    let three = known.if-not-is_null-2.nodes in
+    let (linking, firsts) = known.prove-2 in
+    let same3 = linking_same old three node prev next linking in
+    let are3 = linking_apart old three node prev next known.requires.apart linking in
+    let four = known.args.nodes.new in
+    let step4 : Step three four next (set_previous node) =
+        elim known.if-not-is_null-3.branch [
+          | inl way ↦
+              let not_null =
+                  not_null_of known.is_null-3.result next known.is_null-3.ensures.value way.if-not-is_null-3.is in
+              step_written three four four next (set_previous node)
+                way.get_mut_at-then-not-is_null-2.result.old way.get_mut_at-then-not-is_null-2.result.new not_null
+                (still_held old three next same3
+                  (held_pointed old first order i next list (known.prove order i list can) not_null))
+                way.get_mut_at-then-not-is_null-2.ensures.value
+                way.get_mut_at-then-not-is_null-2.ensures.writes_back
+                (previous_written way.get_mut_at-then-not-is_null-2.result.old
+                  way.get_mut_at-then-not-is_null-2.result.new way.fields_of-value-3.links
+                  way.fields_of-value-3.value way.fields_of-value-links-3.previous
+                  way.fields_of-value-links-3.next node way.fields_of-value-3.is way.fields_of-value-links-3.is
+                  way.end-value-3)
+                refl
+          | inr way ↦
+              inr
+                ( null_of known.is_null-3.result next known.is_null-3.ensures.value way.if-not-is_null-3.is
+                , way.end-nodes )
+        ] in
+    let (one, two, k1, k2, step1, step2, step3) = linking in
+    λ order' i' list' can'.
+      linked old one two three four first known.args.first_word.new prev next node order' i' k1 k2
+        known.requires.apart list' can' (known.prove order' i' list' can') step1 step2 step3
+        (subst (λ (p : Pointer). FirstLinked first p prev node) (sym known.end-first_word) firsts)
+        step4
+
+pub words-take_place-get_at-links-requires-clause-held {𝓁} : words-take_place-get_at-links-requires-clause-held-goal {𝓁}
+words-take_place-get_at-links-requires-clause-held generics known =
+    let (order, i, list, at_i, _) = known.requires.listed in
+    member_held known.args.nodes.old known.args.first_word.old order i known.args.child list at_i
+
+pub words-take_place-prove {𝓁} : words-take_place-prove-goal {𝓁}
+words-take_place-prove generics known =
+    λ order i list at_i.
+      links_point known.args.nodes.old known.args.first_word.old order i known.args.child
+        known.get_at-links.result.now known.fields_of-value.links known.fields_of-value.value
+        known.fields_of-links.previous known.fields_of-links.next
+        list at_i known.get_at-links.ensures.value known.fields_of-value.is known.fields_of-links.is
+
+pub words-take_place-get_mut_at-requires-clause-held {𝓁} : words-take_place-get_mut_at-requires-clause-held-goal {𝓁}
+words-take_place-get_mut_at-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let held = free_held old order node free in
+    held
+
+pub words-take_place-get_mut_at-2-requires-clause-held {𝓁} : words-take_place-get_mut_at-2-requires-clause-held-goal {𝓁}
+words-take_place-get_mut_at-2-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let held = free_held old order node free in
+    let one = known.borrow-get_mut_at.new in
+    let did1 =
+        written old old one node (set_previous prev) known.get_mut_at.result.old known.get_mut_at.result.new
+          (same_refl old) known.requires.apart held known.get_mut_at.ensures.value
+          known.get_mut_at.ensures.writes_back
+          (previous_written known.get_mut_at.result.old known.get_mut_at.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links.previous known.fields_of-value-links.next prev
+            known.fields_of-value-2.is known.fields_of-value-links.is known.end-value) in
+    still_held old one node did1.0 held
+
+pub words-take_place-get_mut_at-2-requires-clause-apart {𝓁} : words-take_place-get_mut_at-2-requires-clause-apart-goal {𝓁}
+words-take_place-get_mut_at-2-requires-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let held = free_held old order node free in
+    let one = known.borrow-get_mut_at.new in
+    let did1 =
+        written old old one node (set_previous prev) known.get_mut_at.result.old known.get_mut_at.result.new
+          (same_refl old) known.requires.apart held known.get_mut_at.ensures.value
+          known.get_mut_at.ensures.writes_back
+          (previous_written known.get_mut_at.result.old known.get_mut_at.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links.previous known.fields_of-value-links.next prev
+            known.fields_of-value-2.is known.fields_of-value-links.is known.end-value) in
+    did1.1
+
+pub words-take_place-get_mut_at-then-not-is_null-requires-clause-held {𝓁} : words-take_place-get_mut_at-then-not-is_null-requires-clause-held-goal {𝓁}
+words-take_place-get_mut_at-then-not-is_null-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let held = free_held old order node free in
+    let one = known.borrow-get_mut_at.new in
+    let did1 =
+        written old old one node (set_previous prev) known.get_mut_at.result.old known.get_mut_at.result.new
+          (same_refl old) known.requires.apart held known.get_mut_at.ensures.value
+          known.get_mut_at.ensures.writes_back
+          (previous_written known.get_mut_at.result.old known.get_mut_at.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links.previous known.fields_of-value-links.next prev
+            known.fields_of-value-2.is known.fields_of-value-links.is known.end-value) in
+    let two = known.borrow-get_mut_at-2.new in
+    let did2 =
+        written old one two node (set_next next) known.get_mut_at-2.result.old known.get_mut_at-2.result.new
+          did1.0 did1.1 held known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (next_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-3.links
+            known.fields_of-value-3.value known.fields_of-value-links-2.previous
+            known.fields_of-value-links-2.next next known.fields_of-value-3.is known.fields_of-value-links-2.is
+            known.end-value-2) in
+    still_held old two prev did2.0
+      (held_previous old first order i prev list (known.prove order i list at_i).0
+        (not_null_of known.is_null.result prev known.is_null.ensures.value known.if-not-is_null.is))
+
+pub words-take_place-get_mut_at-then-not-is_null-requires-clause-apart {𝓁} : words-take_place-get_mut_at-then-not-is_null-requires-clause-apart-goal {𝓁}
+words-take_place-get_mut_at-then-not-is_null-requires-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let held = free_held old order node free in
+    let one = known.borrow-get_mut_at.new in
+    let did1 =
+        written old old one node (set_previous prev) known.get_mut_at.result.old known.get_mut_at.result.new
+          (same_refl old) known.requires.apart held known.get_mut_at.ensures.value
+          known.get_mut_at.ensures.writes_back
+          (previous_written known.get_mut_at.result.old known.get_mut_at.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links.previous known.fields_of-value-links.next prev
+            known.fields_of-value-2.is known.fields_of-value-links.is known.end-value) in
+    let two = known.borrow-get_mut_at-2.new in
+    let did2 =
+        written old one two node (set_next next) known.get_mut_at-2.result.old known.get_mut_at-2.result.new
+          did1.0 did1.1 held known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (next_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-3.links
+            known.fields_of-value-3.value known.fields_of-value-links-2.previous
+            known.fields_of-value-links-2.next next known.fields_of-value-3.is known.fields_of-value-links-2.is
+            known.end-value-2) in
+    did2.1
+
+pub words-take_place-prove-2 {𝓁} : words-take_place-prove-2-goal {𝓁}
+words-take_place-prove-2 generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let held = free_held old order node free in
+    let one = known.borrow-get_mut_at.new in
+    let did1 =
+        written old old one node (set_previous prev) known.get_mut_at.result.old known.get_mut_at.result.new
+          (same_refl old) known.requires.apart held known.get_mut_at.ensures.value
+          known.get_mut_at.ensures.writes_back
+          (previous_written known.get_mut_at.result.old known.get_mut_at.result.new known.fields_of-value-2.links
+            known.fields_of-value-2.value known.fields_of-value-links.previous known.fields_of-value-links.next prev
+            known.fields_of-value-2.is known.fields_of-value-links.is known.end-value) in
+    let two = known.borrow-get_mut_at-2.new in
+    let did2 =
+        written old one two node (set_next next) known.get_mut_at-2.result.old known.get_mut_at-2.result.new
+          did1.0 did1.1 held known.get_mut_at-2.ensures.value known.get_mut_at-2.ensures.writes_back
+          (next_written known.get_mut_at-2.result.old known.get_mut_at-2.result.new known.fields_of-value-3.links
+            known.fields_of-value-3.value known.fields_of-value-links-2.previous
+            known.fields_of-value-links-2.next next known.fields_of-value-3.is known.fields_of-value-links-2.is
+            known.end-value-2) in
+    elim known.if-not-is_null.branch [
+      | inl way ↦
+          let not_null =
+              not_null_of known.is_null.result prev known.is_null.ensures.value way.if-not-is_null.is in
+          ( ( one
+            , two
+            , did1.2.0
+            , did2.2.0
+            , did1.2.1
+            , did2.2.1
+            , step_written two way.borrow-get_mut_at-then-not-is_null.new known.if-not-is_null.nodes prev
+                (set_next node) way.get_mut_at-then-not-is_null.result.old
+                way.get_mut_at-then-not-is_null.result.new not_null
+                (still_held old two prev did2.0
+                  (held_previous old first order i prev list (known.prove order i list at_i).0 not_null))
+                way.get_mut_at-then-not-is_null.ensures.value way.get_mut_at-then-not-is_null.ensures.writes_back
+                (next_written way.get_mut_at-then-not-is_null.result.old
+                  way.get_mut_at-then-not-is_null.result.new way.fields_of-value-4.links
+                  way.fields_of-value-4.value way.fields_of-value-links-3.previous
+                  way.fields_of-value-links-3.next node way.fields_of-value-4.is way.fields_of-value-links-3.is
+                  way.end-value-3)
+                way.nodes-is )
+          , inl (not_null, way.first_word-is) )
+      | inr way ↦
+          let null = null_of known.is_null.result prev known.is_null.ensures.value way.if-not-is_null.is in
+          ( (one, two, did1.2.0, did2.2.0, did1.2.1, did2.2.1, inr (null, way.nodes-is))
+          , inr
+              ( null
+              , elim way.if-eq.branch [
+                  | inl it ↦ inl (grind only (way.eq.ensures.value, it.if-eq.is), way.first_word-is ∙ it.first_word-is)
+                  | inr it ↦ inr (grind only (way.eq.ensures.value, it.if-eq.is), way.first_word-is ∙ it.first_word-is)
+                ] ) )
+    ]
+
+pub words-take_place-get_mut_at-then-not-is_null-2-requires-clause-held {𝓁} : words-take_place-get_mut_at-then-not-is_null-2-requires-clause-held-goal {𝓁}
+words-take_place-get_mut_at-then-not-is_null-2-requires-clause-held generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let three = known.if-not-is_null.nodes in
+    let (linking, firsts) = known.prove-2 in
+    let same3 = linking_same old three node prev next linking in
+    let are3 = linking_apart old three node prev next known.requires.apart linking in
+    still_held old three next same3
+      (held_pointed old first order (i + 1) next list (known.prove order i list at_i).1
+        (not_null_of known.is_null-2.result next known.is_null-2.ensures.value known.if-not-is_null-2.is))
+
+pub words-take_place-get_mut_at-then-not-is_null-2-requires-clause-apart {𝓁} : words-take_place-get_mut_at-then-not-is_null-2-requires-clause-apart-goal {𝓁}
+words-take_place-get_mut_at-then-not-is_null-2-requires-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let three = known.if-not-is_null.nodes in
+    let (linking, firsts) = known.prove-2 in
+    let same3 = linking_same old three node prev next linking in
+    let are3 = linking_apart old three node prev next known.requires.apart linking in
+    are3
+
+pub words-take_place-returns-clause-apart {𝓁} : words-take_place-returns-clause-apart-goal {𝓁}
+words-take_place-returns-clause-apart generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let three = known.if-not-is_null.nodes in
+    let (linking, firsts) = known.prove-2 in
+    let same3 = linking_same old three node prev next linking in
+    let are3 = linking_apart old three node prev next known.requires.apart linking in
+    let four = known.args.nodes.new in
+    let step4 : Step three four next (set_previous node) =
+        elim known.if-not-is_null-2.branch [
+          | inl way ↦
+              let not_null =
+                  not_null_of known.is_null-2.result next known.is_null-2.ensures.value way.if-not-is_null-2.is in
+              step_written three four four next (set_previous node)
+                way.get_mut_at-then-not-is_null-2.result.old way.get_mut_at-then-not-is_null-2.result.new not_null
+                (still_held old three next same3
+                  (held_pointed old first order (i + 1) next list (known.prove order i list at_i).1 not_null))
+                way.get_mut_at-then-not-is_null-2.ensures.value
+                way.get_mut_at-then-not-is_null-2.ensures.writes_back
+                (previous_written way.get_mut_at-then-not-is_null-2.result.old
+                  way.get_mut_at-then-not-is_null-2.result.new way.fields_of-value-4.links
+                  way.fields_of-value-4.value way.fields_of-value-links-3.previous
+                  way.fields_of-value-links-3.next node way.fields_of-value-4.is way.fields_of-value-links-3.is
+                  way.end-value-3)
+                refl
+          | inr way ↦
+              inr
+                ( null_of known.is_null-2.result next known.is_null-2.ensures.value way.if-not-is_null-2.is
+                , way.end-nodes )
+        ] in
+    step_apart three four next (set_previous node) are3 step4
+
+pub words-take_place-returns-clause-kept {𝓁} : words-take_place-returns-clause-kept-goal {𝓁}
+words-take_place-returns-clause-kept generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let three = known.if-not-is_null.nodes in
+    let (linking, firsts) = known.prove-2 in
+    let same3 = linking_same old three node prev next linking in
+    let are3 = linking_apart old three node prev next known.requires.apart linking in
+    let four = known.args.nodes.new in
+    let step4 : Step three four next (set_previous node) =
+        elim known.if-not-is_null-2.branch [
+          | inl way ↦
+              let not_null =
+                  not_null_of known.is_null-2.result next known.is_null-2.ensures.value way.if-not-is_null-2.is in
+              step_written three four four next (set_previous node)
+                way.get_mut_at-then-not-is_null-2.result.old way.get_mut_at-then-not-is_null-2.result.new not_null
+                (still_held old three next same3
+                  (held_pointed old first order (i + 1) next list (known.prove order i list at_i).1 not_null))
+                way.get_mut_at-then-not-is_null-2.ensures.value
+                way.get_mut_at-then-not-is_null-2.ensures.writes_back
+                (previous_written way.get_mut_at-then-not-is_null-2.result.old
+                  way.get_mut_at-then-not-is_null-2.result.new way.fields_of-value-4.links
+                  way.fields_of-value-4.value way.fields_of-value-links-3.previous
+                  way.fields_of-value-links-3.next node way.fields_of-value-4.is way.fields_of-value-links-3.is
+                  way.end-value-3)
+                refl
+          | inr way ↦
+              inr
+                ( null_of known.is_null-2.result next known.is_null-2.ensures.value way.if-not-is_null-2.is
+                , way.end-nodes )
+        ] in
+    step_same old three four next (set_previous node) same3 step4
+
+pub words-take_place-returns-clause-placed {𝓁} : words-take_place-returns-clause-placed-goal {𝓁}
+words-take_place-returns-clause-placed generics known =
+    let old = known.args.nodes.old in
+    let first = known.args.first_word.old in
+    let node = known.args.node in
+    let child = known.args.child in
+    let prev = known.fields_of-links.previous in
+    let next = known.fields_of-links.next in
+    let (order, i, list, at_i, free) = known.requires.listed in
+    let three = known.if-not-is_null.nodes in
+    let (linking, firsts) = known.prove-2 in
+    let same3 = linking_same old three node prev next linking in
+    let are3 = linking_apart old three node prev next known.requires.apart linking in
+    let four = known.args.nodes.new in
+    let step4 : Step three four next (set_previous node) =
+        elim known.if-not-is_null-2.branch [
+          | inl way ↦
+              let not_null =
+                  not_null_of known.is_null-2.result next known.is_null-2.ensures.value way.if-not-is_null-2.is in
+              step_written three four four next (set_previous node)
+                way.get_mut_at-then-not-is_null-2.result.old way.get_mut_at-then-not-is_null-2.result.new not_null
+                (still_held old three next same3
+                  (held_pointed old first order (i + 1) next list (known.prove order i list at_i).1 not_null))
+                way.get_mut_at-then-not-is_null-2.ensures.value
+                way.get_mut_at-then-not-is_null-2.ensures.writes_back
+                (previous_written way.get_mut_at-then-not-is_null-2.result.old
+                  way.get_mut_at-then-not-is_null-2.result.new way.fields_of-value-4.links
+                  way.fields_of-value-4.value way.fields_of-value-links-3.previous
+                  way.fields_of-value-links-3.next node way.fields_of-value-4.is way.fields_of-value-links-3.is
+                  way.end-value-3)
+                refl
+          | inr way ↦
+              inr
+                ( null_of known.is_null-2.result next known.is_null-2.ensures.value way.if-not-is_null-2.is
+                , way.end-nodes )
+        ] in
+    let (one, two, k1, k2, step1, step2, step3) = linking in
+    λ order' i' list' at_i' free'.
+      let points = known.prove order' i' list' at_i' in
+      placed old one two three four first known.args.first_word.new prev next node child order' i' k1 k2
+        known.requires.apart list' at_i' free' points.0 points.1 step1 step2 step3
+        (subst (λ (p : Pointer). FirstPlaced first p prev node child) (sym known.end-first_word) firsts)
+        step4

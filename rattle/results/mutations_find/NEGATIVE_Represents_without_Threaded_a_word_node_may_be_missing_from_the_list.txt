@@ -1,0 +1,43 @@
+MUTATION: NEGATIVE Represents without Threaded (a word node may be missing from the list)
+--- replaced:
+      × WordList ms first order × Threaded (heap ms) order 0
+      × Listed (heap ms) key order es × Ascending es
+
+  -- What a caller
+--- with:
+      × WordList ms first order × (root ≡ root)
+      × Listed (heap ms) key order es × Ascending es
+
+  -- What a caller
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `Threaded (heap known.args.self.now.nodes) order 0`, but this has type `known.args.self.now.root ≡ known.args.self.now.root`
+    --> flash_radix_tree/proofs/Tree.antt:2383:101
+     |
+2383 |                 listed (heap known.args.self.now.nodes) known.args.self.now.root key shape order es threaded listed_es known.in-Some.field-0.now.address ce v ce_found
+     |                                                                                                     ^^^^^^^^
+      computed as far as they go, the two types are `((j : ℕ) → (p : Pointer) → Path (Option Pointer) (get_elem? order j) (some p) → (x : Entry (…[560 bytes]… Path (Option Pointer) (get_elem? order x) (some e.address))`
+      (expected) and `known.args.self.now.root ≡ known.args.self.now.root` (found)
+      this proves an equation, and none is wanted here
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.191s, Critical Path: 6.20s
+INFO: 4 processes: 81 action cache hit, 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

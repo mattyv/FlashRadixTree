@@ -1,0 +1,82 @@
+-- The abstract model (layer 6): what a caller sees of a tree is the list of its entries, with the keys in strictly
+-- increasing bytewise order. These are plain functions on lists; `Represents` in Tree.antt ties them to the blocks.
+from Prim.Native.Nat use suc, ℕ
+from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering, text_cmp
+from RattleGenerated.Prelude use Bool, cond, false, true
+from native.List use get_elem?
+from std.List use List, [], ◌∷◌
+from std.Option use Option, none, some
+from std.Path use ◌≡◌
+
+abbrev pub Entries : Type 0 → Type 0
+Entries V = List (List ℕ × V)
+
+mod _ {A : Type 0} where
+  abbrev pub by : Ordering → (less equal greater : A) → A
+  by Less x _ _ = x
+  by Equal _ x _ = x
+  by Greater _ _ x = x
+
+  abbrev pub is_some : Option A → Bool
+  is_some none = false
+  is_some (some _) = true
+
+abbrev pub is_empty : List ℕ → Bool
+is_empty [] = true
+is_empty (_ ∷ _) = false
+
+mod _ {V : Type 0} where
+  -- The value at a key. `text_cmp` is the bytewise (lexicographic) order.
+  abbrev pub lookup : List ℕ → Entries V → Option V
+  lookup _ [] = none
+  lookup key (e ∷ rest) = by (text_cmp key e.0) (lookup key rest) (some e.1) (lookup key rest)
+
+  abbrev pub has : List ℕ → Entries V → Bool
+  has key entries = is_some (lookup key entries)
+
+  -- Puts the entry where its key belongs. If the key is there already, the old value stays (C++ `insert`).
+  abbrev pub put : List ℕ → V → Entries V → Entries V
+  put key value [] = (key, value) ∷ []
+  put key value (e ∷ rest) =
+      by (text_cmp key e.0) ((key, value) ∷ e ∷ rest) (e ∷ rest) (e ∷ put key value rest)
+
+  -- `insert`: the empty key is never stored.
+  abbrev pub added : List ℕ → V → Entries V → Entries V
+  added key value entries = cond (is_empty key) entries (put key value entries)
+
+  -- `erase`.
+  abbrev pub without : List ℕ → Entries V → Entries V
+  without _ [] = []
+  without key (e ∷ rest) = by (text_cmp key e.0) (e ∷ without key rest) rest (e ∷ without key rest)
+
+  abbrev pub Each : (List ℕ × V → Type 0) → Entries V → Type 0
+  Each _ [] = Unit {0}
+  Each P (e ∷ rest) = P e × Each P rest
+
+  -- Strictly increasing keys.
+  abbrev pub Ascending : Entries V → Type 0
+  Ascending [] = Unit {0}
+  Ascending (e ∷ rest) = Each (λ (f : List ℕ × V). text_cmp e.0 f.0 ≡ Less) rest × Ascending rest
+
+  -- Iteration: the value and the key of the entry at an index, and the index after it. At the end there is no
+  -- entry, and the index stays.
+  abbrev pub value_at : Entries V → ℕ → Option V
+  value_at es i = elim (get_elem? es i) [ none ↦ none | some e ↦ some e.1 ]
+
+  abbrev pub key_at : Entries V → ℕ → Option (List ℕ)
+  key_at es i = elim (get_elem? es i) [ none ↦ none | some e ↦ some e.0 ]
+
+  abbrev pub after : Entries V → ℕ → ℕ
+  after es i = elim (get_elem? es i) [ none ↦ i | some _ ↦ suc i ]
+
+  -- Some entry has the value.
+  abbrev pub Holds : Entries V → V → Type 0
+  Holds es v = (j : ℕ) × (k : List ℕ) × (get_elem? es j ≡ some (k, v))
+
+  -- No entry has the key.
+  abbrev pub Lacks : List ℕ → Entries V → Type 0
+  Lacks key entries = lookup key entries ≡ none
+
+  -- What `insert` returns: whether it added the entry.
+  abbrev pub adds : List ℕ → Entries V → Bool
+  adds key entries = cond (is_empty key) false (cond (has key entries) false true)

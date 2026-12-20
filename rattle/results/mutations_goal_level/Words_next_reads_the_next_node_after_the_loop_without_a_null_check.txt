@@ -1,0 +1,80 @@
+MUTATION: Words::next: reads the next node after the loop without a null check
+--- replaced:
+        self.node = at;
+        value
+--- with:
+        let _next = tree.nodes.get_at(at).links.next;
+        self.node = at;
+        value
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8204 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8345 targets configured).
+[47 / 86] checking cached actions
+[79 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:7:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 151 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `impl-Words-a-V-next` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:516:5
+    |
+516 |     pub fn next(&mut self) -> Option<&'a V> {
+    |     ^
+    given loop-at : (impl-Words-a-V-next-loop-at generics) → Type κ
+      -- impl-Words-a-V-next-loop-at generics is { this-call : ThisCall; args : { self : MutValue (Words-Value generics.V.Value); }; self : MutValue (Words-Value generics.V.Value); tree : RefValue (FlashRadixTree-Value generics.V.Value); node : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); value : option-Option-Value (RefValue generics.V.Value); at : PointerValue; at-initial : PointerValue; fields_of-node : { links : Links-Value; value : TreeNode-Value generics.V.Value; }; fields_of-node-links : { previous : PointerValue; next : PointerValue; }; }
+      this-call : ThisCall
+      args : { self : MutValue (Words-Value generics.V.Value); }
+      ranges : { self-invariant : Words-invariant-as-written generics.V.Value { } args.self.old; self-tree-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.old.tree.now; }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = args.self.old.node, result = is_null.result; }; }
+      if-is_null : { is : is_null.result ≡ false; }
+      get_at-node : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.old.tree.now.nodes; }, at = args.self.old.node, result = get_at-node.result; }; }
+      fields_of-node : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-node.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-node.links fields_of-node.value; }
+      as_ref-value : { result : option-Option-Value (RefValue generics.V.Value); ensures : { value : ⟦self.now ≡ elim result [ Some value ↦ Some value.now | None ↦ None ]⟧ where self = { now = fields_of-node.value.value; }, result = as_ref-value.result; }; }
+      fields_of-node-links : { previous : PointerValue; next : PointerValue; is : fields_of-node.links ≡ Links-make-Links fields_of-node-links.previous fields_of-node-links.next; }
+      loop-at : { at : PointerValue; invariant : (impl-Words-a-V-next generics).loop-at { this-call = this-call; args = args; self = { old = { tree = args.self.old.tree; node = args.self.old.node; last = args.self.old.node; }; new = args.self.new; }; tree = args.self.old.tree; node = get_at-node.result; value = as_ref-value.result; at = loop-at.at; at-initial = fields_of-node-links.next; fields_of-node = { links = fields_of-node.links; value = fields_of-node.value; }; fields_of-node-links = { previous = fields_of-node-links.previous; next = fields_of-node-links.next; }; }; }
+      is_null-2 : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-at.at, result = is_null-2.result; }; }
+      if-not-is_null : { is : is_null-2.result ≡ false; }
+      get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.old.tree.now.nodes; }, at = loop-at.at, result = get_at.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      is_none : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ false | None ↦ true ]⟧ where self = { now = fields_of-value.value.value; }, result = is_none.result; }; }
+      if-is_none : { is : is_none.result ≡ true; }
+      get_at-at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.old.tree.now.nodes; }, at = loop-at.at, result = get_at-at.result; }; }
+      fields_of-value-2 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links fields_of-value-2.value; }
+      fields_of-value-links : { previous : PointerValue; next : PointerValue; is : fields_of-value-2.links ≡ Links-make-Links fields_of-value-links.previous fields_of-value-links.next; }
+      -- no longer known: if-not-is_null, get_at, fields_of-value, is_none, if-is_none, get_at-at, fields_of-value-2, fields_of-value-links
+      not-then-not-is_null : { branch :
+      | inl way
+        if-not-is_null : { is : is_null-2.result ≡ true; }
+      | inr way
+        if-not-is_null : { is : is_null-2.result ≡ false; }
+        get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.old.tree.now.nodes; }, at = loop-at.at, result = get_at.result; }; }
+        fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+        is_none : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ false | None ↦ true ]⟧ where self = { now = fields_of-value.value.value; }, result = is_none.result; }; }
+        if-is_none : { is : is_none.result ≡ false; }
+      }
+    goal get_at-_next-requires-clause-held, line 528 : ⟦(index : ℕ) × specs.linked.IsAt self.now index at⟧ where self = { now = args.self.old.tree.now.nodes; }, at = loop-at.at
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-Words-a-V-next-get_at-_next-requires-clause-held-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-Words-a-V-next-get_at-_next-requires-clause-held {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-Words-a-V-next-get_at-_next-requires-clause-held-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-Words-a-V-next-get_at-_next-requires-clause-held generics known = grind_qf
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.100s, Critical Path: 6.09s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

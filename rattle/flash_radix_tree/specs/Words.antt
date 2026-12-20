@@ -1,0 +1,128 @@
+-- The linked list of word nodes, as a contract sees it: `order` is the addresses of its nodes, from the first.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌≤◌
+from Rattle.blocks.specs.Linked use Entry, Links, Node, entry
+pub from RattleLanguage.Value use Pointer
+pub from native.List use get_elem?, set
+from native.List use length
+from std.List use List
+from std.Logic use ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ◌≡◌
+
+-- A link points to that node, or is null if there is none.
+abbrev pub PointsTo : Pointer → Option Pointer → Type 0
+PointsTo p (some a) = p ≡ a
+PointsTo p none = p.address ≡ 0
+
+-- The address before the one at `i`.
+abbrev pub before : List Pointer → ℕ → Option Pointer
+before _ zero = none
+before order (suc i) = get_elem? order i
+
+-- No two of them are the same place.
+abbrev pub AreDistinct : List Pointer → Type 0
+AreDistinct order =
+    (i j : ℕ) (a b : Pointer)
+    → get_elem? order i ≡ some a → get_elem? order j ≡ some b → a.address ≡ b.address → i ≡ j
+
+-- None of them is at `a`.
+abbrev pub IsOut : List Pointer → Pointer → Type 0
+IsOut order a = (j : ℕ) (b : Pointer) → get_elem? order j ≡ some b → b.address ≢ a.address
+
+mod _ {A : Type 0} where
+  -- The blocks have this node at this address.
+  abbrev pub NodeAt : List (Entry (Node Links A)) → Pointer → Node Links A → Type 0
+  NodeAt ms a n = (index : ℕ) × (get_elem? ms index ≡ some (entry a n))
+
+  -- The address at `i` is a node whose links are its neighbors in `order`.
+  abbrev pub IsWord : List (Entry (Node Links A)) → List Pointer → ℕ → Pointer → Type 0
+  IsWord ms order i a =
+      (a.address ≢ 0)
+      × ((n : Node Links A) × NodeAt ms a n
+        × PointsTo n.links.previous (before order i)
+        × PointsTo n.links.next (get_elem? order (i + 1)))
+
+  -- `first` and the links make a list of the nodes at `order`, in that order.
+  abbrev pub WordList : List (Entry (Node Links A)) → Pointer → List Pointer → Type 0
+  WordList ms first order =
+      PointsTo first (get_elem? order 0)
+      × AreDistinct order
+      × ((i : ℕ) (a : Pointer) → get_elem? order i ≡ some a → IsWord ms order i a)
+
+  -- The same blocks with the same values. Only links may differ.
+  abbrev pub SameValues : (old new : List (Entry (Node Links A))) → Type 0
+  SameValues old new =
+      (length new ≡ length old)
+      × ((index : ℕ) (it : Entry (Node Links A)) → get_elem? old index ≡ some it
+        → (links : Links)
+          × (get_elem? new index ≡ some (entry it.address (record { links = links; value = it.value.value }))))
+
+  -- `node` is a block that is not in the list.
+  abbrev pub IsFree : List (Entry (Node Links A)) → List Pointer → Pointer → Type 0
+  IsFree ms order node = IsOut order node × (node.address ≢ 0) × ((n : Node Links A) × NodeAt ms node n)
+
+  -- `node` is a block that is not in the list, and `prev` is where it goes: after the one before `i`.
+  abbrev pub CanLink : List (Entry (Node Links A)) → List Pointer → ℕ → (node prev : Pointer) → Type 0
+  CanLink ms order i node prev =
+      (i ≤ length order)
+      × PointsTo prev (before order i)
+      × IsOut order node
+      × (node.address ≢ 0)
+      × ((n : Node Links A) × NodeAt ms node n)
+
+-- ---- The writes that change the list, for the claims in the functions' bodies
+
+abbrev pub set_previous : Pointer → Links → Links
+set_previous q l = record { previous = q; next = l.next }
+
+abbrev pub set_next : Pointer → Links → Links
+set_next q l = record { previous = l.previous; next = q }
+
+mod _ {A : Type 0} where
+  abbrev pub relinked : (Links → Links) → Node Links A → Node Links A
+  relinked f o = record { links = f o.links; value = o.value }
+
+  -- `new` is `old` with `f` applied to the links of the node at index `k`, whose address is `b`.
+  abbrev pub Retied : (old new : List (Entry (Node Links A))) (k : ℕ) (b : Pointer) (f : Links → Links) → Type 0
+  Retied old new k b f =
+      (o : Node Links A) × (get_elem? old k ≡ some (entry b o)) × (new ≡ set old k (entry b (relinked f o)))
+
+  -- A write that the code makes only if `b` isn't null.
+  abbrev pub Step : (old new : List (Entry (Node Links A))) (b : Pointer) (f : Links → Links) → Type 0
+  Step old new b f =
+      ((b.address ≢ 0) × ((k : ℕ) × Retied old new k b f)) ⊎ ((b.address ≡ 0) × (new ≡ old))
+
+  -- Two such writes, one after the other.
+  abbrev pub Steps :
+      (old new : List (Entry (Node Links A))) (b : Pointer) (f : Links → Links) (c : Pointer) (g : Links → Links)
+      → Type 0
+  Steps old new b f c g = (mid : List (Entry (Node Links A))) × Step old mid b f × Step mid new c g
+
+  -- The three writes of `link_after` that come before the one to the next node.
+  abbrev pub Linking : (old new : List (Entry (Node Links A))) (node prev next : Pointer) → Type 0
+  Linking old new node prev next =
+      (one two : List (Entry (Node Links A))) × (k1 k2 : ℕ)
+      × Retied old one k1 node (set_previous prev)
+      × Retied one two k2 node (set_next next)
+      × Step two new prev (set_next node)
+
+-- What `unlink` does to `first_word`.
+abbrev pub FirstMoved : (first first' prev next node : Pointer) → Type 0
+FirstMoved first first' prev next node =
+    ((prev.address ≢ 0) × (first' ≡ first))
+    ⊎ ((prev.address ≡ 0)
+      × (((first.address ≡ node.address) × (first' ≡ next))
+        ⊎ ((first.address ≢ node.address) × (first' ≡ first))))
+
+-- What `take_place` does to `first_word`.
+abbrev pub FirstPlaced : (first first' prev node child : Pointer) → Type 0
+FirstPlaced first first' prev node child =
+    ((prev.address ≢ 0) × (first' ≡ first))
+    ⊎ ((prev.address ≡ 0)
+      × (((first.address ≡ child.address) × (first' ≡ node))
+        ⊎ ((first.address ≢ child.address) × (first' ≡ first))))
+
+-- What `link_after` does to `first_word`.
+abbrev pub FirstLinked : (first first' prev node : Pointer) → Type 0
+FirstLinked first first' prev node =
+    ((prev.address ≢ 0) × (first' ≡ first)) ⊎ ((prev.address ≡ 0) × (first' ≡ node))

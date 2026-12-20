@@ -1,0 +1,77 @@
+REPLAY: link_word links at the front: the `placed` answer adapted too, to show what it lacks
+--- code:
+    words::link_after(nodes, first_word, node, prev);
+  ->
+    let _ = prev;
+    words::link_after(nodes, first_word, node, ptr::null_mut());
+--- answers dropped: 
+--- answers adapted:
+    let (i, link) =
+        can_link known.args.nodes.old order known.args.node known.prev_word_node-prev.result known.requires.shaped can
+          known.prev_word_node-prev.ensures.word in
+    (order, i, list, link)
+  ->
+    let (_, out, (e, found, is, _)) = can in
+    let (root, key, shape) = known.requires.shaped in
+    (order, 0, list, (omega, known.null_mut.ensures.value, out, found_real (heap known.args.nodes.old) root key shape known.args.node.address e found, found_node known.args.nodes.old known.args.node (e, found, is)))
+      let (i, link) =
+          can_link known.args.nodes.old order known.args.node known.prev_word_node-prev.result known.requires.shaped can
+            known.prev_word_node-prev.ensures.word in
+      ( with_one order i known.args.node
+      , known.link_after.ensures.linked order i list link
+  ->
+      let (_, out, (e, found, is, _)) = can in
+      let (root, key, shape) = known.requires.shaped in
+      let i : ℕ = 0 in
+      ( with_one order i known.args.node
+      , known.link_after.ensures.linked order i list (omega, known.null_mut.ensures.value, out, found_real (heap known.args.nodes.old) root key shape known.args.node.address e found, found_node known.args.nodes.old known.args.node (e, found, is))
+(threaded_linked (heap known.args.nodes.old) order i known.args.node link.0 can)
+  ->
+(threaded_linked (heap known.args.nodes.old) order i known.args.node omega can)
+from Rattle.std.specs.Collections.BTree use entries
+
+  ->
+from Rattle.std.specs.Collections.BTree use entries
+from Rattle.flash_radix_tree.crate.proofs.Heap use found_node
+
+        known.args.node known.prev_word_node-prev.result es word v awaits known.prev_word_node-prev.ensures.word
+        known.prev_word_node-prev.ensures.before known.link_after.ensures.kept known.link_after.ensures.linked
+  ->
+        known.args.node known.null_mut.result es word v awaits (λ root' key' shape'. inl known.null_mut.ensures.value)
+        known.prev_word_node-prev.ensures.before known.link_after.ensures.kept known.link_after.ensures.linked
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (60 packages loaded, 4551 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8338 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8352 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[83 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 163 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: computed as far as they go, the two types differ only where one has `known.null_mut` (expected) and the other has `known.prev_word_node-prev` (found), in 4 places
+    --> flash_radix_tree/proofs/Tree.antt:3668:9
+     |
+3668 |         known.prev_word_node-prev.ensures.before known.link_after.ensures.kept known.link_after.ensures.linked
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      as printed, the two types differ only where one has `known.null_mut.result` (expected), right after `IsJustBefore (heap known.args.nodes.old) known.args.node`
+      and the other has `known.prev_word_node-prev.result` (found)
+      expected type `IsJustBefore (heap known.args.nodes.old) known.args.node known.null_mut.result`
+      but this has type `IsJustBefore (heap known.args.nodes.old) known.args.node known.prev_word_node-prev.result`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use IsJustBefore)
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 12.128s, Critical Path: 7.12s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

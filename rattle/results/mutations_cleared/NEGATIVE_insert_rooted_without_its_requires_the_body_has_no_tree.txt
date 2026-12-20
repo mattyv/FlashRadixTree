@@ -1,0 +1,57 @@
+MUTATION: NEGATIVE insert_rooted without its requires: the body has no tree
+--- replaced:
+        requires rooted { self.old.root.address ≢ 0 }
+
+--- with:
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `impl-FlashRadixTree-V-2-insert_rooted` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:298:5
+    |
+298 |     fn insert_rooted(&mut self, key: &[u8], value: V) -> bool
+    |     ^
+    given loop-remaining : (impl-FlashRadixTree-V-2-insert_rooted-loop-remaining generics) → Type κ
+    given loop-common : (impl-FlashRadixTree-V-2-insert_rooted-loop-common generics) → Type κ
+      -- impl-FlashRadixTree-V-2-insert_rooted-loop-remaining generics is { this-call : ThisCall; args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : generics.V.Value; }; self : MutValue (FlashRadixTree-Value generics.V.Value); self-initial : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : option-Option-Value generics.V.Value; value-initial : option-Option-Value generics.V.Value; current : PointerValue; current-initial : PointerValue; inserted : PointerValue; inserted-initial : PointerValue; remaining : slice-RefSlice-Value ℕ; remaining-initial : slice-RefSlice-Value ℕ; target : Target; }
+      -- impl-FlashRadixTree-V-2-insert_rooted-loop-common generics is { this-call : ThisCall; args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : generics.V.Value; }; self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : option-Option-Value generics.V.Value; current : PointerValue; inserted : PointerValue; remaining : slice-RefSlice-Value ℕ; first : ℕ; found : option-Option-Value PointerValue; child : PointerValue; edge_len : ℕ; common : ℕ; common-initial : ℕ; edge : slice-RefSlice-Value ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : generics.V.Value; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.old; self-size : args.self.old.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+      null_mut-inserted : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut-inserted.result; }; }
+    goal loop-remaining-init, line 305 : (impl-FlashRadixTree-V-2-insert_rooted generics).loop-remaining { this-call = this-call; args = args; self = args.self; key = args.key; value = option-Option-make-Some generics.V.Value args.value; current = args.self.old.root; inserted = null_mut-inserted.result; remaining = args.key; self-initial = args.self; value-initial = option-Option-make-Some generics.V.Value args.value; current-initial = args.self.old.root; inserted-initial = null_mut-inserted.result; remaining-initial = args.key; target = target; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-insert_rooted-loop-remaining-init-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-insert_rooted-loop-remaining-init {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-insert_rooted-loop-remaining-init-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-insert_rooted-loop-remaining-init generics known = grind_qf
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.115s, Critical Path: 6.13s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

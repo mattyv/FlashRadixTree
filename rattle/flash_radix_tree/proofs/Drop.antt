@@ -1,0 +1,295 @@
+-- Lemmas for `drop` (layer 5): the loop frees a block that is nobody's child, and its children take its place on
+-- the stack. No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Apart use AreApart
+from Rattle.blocks.specs.Linked use Entry, Links, Node, entry
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_front, at_take
+from Rattle.core.specs.Traits.Cmp use nat_cmp
+from Rattle.flash_radix_tree.crate.proofs.Heap use found_held
+from Rattle.flash_radix_tree.crate.proofs.Maps use one_index
+from Rattle.flash_radix_tree.crate.proofs.Shape use at_end, child_ok, found_real, parent_of
+from Rattle.flash_radix_tree.crate.proofs.Writes use Removed, removed_apart, removed_heap, removed_old
+from Rattle.flash_radix_tree.specs.Tree use
+    AllReached, ChildOk, Found, Heap, Held, IsDropping, IsOrphan, IsShape, IsTree, heap, view
+from Rattle.flash_radix_tree.types use TreeNode
+from Rattle.std.specs.Collections.BTree use Ascends, entries
+from RattleLanguage.Value use Pointer
+from native.List use get_elem?, length, lengths, take
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ {A : Type 0} where
+  -- An entry of a list's first `n` is the list's, below `n`.
+  taken_at : (n : ℕ) (list : List A) (i : ℕ) (x : A) → get_elem? (take n list) i ≡ some x
+      → (get_elem? list i ≡ some x) × (i < n)
+  taken_at zero [] _ _ at_i = absurd (grind only at_i)
+  taken_at zero (_ ∷ _) _ _ at_i = absurd (grind only at_i)
+  taken_at (suc _) [] _ _ at_i = absurd (grind only at_i)
+  taken_at (suc n) (_ ∷ _) zero _ at_i = (at_i, omega)
+  taken_at (suc n) (_ ∷ rest) (suc i) x at_i =
+      let (old, below) = taken_at n rest i x at_i in
+      (old, omega only below)
+
+  -- An entry of a list with one more at its end.
+  pushed_at : (list : List A) (y : A) (i : ℕ) (x : A) → get_elem? (list ++ y ∷ []) i ≡ some x
+      → ((get_elem? list i ≡ some x) × (i < length list)) ⊎ ((i ≡ length list) × (x ≡ y))
+  pushed_at [] y zero x at_i = inr (refl, grind only at_i)
+  pushed_at [] y (suc _) x at_i = absurd (grind only at_i)
+  pushed_at (_ ∷ _) _ zero _ at_i = inl (at_i, omega)
+  pushed_at (_ ∷ rest) y (suc i) x at_i =
+      elim (pushed_at rest y i x at_i) [
+        | inl (old, below) ↦ inl (old, omega only below)
+        | inr (last, is) ↦ inr (omega only last, is)
+      ]
+
+mod _ {V : Type 0} where
+  -- ---- The start: only the root is on the stack
+
+  pub drop_start : (root first : Pointer) (size : ℕ) (ms : List (Entry (Node Links (TreeNode V))))
+      (stack : List Pointer)
+      → IsTree root first size ms → stack ≡ root ∷ [] → IsDropping ms stack []
+  drop_start root first size ms stack (apart, (key, shape), _, _, _) is =
+      let h = heap ms in
+      let (null, (re, r_found, r_is, r_parent), nodes) = shape in
+      let only : (i : ℕ) (p : Pointer) → get_elem? stack i ≡ some p → (i ≡ 0) × (p ≡ root) =
+          λ i p at_i.
+            one i p (subst (λ (l : List Pointer). get_elem? l i ≡ some p) is at_i) in
+      ( apart
+      , (λ a e found j k c at_j. child_ok h root key shape a e found j k c at_j)
+      , (λ i p at_i.
+          let (_, p_is) = only i p at_i in
+          ( (re, grind only (p_is, r_found), grind only (p_is, r_is))
+          , λ a e j k c found at_j same.
+              let (ce, c_found, _, c_parent, _) = child_ok h root key shape a e found j k c at_j in
+              found_real h root key shape a e found
+                (grind only (same, p_is, c_found, r_found, c_parent, r_parent)) ))
+      , (λ i j a b at_i at_j _. omega only ((only i a at_i).0, (only j b at_j).0))
+      , (λ i k c at_i. absurd (grind only at_i))
+      , (λ i j x y at_i _ _. absurd (grind only at_i))
+      , ( (λ a. length (key a))
+        , λ a e found.
+            let (is_a, _, top, _) = nodes a e found in
+            let split : (e.value.parent.address ≡ 0) ⊎ (e.value.parent.address ≢ 0) = omega in
+            elim split [
+              | inl null ↦
+                  inl (0, root, subst (λ (l : List Pointer). get_elem? l 0 ≡ some root) (sym is) refl
+                      , grind only (top null, is_a))
+              | inr has_parent ↦
+                  let ((pe, k, c, at_parent, _, at_first, c_at, (j, at_j)), keys) =
+                      parent_of h root key shape a e found has_parent in
+                  inr
+                    (inr
+                      ( pe, j, k, c, at_parent, at_j, c_at
+                      , grind only (lengths, keys, at_bound e.value.prefix 0 at_first) ))
+            ] ) )
+    where
+      one : {root : Pointer} (i : ℕ) (p : Pointer) → get_elem? (root ∷ []) i ≡ some p → (i ≡ 0) × (p ≡ root)
+      one zero p at_i = (refl, grind only at_i)
+      one (suc _) p at_i = absurd (grind only at_i)
+
+  -- ---- A block comes off the stack
+
+  pub drop_held : (ms : List (Entry (Node Links (TreeNode V)))) (stack : List Pointer) (left : List (ℕ × Pointer))
+      (at : Pointer)
+      → IsDropping ms stack left → get_elem? stack (length stack - 1) ≡ some at → AreApart ms × Held ms at
+  drop_held ms stack left at (apart, _, on_stack, _, _, _, _) last =
+      (apart, found_held ms at (on_stack (length stack - 1) at last).0)
+
+  -- The block is freed: its children are now nobody's.
+  pub drop_freed : (ms ms' : List (Entry (Node Links (TreeNode V)))) (stack stack' : List Pointer)
+      (at : Pointer) (r : Node Links (TreeNode V))
+      → IsDropping ms stack [] → get_elem? stack (length stack - 1) ≡ some at
+      → stack' ≡ take (length stack - 1) stack → Removed ms ms' at r
+      → Ascends nat_cmp (entries r.value.children)
+      → IsDropping ms' stack' (entries r.value.children)
+  drop_freed ms ms' stack stack' at r (apart, kids, on_stack, distinct, _, _, (depth, reached)) last rest rm ascends =
+      let h = heap ms in
+      let h' = heap ms' in
+      let n = length stack - 1 in
+      let ((ea, at_a, a_is), orphan) = on_stack n at last in
+      let ea_is : ea ≡ entry at r.value = grind only (removed_old ms ms' at r apart rm, at_a) in
+      let now = removed_heap ms ms' at r apart rm in
+      let others : (a : ℕ) → a ≢ at.address → h' a ≡ h a = λ a other. grind only (now a, other) in
+      let back : (a : ℕ) (e : Entry (TreeNode V)) → h' a ≡ some e → (a ≢ at.address) × (h a ≡ some e) =
+          λ a e found'.
+            let other : a ≢ at.address = λ same. absurd (grind only (same, found', now a)) in
+            (other, sym (others a other) ∙ found') in
+      let was : (i : ℕ) (p : Pointer) → get_elem? stack' i ≡ some p → (get_elem? stack i ≡ some p) × (i < n) =
+          λ i p at_i. taken_at n stack i p (subst (λ (l : List Pointer). get_elem? l i ≡ some p) rest at_i) in
+      -- A child of the freed block.
+      let kid : (i k : ℕ) (c : Pointer) → get_elem? (entries r.value.children) i ≡ some (k, c)
+          → ChildOk h at.address k c =
+          λ i k c at_i. kids at.address ea at_a i k c (grind only (at_i, ea_is)) in
+      ( removed_apart ms ms' at r apart rm
+      , (λ a e found' j k c at_j.
+          let (other, found) = back a e found' in
+          let (ce, c_found, c_is, c_parent, c_first) = kids a e found j k c at_j in
+          (ce, others c.address (orphan a e j k c found at_j) ∙ c_found, c_is, c_parent, c_first))
+      , (λ i p at_i.
+          let (old, below) = was i p at_i in
+          let ((pe, p_found, p_is), p_orphan) = on_stack i p old in
+          let other : p.address ≢ at.address =
+              λ same. absurd (omega only (below, distinct i n p at old last same)) in
+          ( (pe, others p.address other ∙ p_found, p_is)
+          , λ a e j k c found' at_j. p_orphan a e j k c (back a e found').1 at_j ))
+      , (λ i j a b at_i at_j same. distinct i j a b (was i a at_i).0 (was j b at_j).0 same)
+      , (λ i k c at_i.
+          let (ce, c_found, c_is, c_parent, _) = kid i k c at_i in
+          let other : c.address ≢ at.address =
+              orphan at.address ea i k c at_a (grind only (at_i, ea_is)) in
+          ( (ce, others c.address other ∙ c_found, c_is)
+          , (λ a e j k2 c2 found' at_j same.
+              let (not_at, found) = back a e found' in
+              let (ce2, c2_found, _, c2_parent, _) = kids a e found j k2 c2 at_j in
+              not_at (grind only (same, c2_found, c_found, c2_parent, c_parent)))
+          , λ j p at_j same.
+              let (old, _) = was j p at_j in
+              let (_, p_orphan) = on_stack j p old in
+              p_orphan at.address ea i k c at_a (grind only (at_i, ea_is)) (sym same) ))
+      , λ i j x y at_i at_j same.
+          let (ce, c_found, _, _, c_first) = kid i x.0 x.1 at_i in
+          let (de, d_found, _, _, d_first) = kid j y.0 y.1 at_j in
+          let same_key : x.0 ≡ y.0 = grind only (same, c_found, d_found, c_first, d_first) in
+          one_index (entries r.value.children) ascends i j y.0 x.1 y.1
+            (subst (λ (k : ℕ). get_elem? (entries r.value.children) i ≡ some (k, x.1)) same_key at_i) at_j
+      , ( depth
+        , λ a e found'.
+            let (other, found) = back a e found' in
+            elim (reached a e found) [
+              | inl (i, p, at_i, p_is) ↦
+                  let below : i < n =
+                      let differs : i ≢ n = λ same. other (grind only (same, at_i, last, p_is)) in
+                      omega only (differs, at_bound stack i at_i) in
+                  inl
+                    ( i, p
+                    , subst (λ (l : List Pointer). get_elem? l i ≡ some p) (sym rest) (at_take stack n i below ∙ at_i)
+                    , p_is )
+              | inr further ↦
+                  elim further [
+                    | inl (i, k, c, at_i, _) ↦ absurd (grind only at_i)
+                    | inr (pe, j, k, c, at_parent, at_j, c_is, lower) ↦
+                        let split : (e.value.parent.address ≡ at.address) ⊎ (e.value.parent.address ≢ at.address) =
+                            omega in
+                        elim split [
+                          | inl under ↦
+                              inr (inl (j, k, c, grind only (at_j, at_parent, under, at_a, ea_is), c_is))
+                          | inr elsewhere ↦
+                              inr
+                                (inr
+                                  ( pe, j, k, c, others e.value.parent.address elsewhere ∙ at_parent, at_j, c_is
+                                  , lower ))
+                        ]
+                  ]
+            ] ) )
+
+  -- ---- A child goes on the stack
+
+  -- One that waited is the one that is pushed, or still waits.
+  waiting_next : (left left' : List (ℕ × Pointer)) (k : ℕ) (c : Pointer) → left ≡ (k, c) ∷ left'
+      → (i k2 : ℕ) (c2 : Pointer) → get_elem? left i ≡ some (k2, c2)
+      → (c2 ≡ c) ⊎ ((i' : ℕ) × (get_elem? left' i' ≡ some (k2, c2)))
+  waiting_next _ _ _ _ next zero _ _ at_i = inl (grind only (next, at_i))
+  waiting_next _ _ _ _ next (suc i) _ _ at_i = inr (i, grind only (next, at_i))
+
+  pub drop_pushed : (ms : List (Entry (Node Links (TreeNode V)))) (stack stack' : List Pointer)
+      (left left' : List (ℕ × Pointer)) (k : ℕ) (c : Pointer)
+      → IsDropping ms stack left → left ≡ (k, c) ∷ left' → stack' ≡ stack ++ c ∷ []
+      → IsDropping ms stack' left'
+  drop_pushed ms stack stack' left left' k c (apart, kids, on_stack, distinct, waiting, apart_left, (depth, reached)) next
+      pushed =
+      let first : get_elem? left 0 ≡ some (k, c) = grind only next in
+      let later : (i : ℕ) (x : ℕ × Pointer) → get_elem? left' i ≡ some x → get_elem? left (suc i) ≡ some x =
+          λ i x at_i. grind only (next, at_i) in
+      let (c_found, c_orphan, c_new) = waiting 0 k c first in
+      let was : (i : ℕ) (p : Pointer) → get_elem? stack' i ≡ some p
+          → ((get_elem? stack i ≡ some p) × (i < length stack)) ⊎ ((i ≡ length stack) × (p ≡ c)) =
+          λ i p at_i. pushed_at stack c i p (subst (λ (l : List Pointer). get_elem? l i ≡ some p) pushed at_i) in
+      ( apart
+      , kids
+      , (λ i p at_i.
+          elim (was i p at_i) [
+            | inl (old, _) ↦ on_stack i p old
+            | inr (_, is) ↦
+                subst (λ (q : Pointer). Found (heap ms) q × IsOrphan (heap ms) q) (sym is) (c_found, c_orphan)
+          ])
+      , (λ i j a b at_i at_j same.
+          elim (was i a at_i) [
+            | inl (old_i, below_i) ↦
+                elim (was j b at_j) [
+                  | inl (old_j, _) ↦ distinct i j a b old_i old_j same
+                  | inr (_, b_is) ↦ absurd (c_new i a old_i (grind only (same, b_is)))
+                ]
+            | inr (last_i, a_is) ↦
+                elim (was j b at_j) [
+                  | inl (old_j, _) ↦ absurd (c_new j b old_j (grind only (same, a_is)))
+                  | inr (last_j, _) ↦ omega only (last_i, last_j)
+                ]
+          ])
+      , (λ i k2 c2 at_i.
+          let old = later i (k2, c2) at_i in
+          let (found, orphan, new) = waiting (suc i) k2 c2 old in
+          ( found
+          , orphan
+          , λ j p at_j same.
+              elim (was j p at_j) [
+                | inl (old_j, _) ↦ new j p old_j same
+                | inr (_, is) ↦
+                    absurd
+                      (omega only (apart_left 0 (suc i) (k, c) (k2, c2) first old (grind only (same, is))))
+              ] ))
+      , (λ i j x y at_i at_j same. omega only (apart_left (suc i) (suc j) x y (later i x at_i) (later j y at_j) same))
+      , ( depth
+        , λ a e found.
+            elim (reached a e found) [
+              | inl (i, p, at_i, p_is) ↦
+                  inl
+                    ( i, p
+                    , subst (λ (l : List Pointer). get_elem? l i ≡ some p) (sym pushed)
+                        (at_front stack (c ∷ []) i (at_bound stack i at_i) ∙ at_i)
+                    , p_is )
+              | inr further ↦
+                  elim further [
+                    | inl (i, k2, c2, at_i, c_is) ↦
+                        elim (waiting_next left left' k c next i k2 c2 at_i) [
+                          | inl same ↦
+                              inl
+                                ( length stack, c
+                                , subst (λ (l : List Pointer). get_elem? l (length stack) ≡ some c) (sym pushed)
+                                    (at_end stack c)
+                                , grind only (same, c_is) )
+                          | inr (i', at') ↦ inr (inl (i', k2, c2, at', c_is))
+                        ]
+                    | inr above ↦ inr (inr above)
+                  ]
+            ] ) )
+
+  -- With no child left to push, the outer loop goes on.
+  pub drop_next : (ms : List (Entry (Node Links (TreeNode V)))) (stack : List Pointer) (left : List (ℕ × Pointer))
+      → IsDropping ms stack left → left ≡ [] → IsDropping ms stack []
+  drop_next ms stack left state none_left = subst (λ (l : List (ℕ × Pointer)). IsDropping ms stack l) none_left state
+
+  -- ---- The end: with nothing on the stack, no block is left
+
+  no_block : (ms : List (Entry (Node Links (TreeNode V)))) → AllReached ms [] []
+      → (fuel a : ℕ) (e : Entry (TreeNode V)) → heap ms a ≡ some e → ⊥
+  no_block ms (depth, reached) fuel a e found = go (suc (depth a)) a e found omega
+    where
+      go : (fuel a : ℕ) (e : Entry (TreeNode V)) → heap ms a ≡ some e → depth a < fuel → ⊥
+      go zero _ _ _ below = absurd (omega only below)
+      go (suc fuel) a e found below =
+          elim (reached a e found) [
+            | inl (i, p, at_i, _) ↦ absurd (grind only at_i)
+            | inr further ↦
+                elim further [
+                  | inl (i, k, c, at_i, _) ↦ absurd (grind only at_i)
+                  | inr (pe, _, _, _, at_parent, _, _, lower) ↦
+                      go fuel e.value.parent.address pe at_parent (omega only (below, lower))
+                ]
+          ]
+
+  pub drop_done : (ms : List (Entry (Node Links (TreeNode V)))) → IsDropping ms [] [] → ms ≡ []
+  drop_done [] _ = refl
+  drop_done (m ∷ rest) (_, _, _, _, _, _, reached) =
+      absurd (no_block (m ∷ rest) reached 0 m.address.address (view m) grind)

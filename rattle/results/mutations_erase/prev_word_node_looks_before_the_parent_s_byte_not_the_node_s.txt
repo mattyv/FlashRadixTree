@@ -1,0 +1,82 @@
+MUTATION: prev_word_node: looks before the parent's byte, not the node's
+--- replaced:
+        let sibling = prev_sibling(nodes, parent, nodes.get_at(current).value.prefix.first());
+--- with:
+        let sibling = prev_sibling(nodes, parent, nodes.get_at(parent).value.prefix.first());
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8039 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8352 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 163 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: computed as far as they go, the two types differ only where one has `known.fields_of-value.value.parent` (expected) and the other has `known.loop-parent.current` (found)
+   --> flash_radix_tree/proofs/Tree.antt:355:5
+    |
+355 |     found_held known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `by_address-impl-Blocks-T-get_at-requires-held {𝓁} (Node-Value Links-Value (TreeNode-Value generics.V.Value)) record {} known.this-call known.args.nodes known.fields_of-value.value.parent`
+      but this has type `(x : ℕ) × IsAt known.args.nodes.now x known.loop-parent.current`
+      (to paste this, add: from Rattle.blocks.contracts use Links-Value, Node-Value, by_address-impl-Blocks-T-get_at-requires-held; from Rattle.blocks.specs.Linked use IsAt; from Rattle.flash_radix_tree.contracts use TreeNode-Value)
+
+error: computed as far as they go, the two types first differ where one has `known.loop-parent.current` (expected) and the other has `known.fields_of-value.value.parent` (found)
+   --> flash_radix_tree/proofs/Tree.antt:364:124
+    |
+364 |         sym ((read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at.result.now known.get_at.ensures.value known.fields_of-value-2.links known.fields_of-value-2.value known.fields_of-value-2.is) e found) ∙ (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is) e found in
+    |                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `(index : ℕ) → IsAt known.args.nodes.now index known.loop-parent.current → get_elem? known.args.nodes.now index ≡ some (entry known.loop-parent.current known.get_at.result.now)`
+      but this has type `by_address-impl-Blocks-T-get_at-ensures-as-written {𝓁} (Node-Value Links-Value (TreeNode-Value generics.V.Value)) record {} known.this-call known.args.nodes known.fields_of-value.value.parent known.get_at.result`
+      (to paste this, add: from Rattle.blocks.contracts use Links-Value, Node-Value, by_address-impl-Blocks-T-get_at-ensures-as-written; from Rattle.blocks.specs.Linked use IsAt; from Rattle.flash_radix_tree.contracts use TreeNode-Value)
+
+error: computed as far as they go, the two types first differ where one has `known.loop-parent.current` (expected) and the other has `known.fields_of-value.value.parent` (found)
+   --> flash_radix_tree/proofs/Tree.antt:408:124
+    |
+408 |         sym ((read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at.result.now known.get_at.ensures.value known.fields_of-value-2.links known.fields_of-value-2.value known.fields_of-value-2.is) e found) ∙ (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is) e found in
+    |                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `(index : ℕ) → IsAt known.args.nodes.now index known.loop-parent.current → get_elem? known.args.nodes.now index ≡ some (entry known.loop-parent.current known.get_at.result.now)`
+      but this has type `by_address-impl-Blocks-T-get_at-ensures-as-written {𝓁} (Node-Value Links-Value (TreeNode-Value generics.V.Value)) record {} known.this-call known.args.nodes known.fields_of-value.value.parent known.get_at.result`
+      (to paste this, add: from Rattle.blocks.contracts use Links-Value, Node-Value, by_address-impl-Blocks-T-get_at-ensures-as-written; from Rattle.blocks.specs.Linked use IsAt; from Rattle.flash_radix_tree.contracts use TreeNode-Value)
+
+error: computed as far as they go, the two types first differ where one has `known.loop-parent.current` (expected) and the other has `known.fields_of-value.value.parent` (found)
+   --> flash_radix_tree/proofs/Tree.antt:439:124
+    |
+439 |         sym ((read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at.result.now known.get_at.ensures.value known.fields_of-value-2.links known.fields_of-value-2.value known.fields_of-value-2.is) e found) ∙ (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is) e found in
+    |                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `(index : ℕ) → IsAt known.args.nodes.now index known.loop-parent.current → get_elem? known.args.nodes.now index ≡ some (entry known.loop-parent.current known.get_at.result.now)`
+      but this has type `by_address-impl-Blocks-T-get_at-ensures-as-written {𝓁} (Node-Value Links-Value (TreeNode-Value generics.V.Value)) record {} known.this-call known.args.nodes known.fields_of-value.value.parent known.get_at.result`
+      (to paste this, add: from Rattle.blocks.contracts use Links-Value, Node-Value, by_address-impl-Blocks-T-get_at-ensures-as-written; from Rattle.blocks.specs.Linked use IsAt; from Rattle.flash_radix_tree.contracts use TreeNode-Value)
+
+error: computed as far as they go, the two types first differ where one has `known.loop-parent.current` (expected) and the other has `known.fields_of-value.value.parent` (found)
+    --> flash_radix_tree/proofs/Tree.antt:3633:124
+     |
+3633 |         sym ((read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at.result.now known.get_at.ensures.value known.fields_of-value-2.links known.fields_of-value-2.value known.fields_of-value-2.is) e found) ∙ (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is) e found in
+     |                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `(index : ℕ) → IsAt known.args.nodes.now index known.loop-parent.current → get_elem? known.args.nodes.now index ≡ some (entry known.loop-parent.current known.get_at.result.now)`
+      but this has type `by_address-impl-Blocks-T-get_at-ensures-as-written {𝓁} (Node-Value Links-Value (TreeNode-Value generics.V.Value)) record {} known.this-call known.args.nodes known.fields_of-value.value.parent known.get_at.result`
+      (to paste this, add: from Rattle.blocks.contracts use Links-Value, Node-Value, by_address-impl-Blocks-T-get_at-ensures-as-written; from Rattle.blocks.specs.Linked use IsAt; from Rattle.flash_radix_tree.contracts use TreeNode-Value)
+
+error: computed as far as they go, the two types first differ where one has `known.loop-parent.current` (expected) and the other has `known.fields_of-value.value.parent` (found)
+    --> flash_radix_tree/proofs/Tree.antt:3651:124
+     |
+3651 |         sym ((read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at.result.now known.get_at.ensures.value known.fields_of-value-2.links known.fields_of-value-2.value known.fields_of-value-2.is) e found) ∙ (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is) e found in
+     |                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `(index : ℕ) → IsAt known.args.nodes.now index known.loop-parent.current → get_elem? known.args.nodes.now index ≡ some (entry known.loop-parent.current known.get_at.result.now)`
+      but this has type `by_address-impl-Blocks-T-get_at-ensures-as-written {𝓁} (Node-Value Links-Value (TreeNode-Value generics.V.Value)) record {} known.this-call known.args.nodes known.fields_of-value.value.parent known.get_at.result`
+      (to paste this, add: from Rattle.blocks.contracts use Links-Value, Node-Value, by_address-impl-Blocks-T-get_at-ensures-as-written; from Rattle.blocks.specs.Linked use IsAt; from Rattle.flash_radix_tree.contracts use TreeNode-Value)
+
+found 6 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.535s, Critical Path: 6.46s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

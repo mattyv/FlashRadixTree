@@ -1,0 +1,145 @@
+MUTATION: erase: checks the edge's length but not its bytes
+--- replaced:
+                if !remaining.starts_with(edge) {
+                    return false;
+                }
+                edge.len()
+--- with:
+                if remaining.len() < edge.len() {
+                    return false;
+                }
+                edge.len()
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8038 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8352 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 163 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: module `Rattle.flash_radix_tree.crate.needs` has no `impl-FlashRadixTree-V-2-erase-returns-then-not-starts_with-clause-gone-goal`
+   --> flash_radix_tree/proofs/Tree.antt:111:5
+    |
+111 |     impl-FlashRadixTree-V-2-erase-returns-then-not-starts_with-clause-gone-goal,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      that can be named from here (names in it that begin alike: `impl-FlashRadixTree-V-2-erase-returns-then-children-gt1-clause-gone-goal`
+      `impl-FlashRadixTree-V-2-erase-returns-then-children-gt1-clause-told-goal`, `impl-FlashRadixTree-V-2-erase-returns-then-is_none-clause-gone-goal`
+      `impl-FlashRadixTree-V-2-erase-returns-then-is_none-clause-told-goal`, `impl-FlashRadixTree-V-2-erase-returns-then-is_null-clause-gone-goal`
+      `impl-FlashRadixTree-V-2-erase-returns-then-is_null-clause-told-goal`, `impl-FlashRadixTree-V-2-erase-returns-then-len-len-clause-gone-goal`
+      `impl-FlashRadixTree-V-2-erase-returns-then-len-len-clause-told-goal`). Further on in this line, not found: `impl-FlashRadixTree-V-2-erase-returns-then-not-starts_with-clause-told-goal`
+
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-erase-known-60` has no field `len`
+    --> flash_radix_tree/proofs/Tree.antt:2632:48
+     |
+2632 |             , grind only (read7 pe at_pe, known.len.ensures.value, known.if-len-eq1.is) )) )
+     |                                                ^^^^
+      the fields that can be named here are `len-then-is_none`, `len-children`, `loop-current`, `before`, `borrow-absorb_only_child`, `borrow-absorb_only_child-then-len-eq1`, `if-len-eq1`, `if-is_none-then-not-eq`, `is_none-then-not-eq`, `at-get_at-node-requires-clause-held`, `get_at-node`, `fields_of-value-7`, `if-not-eq`, `eq`, `at-prove-then-children-eq0-2`, `prove-then-children-eq0-2`,
+        `at-prove-then-children-eq0`, `prove-then-children-eq0`, `drop-_leaf`, `at-remove_at-_leaf-requires-clause-held`, `remove_at-_leaf`, `fields_of-value-6`, `borrow-remove_at`, `fields_of-value-5`, `borrow-remove`, `remove`, `end-value-2`, `at-get_mut_at-then-children-eq0-requires-clause-held`, `get_mut_at-then-children-eq0`, `at-first-first-requires`, `first-first`,
+        `borrow-get_mut_at-then-children-eq0`, `at-get_at-then-children-eq0-requires-clause-held`, `get_at-then-children-eq0`, `fields_of-value-4`, `if-children-eq0`, `if-children-gt1`, `at-get_at-2-requires-clause-held`, `get_at-2`, `fields_of-value-3`, and 36 more
+
+error: `record {if-is_none-then-not-eq : record {is : Equal {𝓁} Bool r.is_none-then-not-eq.result true}; len-then-is_none : record {result : ℕ; ensures : collections-btree_map-impl-BTreeMap-K-V-len-ensures-as-written ℕ Pointer (cmp-scalars-impl-PartialEq-for-u8-members {𝓁}) (cmp-scalars-impl-Eq-for-u8-members {𝓁}) (cmp-scalars-impl-PartialOrd-for-u8-members {𝓁}) (cmp-scalars-impl-Ord-for-u8-members {𝓁}) record {} known.this-call record {now = r.fields_of-value-7.value.children} result; range : result < address_space known.target}; if-len-eq1 : record {is : Equal {𝓁} (Natural {𝓁}) len-then-is_none.result 1}; borrow-absorb_only_child : record {new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))}; borrow-absorb_only_child-then-len-eq1 : record {new : Pointer}; absorb_only_child : record {result : ⊤; ensures : absorb_only_child-ensures-as-written …[247 bytes]…t.parent result}; self-first_word-is : Equal {𝓁} Pointer r.after-if-is_none.self-first_word borrow-absorb_only_child-then-len-eq1.new; self-nodes-is : Equal {𝓁} (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))) r.after-if-is_none.self-nodes borrow-absorb_only_child.new}`
+    --> flash_radix_tree/proofs/Tree.antt:2691:44
+     |
+2691 |             , grind only (read7 pe at_pe, q.len.ensures.value, q.if-len-eq1.is) ))))
+     |                                            ^^^^
+      has no field `len`
+      its fields are `if-is_none-then-not-eq`, `len-then-is_none`, `if-len-eq1`, `borrow-absorb_only_child`, `borrow-absorb_only_child-then-len-eq1`, `absorb_only_child`, `self-first_word-is`, `self-nodes-is`
+      (to paste this, add: from Rattle.blocks.contracts use Blocks-Value, Links-Value, Node-Value; from Rattle.core.contracts use cmp-scalars-impl-Eq-for-u8-members, cmp-scalars-impl-Ord-for-u8-members, cmp-scalars-impl-PartialEq-for-u8-members, cmp-scalars-impl-PartialOrd-for-u8-members; from Rattle.flash_radix_tree.contracts use TreeNode-Value; from Rattle.flash_radix_tree.crate.contracts use
+        absorb_only_child-ensures-as-written; from Rattle.std.contracts use collections-btree_map-impl-BTreeMap-K-V-len-ensures-as-written; from RattleGenerated.Prelude use Bool, ⊤; from RattleLanguage.Target use address_space; from RattleTyping.Proofs.Citations use Equal, Natural)
+
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-erase-known-25` has no field `starts_with`
+    --> flash_radix_tree/proofs/Tree.antt:2927:26
+     |
+2927 |         grind only (known.starts_with.ensures.value, known.if-not-starts_with.is, known.as_slice-edge.ensures.value) in
+     |                          ^^^^^^^^^^^^
+      the fields that can be named here are `at-index-remaining-requires`, `index-remaining`, `before`, `len-edge_len`, `if-len-len`, `at-get_at-then-not-is_empty-requires-clause-held`, `get_at-then-not-is_empty`, `fields_of-value-2`, `as_slice-edge`, `len`, `len-then-not-is_empty`, `in-Some`, `at-in_bounds-remaining`, `element-remaining`, `ranges-remaining`, `get`, `at-get_at-requires-clause-held`,
+        `get_at`, `fields_of-value`, `if-not-is_empty`, `is_empty-then-not-is_null`, `if-not-is_null`, `is_null-2`, `ranges-loop-current`, `at-loop-current-init`, `loop-current`, `null_mut-parent`, `if-is_null`, `is_null`, `if-is_empty`, `is_empty`, `this-call`, `args`, `target`, `target-width`, `wide_words`, `ranges`
+
+error: `record {if-is_none-then-not-eq : record {is : Equal {𝓁} Bool r.is_none-then-not-eq.result true}; len-then-is_none : record {result : ℕ; ensures : collections-btree_map-impl-BTreeMap-K-V-len-ensures-as-written ℕ Pointer (cmp-scalars-impl-PartialEq-for-u8-members {𝓁}) (cmp-scalars-impl-Eq-for-u8-members {𝓁}) (cmp-scalars-impl-PartialOrd-for-u8-members {𝓁}) (cmp-scalars-impl-Ord-for-u8-members {𝓁}) record {} known.this-call record {now = r.fields_of-value-7.value.children} result; range : result < address_space known.target}; if-len-eq1 : record {is : Equal {𝓁} (Natural {𝓁}) len-then-is_none.result 1}; borrow-absorb_only_child : record {new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))}; borrow-absorb_only_child-then-len-eq1 : record {new : Pointer}; absorb_only_child : record {result : ⊤; ensures : absorb_only_child-ensures-as-written …[247 bytes]…t.parent result}; self-first_word-is : Equal {𝓁} Pointer r.after-if-is_none.self-first_word borrow-absorb_only_child-then-len-eq1.new; self-nodes-is : Equal {𝓁} (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))) r.after-if-is_none.self-nodes borrow-absorb_only_child.new}`
+    --> flash_radix_tree/proofs/Tree.antt:3101:44
+     |
+3101 |             , grind only (read7 pe at_pe, q.len.ensures.value, q.if-len-eq1.is) )))
+     |                                            ^^^^
+      has no field `len`
+      its fields are `if-is_none-then-not-eq`, `len-then-is_none`, `if-len-eq1`, `borrow-absorb_only_child`, `borrow-absorb_only_child-then-len-eq1`, `absorb_only_child`, `self-first_word-is`, `self-nodes-is`
+      (to paste this, add: from Rattle.blocks.contracts use Blocks-Value, Links-Value, Node-Value; from Rattle.core.contracts use cmp-scalars-impl-Eq-for-u8-members, cmp-scalars-impl-Ord-for-u8-members, cmp-scalars-impl-PartialEq-for-u8-members, cmp-scalars-impl-PartialOrd-for-u8-members; from Rattle.flash_radix_tree.contracts use TreeNode-Value; from Rattle.flash_radix_tree.crate.contracts use
+        absorb_only_child-ensures-as-written; from Rattle.std.contracts use collections-btree_map-impl-BTreeMap-K-V-len-ensures-as-written; from RattleGenerated.Prelude use Bool, ⊤; from RattleLanguage.Target use address_space; from RattleTyping.Proofs.Citations use Equal, Natural)
+
+error: `impl-FlashRadixTree-V-2-erase` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:439:5
+    |
+439 |     pub fn erase(&mut self, key: &[u8]) -> bool
+    |     ^
+    given loop-current : (impl-FlashRadixTree-V-2-erase-loop-current generics) → Type κ
+      -- impl-FlashRadixTree-V-2-erase-loop-current generics is { this-call : ThisCall; args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }; self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; current : PointerValue; current-initial : PointerValue; parent : PointerValue; parent-initial : PointerValue; remaining : slice-RefSlice-Value ℕ; remaining-initial : slice-RefSlice-Value ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.old; self-size : args.self.old.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+      is_empty : { result : Bool; ensures : { value : ⟦result ≡ eqb (length self.now) 0⟧ where self = args.key, result = is_empty.result; }; }
+      after-if-is_empty-2 : { branch :
+      | inl way
+        if-is_empty : { is : is_empty.result ≡ true; }
+      | inr way
+        if-is_empty : { is : is_empty.result ≡ false; }
+        is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = args.self.old.root, result = is_null.result; }; }
+        if-is_null : { is : is_null.result ≡ true; }
+      }
+      end-self : args.self.new ≡ args.self.old
+      -- no longer known: after-if-is_empty-2, end-self
+      if-is_empty : { is : is_empty.result ≡ false; }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = args.self.old.root, result = is_null.result; }; }
+      if-is_null : { is : is_null.result ≡ false; }
+      null_mut-parent : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut-parent.result; }; }
+      loop-current : { current : PointerValue; parent : PointerValue; remaining : slice-RefSlice-Value ℕ; invariant : (impl-FlashRadixTree-V-2-erase generics).loop-current { this-call = this-call; args = args; self = args.self; key = args.key; current = loop-current.current; parent = loop-current.parent; remaining = loop-current.remaining; current-initial = args.self.old.root; parent-initial = null_mut-parent.result; remaining-initial = args.key; target = target; }; }
+      ranges-loop-current : { remaining-length : (2 * (length loop-current.remaining.now)) < (address_space target); remaining-items : EachItem ℕ (λ item. item < (2 ^ 8)) loop-current.remaining.now; }
+      is_null-2 : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-current.current, result = is_null-2.result; }; }
+      if-not-is_null : { is : is_null-2.result ≡ false; }
+      is_empty-then-not-is_null : { result : Bool; ensures : { value : ⟦result ≡ eqb (length self.now) 0⟧ where self = loop-current.remaining, result = is_empty-then-not-is_null.result; }; }
+      if-not-is_empty : { is : is_empty-then-not-is_null.result ≡ false; }
+      get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.old.nodes; }, at = loop-current.current, result = get_at.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      element-remaining : { value : ℕ; is : get_elem? loop-current.remaining.now 0 ≡ Some element-remaining.value; }
+      ranges-remaining : { value : element-remaining.value < (2 ^ 8); }
+      get : { result : option-Option-Value (RefValue PointerValue); ensures : { value : ⟦specs.btree.seen result ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)⟧ where self = { now = fields_of-value.value.children; }, key = { now = element-remaining.value; }, result = get.result; }; }
+      in-None : { is : get.result ≡ option-Option-make-None (RefValue PointerValue); }
+      end-self : args.self.new ≡ args.self.old
+      -- no longer known: in-None, end-self
+      in-Some : { field-0 : RefValue PointerValue; is : get.result ≡ option-Option-make-Some (RefValue PointerValue) in-Some.field-0; }
+      get_at-then-not-is_empty : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.old.nodes; }, at = in-Some.field-0.now, result = get_at-then-not-is_empty.result; }; }
+      fields_of-value-2 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-then-not-is_empty.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links fields_of-value-2.value; }
+      as_slice-edge : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦result.now ≡ self.now⟧ where self = { now = fields_of-value-2.value.prefix; }, result = as_slice-edge.result; }; range-length : (2 * (length as_slice-edge.result.now)) < (address_space target); range-items : EachItem ℕ (λ item. item < (2 ^ 8)) as_slice-edge.result.now; }
+      len : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = loop-current.remaining, result = len.result; }; range : len.result < (address_space target); }
+      len-then-not-is_empty : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = as_slice-edge.result, result = len-then-not-is_empty.result; }; range : len-then-not-is_empty.result < (address_space target); }
+      if-len-len : { is : len.result < len-then-not-is_empty.result; }
+      end-self : args.self.new ≡ args.self.old
+    goal returns-then-len-len-clause-gone, line 468 : ⟦(es : specs.model.Entries V) → specs.tree.Represents self.old.root self.old.first_word self.old.nodes es → specs.tree.Represents self.new.root self.new.first_word self.new.nodes (specs.model.without key.now es)⟧ where self = args.self, key = args.key
+    goal returns-then-len-len-clause-told, line 468 : ⟦(es : specs.model.Entries V) → specs.tree.Represents self.old.root self.old.first_word self.old.nodes es → result ≡ specs.model.has key.now es⟧ where self = args.self, key = args.key, result = false
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-erase-returns-then-len-len-clause-gone-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-erase-returns-then-len-len-clause-gone {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-erase-returns-then-len-len-clause-gone-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-erase-returns-then-len-len-clause-gone generics known = grind_qf
+
+found 6 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 10.327s, Critical Path: 7.16s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

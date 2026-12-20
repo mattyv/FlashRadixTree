@@ -1,0 +1,141 @@
+-- The abstract model of a FlashRadixTree: the list of its entries, with the keys in strictly increasing bytewise
+-- order, and how it is read off the tree's blocks. UNCHECKED (the proof pass has not run on this crate).
+pub mod Linked
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, take, true, not, ℕ, ⊤, ◌&&◌, ◌++◌, ◌∷◌, ◌≡◌, ◌≤◌
+from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering, text_cmp
+from Rattle.flash_radix_tree.specs.Linked use Entry
+from RattleLanguage.Value use Pointer, no_provenance
+from RattleOwnership.References use RefValue
+from std.List use map
+from native.Bool use ltb
+
+pub use Rattle.flash_radix_tree.specs.Linked as linked
+pub use Rattle.flash_radix_tree.specs.Linked.Owning as linked_owning
+
+-- `text_cmp` is the lexicographic order on lists of numbers, which is the bytewise order of keys.
+
+abbrev pub Entries : Type 0 → Type 0
+Entries V = List (List ℕ × V)
+
+abbrev pub edge_text : List ℕ → ℕ → List ℕ → List ℕ
+edge_text inline len heap = cond (ltb len 16) (take len inline) heap
+
+mod _ {A : Type 0} where
+  abbrev pub pick : Ordering → (less equal greater : A) → A
+  pick Less x _ _ = x
+  pick Equal _ x _ = x
+  pick Greater _ _ x = x
+
+  abbrev pub is_some : Option A → Bool
+  is_some None = false
+  is_some (Some _) = true
+
+  abbrev pub seen : Option (RefValue A) → Option A
+  seen None = None
+  seen (Some value) = Some value.now
+
+mod _ {V : Type 0} where
+  -- ---- Lookup and update, on the list of entries
+
+  abbrev pub same : List ℕ → List ℕ → Bool
+  same [] [] = true
+  same [] (_ ∷ _) = false
+  same (_ ∷ _) [] = false
+  same (x ∷ xs) (y ∷ ys) = eqb x y && same xs ys
+
+  abbrev pub is_empty : List ℕ → Bool
+  is_empty [] = true
+  is_empty (_ ∷ _) = false
+
+  abbrev pub lookup : Entries V → List ℕ → Option V
+  lookup [] _ = None
+  lookup (e ∷ rest) key = cond (same e.0 key) (Some e.1) (lookup rest key)
+
+  abbrev pub has : Entries V → List ℕ → Bool
+  has entries key = is_some (lookup entries key)
+
+  -- Puts the entry where its key belongs, unless the key is there already, in which case the old value stays.
+  abbrev pub put : List ℕ → V → Entries V → Entries V
+  put key value [] = [ (key, value) ]
+  put key value (e ∷ rest) =
+      pick (text_cmp key e.0) ((key, value) ∷ e ∷ rest) (e ∷ rest) (e ∷ put key value rest)
+
+  -- The empty key can't be stored.
+  abbrev pub added : List ℕ → V → Entries V → Entries V
+  added key value entries = cond (is_empty key) entries (put key value entries)
+
+  abbrev pub is_new : List ℕ → Entries V → Bool
+  is_new key entries = not (is_empty key) && not (has entries key)
+
+  abbrev pub without : List ℕ → Entries V → Entries V
+  without _ [] = []
+  without key (e ∷ rest) = cond (same e.0 key) rest (e ∷ without key rest)
+
+  abbrev pub Stored : Entries V → V → Type 0
+  Stored entries v = (k : List ℕ) × (lookup entries k ≡ Some v)
+
+  -- ---- Order
+
+  abbrev pub All : (List ℕ × V → Type 0) → Entries V → Type 0
+  All _ [] = ⊤
+  All P (e ∷ rest) = P e × All P rest
+
+  abbrev pub Ascending : Entries V → Type 0
+  Ascending [] = ⊤
+  Ascending (e ∷ rest) = All (λ (f : List ℕ × V). text_cmp e.0 f.0 ≡ Less) rest × Ascending rest
+
+  -- ---- Nodes. A node's entries have its whole edge in front.
+
+  abbrev pub prefixed : List ℕ → Entries V → Entries V
+  prefixed p entries = map (λ (e : List ℕ × V). (p ++ e.0, e.1)) entries
+
+  abbrev pub own : Option V → Entries V
+  own None = []
+  own (Some value) = [ ([], value) ]
+
+  -- What a contract sees of one node. Addresses of other nodes are looked up in the tree's blocks.
+  pub record NodeM : Type 0 where
+    pub value : Option V
+    pub prefix : List ℕ
+    pub next : Pointer
+    pub prev : Pointer
+    pub parent : Pointer
+    pub children : List (ℕ × Pointer)
+
+  abbrev pub node_m : Option V → List ℕ → Pointer → Pointer → Pointer → List (ℕ × Pointer) → NodeM
+  node_m value prefix next prev parent children =
+      record { value = value; prefix = prefix; next = next; prev = prev; parent = parent; children = children }
+
+  abbrev pub blank_node : NodeM
+  blank_node =
+      let null : Pointer = record { address = 0; provenance = no_provenance } in
+      node_m None [] null null null []
+
+  abbrev pub same_ptr : Pointer → Pointer → Bool
+  same_ptr p q = eqb p.address q.address
+
+  abbrev pub node_at : List (Entry (NodeM)) → Pointer → Option (NodeM)
+  node_at [] _ = None
+  node_at (e ∷ rest) p = cond (same_ptr e.address p) (Some e.value) (node_at rest p)
+
+  abbrev pub below_all : (Pointer → Entries V) → List (ℕ × Pointer) → Entries V
+  below_all _ [] = []
+  below_all f (c ∷ rest) = f c.1 ++ below_all f rest
+
+  abbrev pub below_node : Option (NodeM) → (Pointer → Entries V) → Entries V
+  below_node None _ = []
+  below_node (Some n) f = prefixed n.prefix (own n.value ++ below_all f n.children)
+
+  -- The entries at and below the node at `p`, with its edge in front. `fuel` bounds the depth (the number of
+  -- blocks is enough, since each node is in the tree once).
+  abbrev pub below : ℕ → List (Entry (NodeM)) → Pointer → Entries V
+  below zero _ _ = []
+  below (suc fuel) nodes p = below_node (node_at nodes p) (below fuel nodes)
+
+  -- The entries of the tree whose root is the node at `root`.
+  abbrev pub entries_of : List (Entry (NodeM)) → Pointer → Entries V
+  entries_of nodes root = below (length nodes) nodes root
+

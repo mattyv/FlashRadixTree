@@ -1,0 +1,71 @@
+MUTATION: prev_sibling: with no sibling, reads the block at null
+--- replaced:
+        None => ptr::null_mut(),
+    }
+}
+
+/// C++ `_prevWordNode`
+--- with:
+        None => nodes.get_at(ptr::null_mut()).links.next,
+    }
+}
+
+/// C++ `_prevWordNode`
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8204 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8345 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:7:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 151 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: check the values shown by hand: change the goal if they break it, or list a lemma that rules them out; list the hypothesis that the call needs, or take `only` out
+   --> flash_radix_tree/proofs/Tree.antt:248:26
+    |
+248 |         | inr way ↦ inr (grind only (way.value-is, way.null_mut.ensures.value))
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      under `only` the hypotheses are just those that the goal binds: `grind` found no proof, and could not check its values, so these may not break the goal: the goal fails, where it asks for `known.match-next_back.value.address ≡ 0`, at `known.match-next_back.value.address` = `1`, `way.null_mut.result.address` = `0`
+
+error: `prev_sibling` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:126:1
+    |
+126 | fn prev_sibling<V>(nodes: &Blocks<Node<Links, TreeNode<V>>>, parent: Address, key: u8) -> Address
+    | ^
+      this-call : ThisCall
+      args : { nodes : RefValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); parent : PointerValue; key : ℕ; }
+      requires : ⟦apart : specs.apart.AreApart nodes.now; shaped : specs.tree.Shaped (specs.tree.heap nodes.now); held : specs.tree.Found (specs.tree.heap nodes.now) parent⟧ where nodes = args.nodes, parent = args.parent
+      ranges : { key : args.key < (2 ^ 8); }
+      get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = args.nodes, at = args.parent, result = get_at.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      range : { result : collections-btree_map-iter-Range-Value ℕ PointerValue; ensures : ⟦all : result ≡ specs.key_ranges.in_range K-Ord.cmp (specs.btree.entries self.now) (R-KeyRange.start range) (R-KeyRange.end range); fits : length result < 2 ^ 64; valid : specs.btree.IsValid K-Ord.cmp self.now⟧ where self = { now = fields_of-value.value.children; }, range = { end = args.key; }, result = range.result; }
+      borrow-next_back : { new : collections-btree_map-iter-Range-Value ℕ PointerValue; }
+      next_back : { result : option-Option-Value (TupleOf (cons (RefValue ℕ) (cons (RefValue PointerValue) nil))); ensures : { value : ⟦next_back_gives self.old result self.new⟧ where self = { old = range.result; new = borrow-next_back.new; }, result = next_back.result; }; range-variants : { Some : (this-field-0 : TupleOf (cons (RefValue ℕ) (cons (RefValue PointerValue) nil))) → (next_back.result ≡ option-Option-make-Some (TupleOf (cons (RefValue ℕ) (cons (RefValue PointerValue) nil))) this-field-0) → this-field-0.0.now < (2 ^ 8); }; }
+      in-None : { is : next_back.result ≡ option-Option-make-None (TupleOf (cons (RefValue ℕ) (cons (RefValue PointerValue) nil))); }
+      null_mut : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut.result; }; }
+    goal get_at-in-None-requires-clause-held, line 134 : ⟦(index : ℕ) × specs.linked.IsAt self.now index at⟧ where self = args.nodes, at = null_mut.result
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use prev_sibling-get_at-in-None-requires-clause-held-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub prev_sibling-get_at-in-None-requires-clause-held {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → prev_sibling-get_at-in-None-requires-clause-held-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      prev_sibling-get_at-in-None-requires-clause-held generics known = grind_qf
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.142s, Critical Path: 6.15s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

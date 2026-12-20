@@ -1,0 +1,113 @@
+-- Lemmas for `get_prefix` (layer 6): its walk reads only the first byte of each edge, so it promises a hit only for a
+-- word that some entry has, and that whatever it gives is some entry's value. No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Linked use Entry
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_drop, has_some
+from Rattle.core.specs.Traits.Cmp use nat_cmp
+from Rattle.flash_radix_tree.crate.proofs.Find use
+    child_key, drop_more, parent_block, parent_is, rooted, seek_child, seek_none
+from Rattle.flash_radix_tree.crate.proofs.Model use lookup_some
+from Rattle.flash_radix_tree.crate.proofs.Shape use Reads, found_real, parent_of, root_found
+from Rattle.flash_radix_tree.specs.Model use Entries, lookup as lookup_entry
+from Rattle.flash_radix_tree.specs.Tree use
+    AreSorted, AtOrBelow, ChildOk, Found, Heap, IsShape, IsTracing, Listed, parent_at, up
+from Rattle.flash_radix_tree.types use TreeNode
+from Rattle.std.specs.Collections.BTree use entries, lookup
+from RattleLanguage.Value use Pointer
+from native.List use drop, get_elem?, length, lengths
+from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ {A : Type 0} where
+  drop_joined : (s t : List A) → drop (length s) (s ++ t) ≡ t
+  drop_joined [] [] = refl
+  drop_joined [] (_ ∷ _) = refl
+  drop_joined (_ ∷ s) t = drop_joined s t
+
+mod _ {V : Type 0} where
+  pub trace_start : (h : Heap {V = V}) (root : Pointer) (word : List ℕ) → IsTracing h root root word 0
+  trace_start h root word =
+      λ key shape root_key sorted a e found has_key.
+        let (re, r_found, _) = root_found h root key shape in
+        ( found_real h root key shape root.address re r_found
+        , grind only root_key
+        , rooted h root key shape a e found )
+
+  -- A step down to the child under the next byte, past its edge.
+  pub trace_step : (h : Heap {V = V}) (root current child : Pointer) (word : List ℕ) (seen k : ℕ)
+      (value below : TreeNode V)
+      → IsTracing h root current word seen → Found h current → get_elem? word seen ≡ some k
+      → Reads h current value → lookup (nat_cmp k) (entries value.children) ≡ some child
+      → ChildOk h current.address k child → Reads h child below
+      → IsTracing h root child word (seen + length below.prefix)
+  trace_step h root current child word seen k value below tracing c_found at_seen read got kid read_child =
+      λ key shape root_key sorted a e found has_key.
+        let (_, is_word, (n, at)) = tracing key shape root_key sorted a e found has_key in
+        let at_first : get_elem? (drop seen word) 0 ≡ some k = grind only (at_seen, at_drop word seen) in
+        let (m, qe, rest, q_found, at_m, left, _) =
+            seek_child h root key shape sorted current word (drop seen word) k c_found is_word at_first value read
+              child got a e found has_key n at in
+        let (ce, ce_found, c_key) = child_key h root key shape current child k c_found kid in
+        let same : qe.value ≡ below = read_child qe q_found in
+        let same_c : ce.value ≡ below = read_child ce ce_found in
+        let left' : drop seen word ≡ below.prefix ++ rest = grind only (left, same) in
+        let rest_is : drop (seen + length below.prefix) word ≡ rest =
+            sym (drop_more seen (length below.prefix) word)
+            ∙ ap (drop (length below.prefix)) left'
+            ∙ drop_joined below.prefix rest in
+        ( found_real h root key shape child.address ce ce_found
+        , grind only (is_word, left', c_key, same_c, rest_is, append_assoc (key current.address) below.prefix rest)
+        , (m, at_m) )
+
+  -- A block with no children has nothing below it.
+  leaf_top : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key
+      → (child : Pointer) (qe : Entry (TreeNode V)) → h child.address ≡ some qe → entries qe.value.children ≡ []
+      → (m a : ℕ) → up h m a ≡ child.address → m ≡ 0
+  leaf_top _ _ _ _ _ _ _ _ zero _ _ = refl
+  leaf_top h root key shape child qe q_found no_kids (suc m) a at =
+      let y = up h m a in
+      let real = found_real h root key shape child.address qe q_found in
+      let (ye, y_found) = parent_block h y (grind only (at, real)) in
+      let above : ye.value.parent.address ≡ child.address = sym (parent_is h y ye y_found) ∙ at in
+      let ((pe, k, c, at_parent, _, _, _, (j, at_j)), _) =
+          parent_of h root key shape y ye y_found (grind only (above, real)) in
+      absurd (grind only (at_j, no_kids, at_parent, above, q_found))
+
+  -- The block that has the word is the child itself, if the child has no children or the word ends within its edge.
+  pub trace_at : (h : Heap {V = V}) (root current child : Pointer) (word : List ℕ) (seen k : ℕ)
+      (value below : TreeNode V)
+      → IsTracing h root current word seen → Found h current → get_elem? word seen ≡ some k
+      → Reads h current value → lookup (nat_cmp k) (entries value.children) ≡ some child → Reads h child below
+      → (key : ℕ → List ℕ) → IsShape h root key → key root.address ≡ [] → AreSorted h
+      → (a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e → key a ≡ word
+      → seen < length word
+      → (entries below.children ≡ []) ⊎ (length word ≤ seen + length below.prefix)
+      → (e.value ≡ below) × (seen + length below.prefix ≤ length word)
+  trace_at h root current child word seen k value below tracing c_found at_seen read got read_child key shape
+      root_key sorted a e found has_key inside why =
+      let (_, is_word, (n, at)) = tracing key shape root_key sorted a e found has_key in
+      let at_first : get_elem? (drop seen word) 0 ≡ some k = grind only (at_seen, at_drop word seen) in
+      let (m, qe, rest, q_found, at_m, left, short) =
+          seek_child h root key shape sorted current word (drop seen word) k c_found is_word at_first value read
+            child got a e found has_key n at in
+      let same : qe.value ≡ below = read_child qe q_found in
+      let top : m ≡ 0 =
+          elim why [
+            | inl no_kids ↦
+                leaf_top h root key shape child qe q_found (grind only (no_kids, same)) m a at_m
+            | inr ends ↦ grind only (lengths, left, same, ends, short)
+          ] in
+      let here : a ≡ child.address = subst (λ (i : ℕ). up h i a ≡ child.address) top at_m in
+      (grind only (here, found, q_found, same), grind only (lengths, left, same, inside))
+
+  -- The block of the entry that `lookup` found.
+  pub hit_block : (h : Heap {V = V}) (key : ℕ → List ℕ) (order : List Pointer) (es : Entries V) (word : List ℕ)
+      (v : V) → Listed h key order es → lookup_entry word es ≡ some v
+      → (a : ℕ) × (e : Entry (TreeNode V)) × (h a ≡ some e) × (key a ≡ word) × (e.value.value ≡ some v)
+  hit_block h key order es word v (same_length, each) is =
+      let (j, at_j) = lookup_some es word v is in
+      let (p, at_p) = has_some order j (omega only (at_bound es j at_j, same_length)) in
+      let (e, v', found, valued, entry_j) = each j p at_p in
+      (p.address, e, found, grind only (entry_j, at_j), grind only (entry_j, at_j, valued))

@@ -1,0 +1,46 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use
+    at_back, at_bound, at_front, at_set, at_set_other, at_set_same, at_take, drop_next, has_some,
+    swap_permutes, take_next
+from native.List use
+    elements, get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or, lengths, replicate, set
+from std.List use Perm, append-nil, append_assoc, map, reverse
+use std.List.Perm
+from std.Path use ap, subst, sym, ◌∙◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use written_next
+from Rattle.edge.crate.needs use
+    impl-Edge-append-loop-i-preserved-goal, impl-Edge-from-loop-i-preserved-goal, impl-Edge-from-returns-goal
+from native.List use length-eq-zero_iff, take-length
+
+pub ruleset default_tactic = (auto, with_elements, with_lists, elements, lengths, at_front, at_back, at_take, at_set_same, at_set_other, take_next, append-nil, append_assoc)
+
+pub impl-Edge-from-loop-i-preserved {𝓁} : impl-Edge-from-loop-i-preserved-goal {𝓁}
+impl-Edge-from-loop-i-preserved known =
+    let below : known.loop-i.i < length known.loop-i.edge-inline = grind_qf in
+    grind (
+      written_next known.loop-i.edge-inline known.loop-i.i known.element-bytes.value below,
+      take_next known.args.bytes.now known.loop-i.i known.element-bytes.is)
+
+pub impl-Edge-from-returns {𝓁} : impl-Edge-from-returns-goal {𝓁}
+impl-Edge-from-returns known =
+    elim known.if-len-le15.branch [
+      | inl way ↦ grind (take-length known.args.bytes.now)
+      | inr way ↦ grind (length-eq-zero_iff known.fields_of-edge.heap)
+    ]
+
+pub impl-Edge-append-loop-i-preserved {𝓁} : impl-Edge-append-loop-i-preserved-goal {𝓁}
+impl-Edge-append-loop-i-preserved known =
+    let below : known.fields_of-self.len + known.loop-i.i < length known.loop-i.self-inline = grind_qf in
+    grind (
+      written_next known.loop-i.self-inline (known.fields_of-self.len + known.loop-i.i)
+        known.element-other-inline.value below,
+      take_next known.fields_of-other.inline known.loop-i.i known.element-other-inline.is,
+      append_assoc)

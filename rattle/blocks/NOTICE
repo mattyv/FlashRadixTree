@@ -1,0 +1,8 @@
+blocks/ is vendored from the Rattle standard library (collections/linked_list/blocks.rt and its specs and
+proofs), with the changes listed in ../NOTES.md.
+
+Rattle
+Copyright 2026 Anthropic PBC
+
+This product includes software developed at Anthropic PBC. Licensed under the Apache License, Version 2.0 (LICENSE
+in this folder).

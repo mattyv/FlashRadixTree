@@ -1,0 +1,70 @@
+MUTATION: clear: leaves the size
+--- replaced:
+        self.root = ptr::null_mut();
+        self.size = 0;
+
+--- with:
+        self.root = ptr::null_mut();
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[47 / 86] checking cached actions
+[79 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `impl-FlashRadixTree-V-2-clear` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:272:5
+    |
+272 |     pub fn clear(&mut self)
+    |     ^
+      this-call : ThisCall
+      args : { self : MutValue (FlashRadixTree-Value generics.V.Value); }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.old; }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = args.self.old.root, result = is_null.result; }; }
+      if-not-is_null : { is : is_null.result ≡ false; }
+      borrow-free_all : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      -- no longer known: if-not-is_null, borrow-free_all
+      if-not-is_null : { self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); branch :
+      | inl way
+        if-not-is_null : { is : is_null.result ≡ false; }
+        borrow-free_all : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        free_all : { result : ⊤; ensures : ⟦freed : nodes.new ≡ []⟧ where nodes = { old = args.self.old.nodes; new = borrow-free_all.new; }; }
+        self-nodes-is : if-not-is_null.self-nodes ≡ borrow-free_all.new
+      | inr way
+        if-not-is_null : { is : is_null.result ≡ true; }
+        self-nodes-is : if-not-is_null.self-nodes ≡ args.self.old.nodes
+      }
+      null_mut-root : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut-root.result; }; }
+      null_mut-first_word : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut-first_word.result; }; }
+    goal invariant_of-self, line 279 : FlashRadixTree-invariant-as-written generics.V.Value { } { root = null_mut-root.result; first_word = null_mut-first_word.result; size = args.self.old.size; nodes = if-not-is_null.self-nodes; }
+      -- the invariant of `FlashRadixTree` is ⟦shaped : specs.tree.IsWhole root first_word size nodes⟧
+      end-self : args.self.new ≡ { root = null_mut-root.result; first_word = null_mut-first_word.result; size = args.self.old.size; nodes = if-not-is_null.self-nodes; }
+    goal returns-clause-cleared, line 279 : ⟦specs.tree.IsCleared self.new.root self.new.first_word self.new.size self.new.nodes⟧ where self = args.self
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-clear-invariant_of-self-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-clear-invariant_of-self {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-clear-invariant_of-self-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-clear-invariant_of-self generics known = grind_qf
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.137s, Critical Path: 6.14s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

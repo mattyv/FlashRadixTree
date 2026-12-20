@@ -1,0 +1,70 @@
+MUTATION: NEGATIVE Represents without sorted child maps
+--- replaced:
+      × AreSorted (heap ms)
+      × WordList
+--- with:
+      × (root ≡ root)
+      × WordList
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `AreSorted (heap known.args.self.now.nodes)`, but this has type `known.args.self.now.root ≡ known.args.self.now.root`
+    --> flash_radix_tree/proofs/Tree.antt:2280:58
+     |
+2280 |             let (is_word, all) = seeking key shape empty sorted in
+     |                                                          ^^^^^^
+      computed as far as they go, the two types are `(a : ℕ) → (e : Entry (TreeNode generics.V.Value)) → Path (Option (Entry (TreeNode generics.V.V…[64 bytes]….now.nodes) a) (some e) → Ascends nat_cmp e.value.children`
+      (expected) and `known.args.self.now.root ≡ known.args.self.now.root` (found)
+      a function is wanted here: an argument may stand at the wrong place; if this is a clause's whole body, name the function's argument left of the `=`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use AreSorted)
+
+error: expected type `AreSorted (heap known.args.self.now.nodes)`, but this has type `known.args.self.now.root ≡ known.args.self.now.root`
+    --> flash_radix_tree/proofs/Tree.antt:2323:58
+     |
+2323 |             let (is_word, all) = seeking key shape empty sorted in
+     |                                                          ^^^^^^
+      computed as far as they go, the two types are `(a : ℕ) → (e : Entry (TreeNode generics.V.Value)) → Path (Option (Entry (TreeNode generics.V.V…[64 bytes]….now.nodes) a) (some e) → Ascends nat_cmp e.value.children`
+      (expected) and `known.args.self.now.root ≡ known.args.self.now.root` (found)
+      a function is wanted here: an argument may stand at the wrong place; if this is a clause's whole body, name the function's argument left of the `=`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use AreSorted)
+
+error: expected type `AreSorted (heap known.args.self.now.nodes)`, but this has type `known.args.self.now.root ≡ known.args.self.now.root`
+    --> flash_radix_tree/proofs/Tree.antt:2373:58
+     |
+2373 |             let (is_word, all) = seeking key shape empty sorted in
+     |                                                          ^^^^^^
+      computed as far as they go, the two types are `(a : ℕ) → (e : Entry (TreeNode generics.V.Value)) → Path (Option (Entry (TreeNode generics.V.V…[64 bytes]….now.nodes) a) (some e) → Ascends nat_cmp e.value.children`
+      (expected) and `known.args.self.now.root ≡ known.args.self.now.root` (found)
+      a function is wanted here: an argument may stand at the wrong place; if this is a clause's whole body, name the function's argument left of the `=`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use AreSorted)
+
+error: expected type `AreSorted (heap known.args.self.now.nodes)`, but this has type `known.args.self.now.root ≡ known.args.self.now.root`
+    --> flash_radix_tree/proofs/Tree.antt:2436:58
+     |
+2436 |             let (is_word, all) = seeking key shape empty sorted in
+     |                                                          ^^^^^^
+      computed as far as they go, the two types are `(a : ℕ) → (e : Entry (TreeNode generics.V.Value)) → Path (Option (Entry (TreeNode generics.V.V…[64 bytes]….now.nodes) a) (some e) → Ascends nat_cmp e.value.children`
+      (expected) and `known.args.self.now.root ≡ known.args.self.now.root` (found)
+      a function is wanted here: an argument may stand at the wrong place; if this is a clause's whole body, name the function's argument left of the `=`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use AreSorted)
+
+found 4 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.242s, Critical Path: 6.21s
+INFO: 4 processes: 81 action cache hit, 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

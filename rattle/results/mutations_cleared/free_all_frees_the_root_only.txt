@@ -1,0 +1,53 @@
+MUTATION: free_all: frees the root only
+--- replaced:
+            pending.push(child);
+        }
+    }
+}
+
+--- with:
+            let _ = child;
+        }
+    }
+}
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[1 / 1] no actions running
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `record {child-iterator : collections-btree_map-iter-Iter-Value ℕ Pointer; invariant : (free_all {𝓁} generics).loop-child record {this-call = known.this-call; args = known.args; nodes = record {old = known.borrow-remove_at.new; new = known.args.nodes.new}; root = known.args.root; pending = known.borrow-pop.new; at = known.in-Some.field-0; node = known.fields_of-value.value; child-iterator = child-iterator; child-iterator-initial = known.iter.result; target = known.target}}`
+    --> flash_radix_tree/proofs/Tree.antt:2150:62
+     |
+2150 |     ( drop_pushed known.borrow-remove_at.new known.loop-child.pending known.borrow-push-in-Some.new known.loop-child.child-iterator.left
+     |                                                              ^^^^^^^^
+      has no field `pending`
+      its fields are `child-iterator`, `invariant`
+      (to paste this, add: from Rattle.flash_radix_tree.crate.invariants use free_all; from Rattle.std.contracts use collections-btree_map-iter-Iter-Value)
+
+error: `record {child-iterator : collections-btree_map-iter-Iter-Value ℕ Pointer; invariant : (free_all {𝓁} generics).loop-child record {this-call = known.this-call; args = known.args; nodes = record {old = known.borrow-remove_at.new; new = known.args.nodes.new}; root = known.args.root; pending = known.borrow-pop.new; at = known.in-Some.field-0; node = known.fields_of-value.value; child-iterator = child-iterator; child-iterator-initial = known.iter.result; target = known.target}}`
+    --> flash_radix_tree/proofs/Tree.antt:2166:58
+     |
+2166 |     drop_next known.borrow-remove_at.new known.loop-child.pending known.loop-child.child-iterator.left known.loop-child.invariant.0 empty
+     |                                                          ^^^^^^^^
+      has no field `pending`
+      its fields are `child-iterator`, `invariant`
+      (to paste this, add: from Rattle.flash_radix_tree.crate.invariants use free_all; from Rattle.std.contracts use collections-btree_map-iter-Iter-Value)
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.425s, Critical Path: 6.19s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

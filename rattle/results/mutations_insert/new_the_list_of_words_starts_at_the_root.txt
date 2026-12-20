@@ -1,0 +1,43 @@
+MUTATION: new: the list of words starts at the root
+--- replaced:
+        FlashRadixTree { root, first_word: ptr::null_mut(), size: 0, nodes }
+--- with:
+        FlashRadixTree { root, first_word: root, size: 0, nodes }
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (139 packages loaded, 5163 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[23 / 86] [Prepa] Running the bodies step of //flash_radix_tree:flash_radix_tree
+[75 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-new-known-1` has no field `null_mut-2` (did you mean `null_mut`?) (an operator that touches a label is read as a part of it)
+   --> flash_radix_tree/proofs/Tree.antt:644:22
+    |
+644 |     let first = known.null_mut-2.result in
+    |                      ^^^^^^^^^^^
+      the fields that can be named here are `before`, `new-nodes`, `new`, `null_mut`, `tree_node`, `borrow-insert`, `insert-root`, `borrow-apart`, `apart`, `this-call`, `args`, `target`, `target-width`, `wide_words`, `ranges`
+
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-new-known-1` has no field `null_mut-2` (did you mean `null_mut`?) (an operator that touches a label is read as a part of it)
+    --> flash_radix_tree/proofs/Tree.antt:2739:22
+     |
+2739 |     let first = known.null_mut-2.result in
+     |                      ^^^^^^^^^^^
+      the fields that can be named here are `before`, `new-nodes`, `new`, `null_mut`, `tree_node`, `borrow-insert`, `insert-root`, `borrow-apart`, `apart`, `this-call`, `args`, `target`, `target-width`, `wide_words`, `ranges`
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 10.168s, Critical Path: 6.59s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

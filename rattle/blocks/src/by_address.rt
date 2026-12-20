@@ -1,0 +1,84 @@
+//! NOT from std. What a caller needs that knows its nodes by address only, as a tree does: std's `Blocks`
+//! takes each block's index in the model as an argument, which a linked list knows and a tree doesn't.
+//! std's ten functions in lib.rt are untouched, and each function here has the body of std's.
+//!
+//! Each takes the index as the witness of `requires held`, and promises its result at every index where the
+//! address is. That is one index, since `requires apart` says that the addresses differ. `apart` gives that fact.
+
+use crate::{Address, Blocks, Lent, Links, Node};
+use core::operations;
+use core::ptr::NonNull;
+use std::alloc::deallocate_one;
+
+impl<T> Blocks<T> {
+    #[inline]
+    pub fn get_at(&self, at: Address) -> &T
+        requires held { (index : ℕ) × specs.linked.IsAt self.now index at }
+        requires apart { specs.apart.AreApart self.now }
+        ensures { (index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now }
+    {
+        unsafe { &*(at as *mut T) }
+    }
+
+    #[inline]
+    pub fn get_mut_at(&mut self, at: Address) -> &mut T
+        requires held { (index : ℕ) × specs.linked.IsAt self.old index at }
+        requires apart { specs.apart.AreApart self.old }
+        ensures value {
+            (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old
+        }
+        ensures writes_back {
+            (index : ℕ) → specs.linked.IsAt self.old index at
+            → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)
+        }
+    {
+        unsafe { &mut *(at as *mut T) }
+    }
+}
+
+impl<#[may_dangle] T> Blocks<T> {
+    #[inline]
+    pub fn remove_at(&mut self, at: Address) -> T
+        requires held { (index : ℕ) × specs.linked.IsAt self.old index at }
+        requires apart { specs.apart.AreApart self.old }
+        ensures value { (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result }
+        ensures rest {
+            (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.linked.without self.old index
+        }
+    {
+        let value = unsafe { operations::load(at as *mut T) };
+        unsafe { deallocate_one::<T>(operations::transmute::<Address, NonNull<T>>(at)) };
+        value
+    }
+}
+
+impl<T> Blocks<Node<Links, T>> {
+    /// Does nothing when run. Two blocks of nodes never share an address, since a node has bytes, none is at
+    /// the null address, and each is in the address space.
+    #[inline]
+    pub fn apart(&mut self)
+        ensures same { self.new ≡ self.old }
+        ensures apart { specs.apart.AreApart self.old }
+        ensures real { specs.apart.AreReal self.old }
+        ensures in_space { specs.apart.AreBelow (2 ^ 64) self.old }
+    {
+    }
+}
+
+impl<'a, L, T> Lent<'a, L, T> {
+    #[inline]
+    pub fn take_at(&mut self, at: Address) -> (&'a L, &'a mut T)
+        requires held { (index : ℕ) × specs.linked.IsAt self.old index at }
+        requires apart { specs.apart.AreApart self.old }
+        ensures node {
+            (index : ℕ) → specs.linked.IsAt self.old index at
+            → specs.linked.Has self.old index at (record { links = result.0.now; value = result.1 })
+        }
+        ensures rest {
+            (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.linked.without self.old index
+        }
+    {
+        let node = at as *mut Node<L, T>;
+        unsafe { (&(*node).links, &mut (*node).value) }
+    }
+}

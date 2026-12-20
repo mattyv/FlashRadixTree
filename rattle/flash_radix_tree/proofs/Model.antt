@@ -1,0 +1,159 @@
+-- Lemmas on the abstract model (layer 6): looking a key up in a list of entries. No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ
+from Rattle.core.specs.Lemmas.Traits.CmpLists use list_cmp_itself, same_if_list_cmp
+from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering, nat_cmp, text_cmp
+from Rattle.flash_radix_tree.specs.Model use Ascending, Each, Entries, Lacks, by, has, is_some, lookup, without
+from RattleGenerated.Prelude use false
+from native.List use drop, get_elem?, take
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- ---- The order on keys
+
+pub itself : (x : List ℕ) → text_cmp x x ≡ Equal
+itself x = list_cmp_itself nat_cmp x (λ n. grind)
+
+pub tied_same : (x y : List ℕ) → text_cmp x y ≡ Equal → x ≡ y
+tied_same x y is = same_if_list_cmp nat_cmp x y is (λ a b tie. grind only tie)
+
+mod _ {A : Type 0} where
+  -- Where the keys differ, the look-up goes on to the rest.
+  pub by_rest : (o : Ordering) (x y : A) → o ≢ Equal → by o x y x ≡ x
+  by_rest Less _ _ _ = refl
+  by_rest Equal _ _ differs = absurd (differs refl)
+  by_rest Greater _ _ _ = refl
+
+mod _ {V : Type 0} where
+  pub each_at : (P : List ℕ × V → Type 0) (es : Entries V) (j : ℕ) (x : List ℕ × V)
+      → Each P es → get_elem? es j ≡ some x → P x
+  each_at _ [] _ _ _ found = absurd (grind only found)
+  each_at P (first ∷ _) zero x each found = subst P (grind only found) each.0
+  each_at P (_ ∷ rest) (suc j) x each found = each_at P rest j x each.1 found
+
+  -- An entry of a sorted list is what the look-up of its key gives.
+  pub lookup_hit : (es : Entries V) (j : ℕ) (word : List ℕ) (v : V)
+      → Ascending es → get_elem? es j ≡ some (word, v) → lookup word es ≡ some v
+  lookup_hit [] _ _ _ _ found = absurd (grind only found)
+  lookup_hit (e ∷ rest) zero word v _ found =
+      let same : (word, v) ≡ e = grind only found in
+      subst (λ (x : List ℕ × V). by (text_cmp word x.0) (lookup word rest) (some x.1) (lookup word rest) ≡ some v) same
+        (ap (λ (o : Ordering). by o (lookup word rest) (some v) (lookup word rest)) (itself word))
+  lookup_hit (e ∷ rest) (suc j) word v ascending found =
+      let less : text_cmp e.0 word ≡ Less =
+          each_at (λ (f : List ℕ × V). text_cmp e.0 f.0 ≡ Less) rest j (word, v) ascending.0 found in
+      let differs : text_cmp word e.0 ≢ Equal =
+          λ tie.
+            let same : word ≡ e.0 = tied_same word e.0 tie in
+            absurd (grind only (less, same, itself word)) in
+      by_rest (text_cmp word e.0) (lookup word rest) (some e.1) differs ∙ lookup_hit rest j word v ascending.1 found
+
+  -- A key that no entry has is not found.
+  pub lookup_miss : (es : Entries V) (word : List ℕ)
+      → ((j : ℕ) (v : V) → get_elem? es j ≡ some (word, v) → ⊥) → lookup word es ≡ none
+  lookup_miss [] _ _ = refl
+  lookup_miss (e ∷ rest) word missing =
+      let differs : text_cmp word e.0 ≢ Equal =
+          λ tie.
+            let same : word ≡ e.0 = tied_same word e.0 tie in
+            missing 0 e.1 (grind only same) in
+      by_rest (text_cmp word e.0) (lookup word rest) (some e.1) differs
+      ∙ lookup_miss rest word (λ j v found. missing (suc j) v found)
+
+  some_by : (o : Ordering) (e : List ℕ × V) (rest : Entries V) (word : List ℕ) (v : V)
+      → (o ≡ Equal → word ≡ e.0)
+      → by o (lookup word rest) (some e.1) (lookup word rest) ≡ some v
+      → (lookup word rest ≡ some v → (j : ℕ) × (get_elem? rest j ≡ some (word, v)))
+      → (j : ℕ) × (get_elem? (e ∷ rest) j ≡ some (word, v))
+  some_by Less _ _ _ _ _ is inner = let (j, at) = inner is in (suc j, at)
+  some_by Greater _ _ _ _ _ is inner = let (j, at) = inner is in (suc j, at)
+  some_by Equal e _ word v same is _ = (0, grind only (is, same refl))
+
+  -- A key that `lookup` finds is the key of an entry, with that value.
+  pub lookup_some : (es : Entries V) (word : List ℕ) (v : V) → lookup word es ≡ some v
+      → (j : ℕ) × (get_elem? es j ≡ some (word, v))
+  lookup_some [] _ _ is = absurd (grind only is)
+  lookup_some (e ∷ rest) word v is =
+      some_by (text_cmp word e.0) e rest word v (λ tie. tied_same word e.0 tie) is
+        (λ inner. lookup_some rest word v inner)
+
+  pub lookup_none : (es : Entries V) (word : List ℕ) → es ≡ [] → lookup word es ≡ none
+  lookup_none [] _ _ = refl
+  lookup_none (_ ∷ _) _ is = absurd (grind only is)
+
+-- ---- The model: taking a key out
+
+mod _ {A : Type 0} where
+  -- A list without the entry at an index (`without` of blocks/specs/Linked.antt, written out here because the
+  -- model's `without` has the name).
+  abbrev pub less_one : List A → ℕ → List A
+  less_one list i = take i list ++ drop (suc i) list
+
+  less_first : (x : A) (rest : List A) → less_one (x ∷ rest) 0 ≡ rest
+  less_first _ [] = refl
+  less_first _ (_ ∷ _) = refl
+
+mod _ {V : Type 0} where
+  lacks_by : (o : Ordering) (e : List ℕ × V) (rest : Entries V) (word : List ℕ)
+      → by o (lookup word rest) (some e.1) (lookup word rest) ≡ none
+      → (lookup word rest ≡ none → without word rest ≡ rest)
+      → by o (e ∷ without word rest) rest (e ∷ without word rest) ≡ e ∷ rest
+  lacks_by Less e _ _ lacks inner = ap (λ (l : Entries V). e ∷ l) (inner lacks)
+  lacks_by Equal _ _ _ lacks _ = absurd (grind only lacks)
+  lacks_by Greater e _ _ lacks inner = ap (λ (l : Entries V). e ∷ l) (inner lacks)
+
+  -- Taking out a key that no entry has changes nothing.
+  pub without_lacks : (es : Entries V) (word : List ℕ) → Lacks word es → without word es ≡ es
+  without_lacks [] _ _ = refl
+  without_lacks (e ∷ rest) word lacks =
+      lacks_by (text_cmp word e.0) e rest word lacks (λ inner. without_lacks rest word inner)
+
+  pub lacks_has : (es : Entries V) (word : List ℕ) → Lacks word es → has word es ≡ false
+  lacks_has es word lacks = ap (λ (o : Option V). is_some o) lacks
+
+  -- Taking out the key of the entry at `i` of a sorted list leaves the list without that entry.
+  pub without_at : (es : Entries V) (i : ℕ) (word : List ℕ) (v : V)
+      → Ascending es → get_elem? es i ≡ some (word, v) → without word es ≡ less_one es i
+  without_at [] _ _ _ _ found = absurd (grind only found)
+  without_at (e ∷ rest) zero word v _ found =
+      let same : e.0 ≡ word = grind only found in
+      let tie : text_cmp word e.0 ≡ Equal = subst (λ (k : List ℕ). text_cmp word k ≡ Equal) (sym same) (itself word) in
+      ap (λ (o : Ordering). by o (e ∷ without word rest) rest (e ∷ without word rest)) tie
+      ∙ sym (less_first e rest)
+  without_at (e ∷ rest) (suc i) word v ascending found =
+      let less : text_cmp e.0 word ≡ Less =
+          each_at (λ (f : List ℕ × V). text_cmp e.0 f.0 ≡ Less) rest i (word, v) ascending.0 found in
+      let differs : text_cmp word e.0 ≢ Equal =
+          λ tie.
+            let same : word ≡ e.0 = tied_same word e.0 tie in
+            absurd (grind only (less, same, itself word)) in
+      by_rest (text_cmp word e.0) (e ∷ without word rest) rest differs
+      ∙ ap (λ (l : Entries V). e ∷ l) (without_at rest i word v ascending.1 found)
+
+  each_by : (P : List ℕ × V → Type 0) (o : Ordering) (e : List ℕ × V) (rest : Entries V) (word : List ℕ)
+      → P e → Each P rest → Each P (without word rest)
+      → Each P (by o (e ∷ without word rest) rest (e ∷ without word rest))
+  each_by _ Less _ _ _ here _ inner = (here, inner)
+  each_by _ Equal _ _ _ _ all _ = all
+  each_by _ Greater _ _ _ here _ inner = (here, inner)
+
+  each_without : (P : List ℕ × V → Type 0) (es : Entries V) (word : List ℕ) → Each P es → Each P (without word es)
+  each_without _ [] _ _ = tt
+  each_without P (e ∷ rest) word each =
+      each_by P (text_cmp word e.0) e rest word each.0 each.1 (each_without P rest word each.1)
+
+  ascending_by : (o : Ordering) (e : List ℕ × V) (rest : Entries V) (word : List ℕ)
+      → Ascending (e ∷ rest) → Ascending (e ∷ without word rest)
+      → Ascending (by o (e ∷ without word rest) rest (e ∷ without word rest))
+  ascending_by Less _ _ _ _ inner = inner
+  ascending_by Equal _ _ _ all _ = all.1
+  ascending_by Greater _ _ _ _ inner = inner
+
+  -- A sorted list is sorted without one of its keys.
+  pub ascending_without : (es : Entries V) (word : List ℕ) → Ascending es → Ascending (without word es)
+  ascending_without [] _ _ = tt
+  ascending_without (e ∷ rest) word ascending =
+      ascending_by (text_cmp word e.0) e rest word ascending
+        ( each_without (λ (f : List ℕ × V). text_cmp e.0 f.0 ≡ Less) rest word ascending.0
+        , ascending_without rest word ascending.1 )

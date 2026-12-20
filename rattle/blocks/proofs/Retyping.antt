@@ -1,0 +1,56 @@
+-- NOT from std. std's `Blocks::remove` retypes its address to a `NonNull`, and `insert` retypes a `NonNull` to an
+-- address, with the private intrinsic `retype`. Outside std the only public operation with no bound on `T` is
+-- `core::operations::transmute`, whose rule asks that the stored bytes of the one decode as the other. They do:
+-- the two layouts differ only in the lowest address, and a `NonNull` is a raw pointer whose address isn't 0.
+mod Retyping where
+from Prim.Native.Nat use ℕ, ◌<◌
+from RattleLanguage.Bytes use Bytes, read_number, read_provenance
+from RattleLanguage.Target use word_bytes
+from RattleLanguage.Options use bind, only_if
+from RattleLanguage.Types use Declarations
+from RattleLanguage.Value use Pointer, Provenance, Value, ptr
+from RattleOwnership.Values use layout_for, layout_if_any, non_null_type, raw_pointer_type, type_size
+from native.Bool use leb
+from std.Option use Option, none, some
+from std.Path use refl, ◌≡◌
+
+at_least : (lowest : ℕ) (tag : Provenance) → Option ℕ → Option Value
+at_least lowest tag read =
+    bind read λ address.
+      only_if (leb lowest address) (ptr (record { address = address; provenance = tag }))
+
+still_decodes : (tag : Provenance) (read : Option ℕ) (p : Pointer)
+    → 0 < p.address
+    → at_least 0 tag read ≡ some (ptr p)
+    → at_least 1 tag read ≡ some (ptr p)
+unfolding at_least
+still_decodes _ none p low is = grind
+still_decodes tag (some address) p low is = grind
+
+still_raw : (tag : Provenance) (read : Option ℕ) (p : Pointer)
+    → at_least 1 tag read ≡ some (ptr p)
+    → at_least 0 tag read ≡ some (ptr p)
+unfolding at_least
+still_raw _ none p is = grind
+still_raw tag (some address) p is = grind
+
+mod _ ⦃D : Declarations⦄ where
+  unfolding layout_for layout_if_any at_least
+
+  pub same_size : type_size raw_pointer_type ≡ type_size non_null_type
+  same_size = refl
+
+  pub decodes_non_null : (b : Bytes) (p : Pointer)
+      → 0 < p.address
+      → (layout_for raw_pointer_type).decode b ≡ some (ptr p)
+      → (layout_for non_null_type).decode b ≡ some (ptr p)
+  decodes_non_null b p low is =
+      let size = word_bytes D.target in
+      still_decodes (read_provenance size b) (read_number D.target.endianness size b) p low is
+
+  pub decodes_raw : (b : Bytes) (p : Pointer)
+      → (layout_for non_null_type).decode b ≡ some (ptr p)
+      → (layout_for raw_pointer_type).decode b ≡ some (ptr p)
+  decodes_raw b p is =
+      let size = word_bytes D.target in
+      still_raw (read_provenance size b) (read_number D.target.endianness size b) p is

@@ -1,0 +1,48 @@
+MUTATION: free_all: pushes the freed node again (double free)
+--- replaced:
+            pending.push(child);
+        }
+    }
+}
+
+--- with:
+            pending.push(at);
+        }
+    }
+}
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8204 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8345 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:7:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 151 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: computed as far as they go, the two types differ only where one has `known.in-Some-next.field-0.1.now` (expected) and the other has `known.in-Some.field-0` (found)
+    --> flash_radix_tree/proofs/Tree.antt:2126:41
+     |
+2126 |       known.loop-child.invariant step.0 known.push-in-Some.ensures.value
+     |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      as printed, the two types differ only where one has `known.in-Some-next.field-0.1.now` (expected), right after `known.borrow-push-in-Some.new ≡ known.loop-child.pending ++`
+      and the other has `known.in-Some.field-0` (found)
+      expected type `known.borrow-push-in-Some.new ≡ known.loop-child.pending ++ known.in-Some-next.field-0.1.now ∷ []`
+      but this has type `known.borrow-push-in-Some.new ≡ known.loop-child.pending ++ known.in-Some.field-0 ∷ []`
+      one side (found) is shown computed, as a hole's goal is
+      `known.loop-child.pending ++ known.in-Some-next.field-0.1.now ∷ []` computes no further: `◌++◌` matches on `known.loop-child.pending`
+      (to paste this, add: from std.List use ◌++◌)
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.164s, Critical Path: 6.13s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully
