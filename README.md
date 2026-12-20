@@ -164,7 +164,7 @@ sanitizer run add `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"` (use a Debu
 ### Google Benchmark suite (optional)
 
 `bench/gbench.cpp` times insert, find, iterate and erase of `std::map`, `std::unordered_map` and the tree (exact and
-prefix match, plus the splay variant) on the key workload of `bench/bench_linux.cpp` (find over the file's lines, insert/iterate/erase over the unique keys). It is not a replica of that harness: insert builds a fresh container each time instead of reusing one over 1000 cycles, and insert/erase are timed in batches of containers. It is off by default; turning it on
+prefix match, plus the splay variant) on the key workload of `bench/bench_linux.cpp` (find over the file's lines, insert/iterate/erase over the unique keys). Like that harness, insert and erase reuse one container, inserting and erasing every key each iteration; each times only its own half. It is off by default; turning it on
 uses an installed Google Benchmark or downloads v1.9.5.
 
 ```

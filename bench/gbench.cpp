@@ -12,12 +12,13 @@
 //
 // Benchmarks are named <op>/<container>/m<mult>, use real time, and report items_per_second and `ns_per_op`.
 // The JSON (see gbench_table.py) is the source of truth; the console unit is whatever Google Benchmark picks.
-//  insert : build kBatch containers from empty (timed); destroying them is untimed.
+//  insert : insert every unique key into one container that lives across iterations (timed); erasing them again
+//           between iterations is untimed. As in bench_linux.cpp, the container and its allocator are reused.
 //  find   : one pass of find over every line of the file (timed) on a pre-built container.
 //  iterate: one full in-order traversal (timed).
-//  erase  : erase every unique key from kBatch prepared containers (timed); building and destroying them is untimed.
-// insert and erase handle kBatch containers per iteration so the PauseTiming/ResumeTiming cost (~0.5 us per pair)
-// is spread over thousands of operations.
+//  erase  : erase every unique key from that reused container (timed); inserting them again is untimed.
+// insert and erase time themselves with steady_clock (UseManualTime), so the untimed half of each iteration costs
+// nothing, and the two clock reads (~40 ns) are spread over all the keys.
 // Built twice: frt_gbench (std::map, std::unordered_map, tree exact/prefix) and frt_gbench_splay
 // (USE_SPLAY_TREE changes the tree's types, so it needs its own program; only the splay trees are registered).
 #include "../FlashRadixTree.hpp"
@@ -29,6 +30,7 @@
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <map>
@@ -48,7 +50,6 @@ struct Workload {
     u64 find_sum = 0;                  // sum of value (= unique index) over symbols
     u64 value_sum = 0;                 // sum of 0..unique-1
     u64 sorted_hash = 0;               // fold over the values in sorted key order
-    unsigned batch = 1;                // containers per timed iteration for insert/erase
 };
 
 inline u64 fold(u64 h, u64 v) { return h * 1000003ull + (v + 1); }
@@ -75,7 +76,6 @@ Workload load(const std::string& path, unsigned mult) {
     for (u64 i = 0; i < idx.size(); ++i) idx[i] = i;
     std::sort(idx.begin(), idx.end(), [&](u64 a, u64 b) { return w.unique[a] < w.unique[b]; });
     for (u64 i : idx) w.sorted_hash = fold(w.sorted_hash, i);
-    w.batch = unsigned(std::min<u64>(256, std::max<u64>(1, 65536 / std::max<u64>(1, w.unique.size()))));
     return w;
 }
 
@@ -128,23 +128,19 @@ void set_counters(benchmark::State& st, u64 ops_per_iter) {
 
 template <class Ops>
 void BM_insert(benchmark::State& st, const Workload* w) {
+    using clock = std::chrono::steady_clock;
     const u64 count = w->unique.size();
-    const unsigned K = w->batch;
-    std::vector<std::unique_ptr<Ops>> cs(K);
+    Ops c;
     for (auto _ : st) {
-        st.PauseTiming();
-        for (auto& c : cs) c = std::make_unique<Ops>();
-        st.ResumeTiming();
-        for (auto& c : cs)
-            for (u64 i = 0; i < count; ++i) c->insert(w->unique[i], i);
+        const auto t0 = clock::now();
+        for (u64 i = 0; i < count; ++i) c.insert(w->unique[i], i);
         benchmark::ClobberMemory();
-        st.PauseTiming();
-        const bool ok = cs.back()->size() == count;
-        for (auto& c : cs) c.reset();  // destruction is untimed
-        st.ResumeTiming();
-        if (!ok) { st.SkipWithError("size mismatch after insert"); return; }
+        const auto t1 = clock::now();
+        st.SetIterationTime(std::chrono::duration<double>(t1 - t0).count());
+        if (c.size() != count) { st.SkipWithError("size mismatch after insert"); return; }
+        for (const auto& k : w->unique) c.erase(k);  // untimed
     }
-    set_counters(st, count * K);
+    set_counters(st, count);
 }
 
 template <class Ops>
@@ -182,26 +178,19 @@ void BM_iterate(benchmark::State& st, const Workload* w) {
 
 template <class Ops>
 void BM_erase(benchmark::State& st, const Workload* w) {
+    using clock = std::chrono::steady_clock;
     const u64 count = w->unique.size();
-    const unsigned K = w->batch;
-    std::vector<std::unique_ptr<Ops>> cs(K);
+    Ops c;
     for (auto _ : st) {
-        st.PauseTiming();
-        for (auto& c : cs) {
-            c = std::make_unique<Ops>();
-            for (u64 i = 0; i < count; ++i) c->insert(w->unique[i], i);
-        }
-        st.ResumeTiming();
-        for (auto& c : cs)
-            for (const auto& k : w->unique) c->erase(k);
+        for (u64 i = 0; i < count; ++i) c.insert(w->unique[i], i);  // untimed
+        const auto t0 = clock::now();
+        for (const auto& k : w->unique) c.erase(k);
         benchmark::ClobberMemory();
-        st.PauseTiming();
-        const bool ok = cs.back()->size() == 0;
-        for (auto& c : cs) c.reset();  // destruction is untimed
-        st.ResumeTiming();
-        if (!ok) { st.SkipWithError("not empty after erase"); return; }
+        const auto t1 = clock::now();
+        st.SetIterationTime(std::chrono::duration<double>(t1 - t0).count());
+        if (c.size() != 0) { st.SkipWithError("not empty after erase"); return; }
     }
-    set_counters(st, count * K);
+    set_counters(st, count);
 }
 
 // One multiplier's workload lives at a time: built on first use, freed when the next multiplier starts.
@@ -221,15 +210,16 @@ const Workload* workload_for(const std::string& keys, unsigned mult) {
 template <class Ops>
 void register_container(const char* name, const std::string& keys, unsigned mult) {
     const std::string suffix = std::string("/") + name + "/m" + std::to_string(mult);
-    auto reg = [&](const char* op, void (*fn)(benchmark::State&, const Workload*)) {
-        benchmark::RegisterBenchmark((op + suffix).c_str(), [fn, keys, mult](benchmark::State& st) {
+    auto reg = [&](const char* op, void (*fn)(benchmark::State&, const Workload*), bool manual) {
+        auto* b = benchmark::RegisterBenchmark((op + suffix).c_str(), [fn, keys, mult](benchmark::State& st) {
             fn(st, workload_for(keys, mult));
-        })->UseRealTime();
+        });
+        if (manual) b->UseManualTime(); else b->UseRealTime();
     };
-    reg("insert", BM_insert<Ops>);
-    reg("find", BM_find<Ops>);
-    reg("iterate", BM_iterate<Ops>);
-    reg("erase", BM_erase<Ops>);
+    reg("insert", BM_insert<Ops>, true);
+    reg("find", BM_find<Ops>, false);
+    reg("iterate", BM_iterate<Ops>, false);
+    reg("erase", BM_erase<Ops>, true);
 }
 
 }  // namespace
