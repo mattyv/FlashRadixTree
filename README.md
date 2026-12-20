@@ -157,7 +157,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 `FlashRadixTree` and `FlashRadixTreeWithSplay` run the unit tests first (print "Unit tests passed"; `-t` skips them).
-`alloc_fail_test` and `alloc_fail_test_splay` make every heap allocation inside `insert()` fail in turn and check that
+`alloc_fail_test` and `alloc_fail_test_splay` make every heap allocation inside `insert()` and `erase()` fail in turn and check that
 the tree is unchanged afterwards. They replace the global `operator new`, so they are separate programs. For a
 sanitizer run add `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"` (use a Debug build).
 
@@ -169,6 +169,14 @@ For speed I recomend using value_type_pointer get(const Key& key) instead of ite
 The 'Key' type needs to be either std::basic_string or std::basic_string_view. You'll get an error if its not. You can replace they 'value_type' of the type as needed, but it needs to support less than, greater than, and equals operators.  
 
 I recomend using string_view unless you need to erase a lot. As erasing colapses tree nodes so its not possible to combine strig_views to form new string_views. So for the string_view variation it will 'mark as deleted', while string variation will actually erase. string_view will be a lot faster and avoids copying keys so use it if you can get away with it. 
+
+With string_view keys the tree keeps the views you inserted, not copies, so the storage of every key you insert has to outlive the tree. That includes keys you have erased: erase only marks the node as deleted, and the node still points at the key's storage, which a later insert may walk.
+
+The empty key is not stored: `insert("")` is ignored (it returns `end()` and the size does not change), and `find("")`, `get("")` and `contains("")` find nothing.
+
+Erasing from a std::string tree merges nodes, but the node which survives a merge stays where it is: pointers (`get()`) and iterators to other keys stay valid across an `erase()`. A failed `erase()` or `insert()` (std::bad_alloc) leaves the tree as it was, and a failed insert does not take the value you passed.
+
+Iterators to elements stay valid, and compare equal to the new tree's iterators, when a tree is moved. An iterator taken before a move (any iterator, not only `end()`) must not be decremented from the end position afterwards, as that looks for the last element in the moved from tree. As with standard containers, `end()` iterators of different trees compare equal.
 
 Example of creating a new object
 ```

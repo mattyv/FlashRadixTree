@@ -139,21 +139,14 @@ private:
                 return *this;
             }
             
-            //value_type tree to traverse
-            if (_direction == IteratorDirection::FORWARD)
-            {
-                if(_node->children[RIGHT] == nullptr )
-                    _node = nullptr;
-                else if(_tree->get(_node->first) != nullptr)//make sure node is at the root
-                    _node = _tree->_rotateToNextLarger();
-            }
+            //the neighbour is found from the root, so the node has to be moved there first (it may not be if the
+            //tree has been used since the iterator was last moved)
+            if(_tree->get(_node->first) == nullptr)
+                _node = nullptr;
+            else if (_direction == IteratorDirection::FORWARD)
+                _node = _tree->_rotateToNextLarger();
             else
-            {
-                if(_node->children[LEFT] == nullptr )
-                    _node = nullptr;
-                else if(_tree->get(_node->first) != nullptr)
-                    _node = _tree->_rotateToNextSmaller();
-            }
+                _node = _tree->_rotateToNextSmaller();
             _isEnd = _node == nullptr;
             return *this;
         }
@@ -165,22 +158,12 @@ private:
                 return *this;
             }
             
-            //value_type tree to traverse
-            if (_direction == IteratorDirection::FORWARD)
-            {
-                //make sure node is at the root
-                if(_node->children[LEFT] == nullptr )
-                    _node = nullptr;
-                else if(_tree->get(_node->first) != nullptr)
-                    _node = _tree->_rotateToNextSmaller();
-            }
+            if(_tree->get(_node->first) == nullptr)
+                _node = nullptr;
+            else if (_direction == IteratorDirection::FORWARD)
+                _node = _tree->_rotateToNextSmaller();
             else
-            {
-                if(_node->children[RIGHT] == nullptr )
-                    _node = nullptr;
-                else if(_tree->get(_node->first) != nullptr)
-                    _node = _tree->_rotateToNextLarger();
-            }
+                _node = _tree->_rotateToNextLarger();
             _isEnd = _node == nullptr;
             return *this;
         }
@@ -210,25 +193,15 @@ private:
         {
             if(_tree != rhs._tree)
                 return false;
-            if(_isEnd == rhs._isEnd)
-                return true;
-            if(_node == nullptr && rhs._node == nullptr)
+            if(_isEnd && rhs._isEnd)
                 return true;
             if(_node == nullptr || rhs._node == nullptr)
-                return false;
+                return _node == rhs._node;
             return *_node == *rhs._node;
         }
         constexpr bool operator!=(const Xiterator& rhs) const
         {
-            if(_tree != rhs._tree)
-                return true;
-            if(_isEnd != rhs._isEnd)
-                return true;
-            if(_node == nullptr && rhs._node == nullptr)
-                return false;
-            if(_node == nullptr || rhs._node == nullptr)
-                return true;
-            return *_node != *rhs._node;
+            return !(*this == rhs);
         }
         friend SplayTree;
     };
@@ -567,10 +540,12 @@ public:
     {
         if (this != &other)
         {
+            clear(); //frees our nodes, with our allocator, before it is replaced
             _root = other._root;
             _size = other._size;
             other._root = nullptr;
             other._size = 0;
+            _node_allocator = std::move(other._node_allocator);
         }
         return *this;
     }
@@ -600,7 +575,7 @@ private:
         
         // If the key is already in the tree, we return the splayed tree without inserting.
         if (new_node->first == root->first) {
-            delete new_node;
+            _destroy_node(new_node);
             return root;
         }
         
@@ -805,35 +780,27 @@ private:
         return root;
     }
     
-    // Rotate the tree so that the next larger element becomes the root
+    // Rotate the tree so that the next larger element becomes the root. Returns nullptr (and leaves the tree as it is)
+    // if the root is the largest.
     value_type* _rotateToNextLarger() const  noexcept {
-        // If there's no right subtree, there's no next larger element
-        if (!_root || !_root->children[RIGHT])
-            return _root;
+        if (!_root->children[RIGHT])
+            return nullptr;
         
-        // The right child with no left child is the next larger element
-        if (!_root->children[RIGHT]->children[LEFT]) {
-            _root = _LL_Rotate(_root); // Perform the left rotation
-        } else { // The next larger element is in the left subtree of the right child
-            _root->children[RIGHT] = _RR_Rotate(_root->children[RIGHT]);
-            _root = _LL_Rotate(_root);
-        }
+        // The next larger element is the leftmost node of the right subtree
+        _root->children[RIGHT] = _getMinimumAndSplay(_root->children[RIGHT]);
+        _root = _LL_Rotate(_root);
         return _root;
     }
     
-    // Rotate the tree so that the next smaller element becomes the root
+    // Rotate the tree so that the next smaller element becomes the root. Returns nullptr (and leaves the tree as it is)
+    // if the root is the smallest.
     value_type* _rotateToNextSmaller() const noexcept {
-        // If there's no left subtree, there's no next smaller element
-        if (!_root || !_root->children[LEFT])
-            return _root;
+        if (!_root->children[LEFT])
+            return nullptr;
         
-        // The left child with no right child is the next smaller element
-        if (!_root->children[LEFT]->children[RIGHT]) {
-            _root = _RR_Rotate(_root); // Perform the right rotation
-        } else { // The next smaller element is in the right subtree of the left child
-            _root->children[LEFT] = _LL_Rotate(_root->children[LEFT]);
-            _root = _RR_Rotate(_root);
-        }
+        // The next smaller element is the rightmost node of the left subtree
+        _root->children[LEFT] = _getMaximumAndSplay(_root->children[LEFT]);
+        _root = _RR_Rotate(_root);
         return _root;
     }
 };
