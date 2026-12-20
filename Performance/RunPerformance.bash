@@ -42,6 +42,15 @@ fi
 
 SAMPLE_FILE="../sample_data.txt"
 
+# On Linux the counters only work on one core type and the timings are only meaningful on one
+# pinned core, so refuse to run unpinned.
+if [ "$(uname)" = "Linux" ] && [ -z "$RUN_PREFIX" ]
+then
+    echo "RUN_PREFIX is not set. Pin the run to one core, for example:"
+    echo "    RUN_PREFIX=\"taskset -c 2\" ./RunPerformance.bash ../build/FlashRadixTreeWithSplay"
+    exit 1
+fi
+
 #clear benchmark folder contents
 mkdir -p benchmarks
 rm -f benchmarks/*
@@ -52,5 +61,5 @@ for ((i = 1; i <= 301; i += 50));
 do
 echo "Running $RUN_PREFIX $BINARY -f $SAMPLE_FILE -m $i -t > benchmarks/multiplier_$i.txt"
 
-$RUN_PREFIX "$BINARY" -f $SAMPLE_FILE -m $i -t > benchmarks/multiplier_$i.txt
+$RUN_PREFIX "$BINARY" -f $SAMPLE_FILE -m $i -t > benchmarks/multiplier_$i.txt || exit 1
 done

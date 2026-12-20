@@ -209,6 +209,10 @@ bool runPerformance(int messageSize, const std::string& sampled_data_file)
         symbols.push_back(newLine);
     }
     file.close();
+    if (symbols.empty()) {
+        std::cerr << "No symbols read from '" << sampled_data_file << "' (missing or empty file); use -f to name the sample data file" << std::endl;
+        return false;
+    }
     
     //find the count of top 10% of keys used to give an idea of the distribution
     std::unordered_map<std::string, unsigned int> counts;
@@ -564,7 +568,13 @@ bool runPerformance(int messageSize, const std::string& sampled_data_file)
 
 int main(int argc, const char * argv[]) {
     
+#if defined(FRT_SAMPLE_DATA)
+    std::string sample_data_file = FRT_SAMPLE_DATA;   // set by CMake: sample_data.txt in the source tree
+#elif defined(__APPLE__)
     std::string sample_data_file = "/Users/matthew/Documents/Code/CPP/FlashRadixTree/FlashRadixTree/sample_data.txt";
+#else
+    std::string sample_data_file = "sample_data.txt";
+#endif
     int messageMultiplier = 1;
     bool runUnitTests = true;
     //parse out the sample data file and message size multiplier both are optional.
@@ -588,8 +598,12 @@ int main(int argc, const char * argv[]) {
             std::cout << "Usage: " << argv[0] << " [-m messageMultiplier] [-f sample_data_file] [-t] [-h]" << std::endl;
             std::cout << "Options:" << std::endl;
             std::cout << "-m messageMultiplier: The number of times to repeat the sample data file. Default is 1." << std::endl;
-            std::cout << "-f sample_data_file: The file to read the sample data from. Default is sample_data.txt." << std::endl;
+            std::cout << "-f sample_data_file: The file to read the sample data from. Default is the sample_data.txt of the source tree." << std::endl;
+#if defined(__linux__)
+            std::cout << "-t: Run the per-operation timings instead of the unit tests (needs perf_event_open access and a process pinned to one core type, e.g. taskset -c 2)." << std::endl;
+#else
             std::cout << "-t: Do not run unit tests." << std::endl;
+#endif
             std::cout << "-h: Display this help message." << std::endl;
             return 0;
         }

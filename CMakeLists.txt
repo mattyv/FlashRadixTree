@@ -17,6 +17,9 @@ add_executable(FlashRadixTree main.cpp)
 # Add another executable with USE_SPLAY_TREE defined
 add_executable(FlashRadixTreeWithSplay main.cpp) # Use the same main.cpp file
 target_compile_definitions(FlashRadixTreeWithSplay PRIVATE USE_SPLAY_TREE=1)
+# default sample data file for -t
+target_compile_definitions(FlashRadixTree PRIVATE FRT_SAMPLE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/sample_data.txt")
+target_compile_definitions(FlashRadixTreeWithSplay PRIVATE FRT_SAMPLE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/sample_data.txt")
 
 # Set compiler flags for Release build (including -O3 optimization)
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
