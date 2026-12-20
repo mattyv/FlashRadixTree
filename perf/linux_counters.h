@@ -10,18 +10,19 @@
 // kernel.perf_event_paranoid <= 2 and no root. One pinned event group:
 //   cycles (leader), branches, branch misses, instructions
 //
-// Reading: rdpmc through each event's perf mmap page (the documented seqlock loop,
-// perf_event_mmap_page: lock/index/offset/pmc_width/cap_user_rdpmc). If rdpmc is not
-// available (or FRT_COUNTERS=read is set) one read() of the group is used instead.
+// Reading: one read() of the group per sample (default). It is exact: the counters count
+// user space only, so the syscall itself adds a constant, zero-spread bias.
+// Opt-in: FRT_COUNTERS=rdpmc reads through each event's perf mmap page (the documented
+// seqlock loop) with lower overhead, but rdpmc is not serializing, so it under-counts
+// short calls by tens of cycles and instructions with per-sample jitter. Do not use it
+// to time short operations. Falls back to read() if rdpmc is unavailable.
 // Both give absolute counts since setup; callers subtract two samples.
 //
-// Overhead: an empty get_counters() pair is not free, and the cost is NOT subtracted
-// setup_performance_counters() measures it and prints min and
-// median instructions and cycles to stderr. Measured on an i7-13700 P-core (user-space
-// counts, one pair of back-to-back get_counters() calls):
-//   rdpmc : about 119 instructions, about 55 cycles (min 65-100 instructions, 43-47 cycles)
-//   read(): 42 instructions, 103 cycles
-// i.e. rdpmc roughly halves the cycle bias but adds instructions (four rdpmc loops).
+// Overhead: an empty get_counters() pair is not free, and the cost is NOT subtracted.
+// setup_performance_counters() measures it and prints min and median instructions and
+// cycles to stderr (with read() it is constant; on an i7-13700 P-core about 103 cycles
+// and 42-64 instructions, plus the measured code's own cost). With rdpmc the empty pair
+// looks cheaper (about 55 cycles) but that is the under-counting, not accuracy.
 //
 // The process must stay on one core type: on hybrid Intel CPUs the events belong to
 // one PMU (cpu_core or cpu_atom). Setup refuses to run unless every CPU the process may
@@ -168,6 +169,7 @@ struct State {
   bool use_rdpmc = false;
   bool ready = false;
   uint64_t pmu_type = 0;
+  const char *pmu_name = "cpu";
 };
 inline State &state() { static State s; return s; }
 
@@ -216,7 +218,7 @@ inline bool read_file(const std::string &path, std::string &out) {
 // opened for. Finds the PMU (cpu_core / cpu_atom) of the CPU we are on, requires that every CPU
 // in our affinity mask belongs to it, and returns its type id (to go in the upper 32 bits of
 // config). Returns 0 on a non-hybrid machine.
-inline uint64_t hybrid_pmu_type_checked() {
+inline uint64_t hybrid_pmu_type_checked(const char *&pmu_name) {
   const int cpu = sched_getcpu();
   cpu_set_t allowed;
   CPU_ZERO(&allowed);
@@ -230,15 +232,21 @@ inline uint64_t hybrid_pmu_type_checked() {
     if (have_mask) {
       for (int c = 0; c < CPU_SETSIZE; ++c) {
         if (CPU_ISSET(c, &allowed) && std::find(cpus.begin(), cpus.end(), c) == cpus.end()) {
+          std::string core_list, atom_list;
+          read_file("/sys/bus/event_source/devices/cpu_core/cpus", core_list);
+          read_file("/sys/bus/event_source/devices/cpu_atom/cpus", atom_list);
+          for (std::string *l : {&core_list, &atom_list}) l->erase(l->find_last_not_of(" \n") + 1);
+          const std::vector<int> core_cpus = parse_cpu_list(core_list);
           fprintf(stderr,
                   "linux_counters: this is a hybrid CPU and the process may run on CPU %d, which is not a %s core.\n"
-                  "  The counters only work on one core type, so pin the process to %s cores (CPUs %s),\n"
-                  "  e.g. taskset -c %d ./FlashRadixTree ...\n",
-                  c, pmu, pmu, cpus_txt.substr(0, cpus_txt.find('\n')).c_str(), cpus.front());
+                  "  The counters only work on one core type. cpu_core (P) CPUs: %s; cpu_atom (E) CPUs: %s.\n"
+                  "  Pin the process to one P-core, e.g. taskset -c %d ./FlashRadixTree ...\n",
+                  c, pmu, core_list.c_str(), atom_list.c_str(), core_cpus.empty() ? cpus.front() : core_cpus.front());
           exit(EXIT_FAILURE);
         }
       }
     }
+    pmu_name = pmu;
     return strtoull(type_txt.c_str(), nullptr, 10);
   }
   return 0;
@@ -263,6 +271,7 @@ inline GroupRead group_read() {
   GroupRead r;
   ssize_t n = read(state().fd[0], &r, sizeof(r));
   if (n < 0) die("read", errno);
+  if (n == 0) die_msg("counters not scheduled (pinned group in error state)");
   if (n != static_cast<ssize_t>(sizeof(r)) || r.nr != kNumEvents) die("read (short read)", 0);
   return r;
 }
@@ -279,12 +288,15 @@ inline void atexit_check() {
   GroupRead r;
   ssize_t n = read(state().fd[0], &r, sizeof(r));
   if (n != static_cast<ssize_t>(sizeof(r)) || r.nr != kNumEvents) {
-    fprintf(stderr, "linux_counters: final counter read failed\n");
+    fprintf(stderr, n == 0 ? "linux_counters: counters not scheduled (pinned group in error state)\n"
+                           : "linux_counters: final counter read failed\n");
+    fflush(nullptr);
     _Exit(EXIT_FAILURE);
   }
   if (r.time_running + r.time_enabled / 1000 + 1000 < r.time_enabled) {
     fprintf(stderr, "linux_counters: the counter group was not scheduled for part of the run "
                     "(time_running < time_enabled); results are invalid\n");
+    fflush(nullptr);
     _Exit(EXIT_FAILURE);
   }
 }
@@ -341,14 +353,14 @@ inline void setup_performance_counters() {
   static const uint64_t configs[kNumEvents] = {
       PERF_COUNT_HW_CPU_CYCLES, PERF_COUNT_HW_BRANCH_INSTRUCTIONS,
       PERF_COUNT_HW_BRANCH_MISSES, PERF_COUNT_HW_INSTRUCTIONS};  // order = GroupRead::value
-  s.pmu_type = hybrid_pmu_type_checked();
+  s.pmu_type = hybrid_pmu_type_checked(s.pmu_name);
   for (int i = 0; i < kNumEvents; ++i) {
     s.fd[i] = open_event(configs[i] | (s.pmu_type << 32), i == 0 ? -1 : s.fd[0]);
     if (s.fd[i] == -1) die("perf_event_open", errno);
   }
   const char *method = getenv("FRT_COUNTERS");
-  const bool force_read = method && strcmp(method, "read") == 0;
-  if (!force_read) {
+  const bool want_rdpmc = method && strcmp(method, "rdpmc") == 0;
+  if (want_rdpmc) {
     const size_t len = static_cast<size_t>(sysconf(_SC_PAGESIZE));
     bool all = true;
     for (int i = 0; i < kNumEvents; ++i) {
@@ -387,7 +399,7 @@ inline void setup_performance_counters() {
   fprintf(stderr,
           "linux_counters: method=%s pmu=%s; empty get_counters() pair (included in every sample, not subtracted): "
           "instructions min %.0f median %.0f, cycles min %.0f median %.0f\n",
-          s.use_rdpmc ? "rdpmc" : "read()", s.pmu_type ? "hybrid" : "cpu", ins.front(), ins[kPairs / 2],
+          s.use_rdpmc ? "rdpmc" : "read()", s.pmu_name, ins.front(), ins[kPairs / 2],
           cyc.front(), cyc[kPairs / 2]);
 }
 

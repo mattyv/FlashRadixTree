@@ -589,6 +589,9 @@ int main(int argc, const char * argv[]) {
             if (i + 1 < argc) {
                 i++;
                 sample_data_file = argv[i];
+            } else {
+                std::cerr << "-f needs a file name" << std::endl;
+                return 1;
             }
         }
         else if (strcmp(argv[i], "-t") == 0) {
