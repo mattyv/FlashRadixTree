@@ -3,9 +3,9 @@
 // so frequent keys are looked up often); insert/iterate/erase run over the unique keys in order of first appearance,
 // value of unique[i] = i.
 //
-// Differences from bench_linux: insert builds a fresh container each time (bench_linux reuses one container over
-// 1000 cycles); iterate uses the same fold h = h*1000003 + (v+1) but is checked against the sorted-key order only for
-// the ordered containers (std::unordered_map has no order, it is checked by count and value sum).
+// Differences from bench_linux: each benchmark repeats its own operation rather than cycling insert, find, iterate and
+// erase in one loop; iterate uses the same fold h = h*1000003 + (v+1) but is checked against the sorted-key order only
+// for the ordered containers (std::unordered_map has no order, it is checked by count and value sum).
 //
 //   FRT_KEYS  key file (default sample_data.txt)
 //   FRT_MULT  comma separated positive integers, duplicates ignored (default 1,17,51)
