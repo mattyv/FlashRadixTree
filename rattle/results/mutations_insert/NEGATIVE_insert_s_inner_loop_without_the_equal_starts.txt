@@ -1,0 +1,60 @@
+MUTATION: NEGATIVE insert's inner loop without the equal starts
+--- replaced:
+      × (take now.common now.remaining.now ≡ take now.common now.edge.now);
+--- with:
+      × (now.common ≡ now.common);
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (173 packages loaded, 8164 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[47 / 86] checking cached actions
+[79 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: list a lemma about the terms that it did not look into, or the instance that you need, `grind (h a)`; list the hypothesis that the call needs, or take `only` out
+    --> flash_radix_tree/proofs/Tree.antt:1462:24
+     |
+1462 |                       (grind only (way.loop-common.invariant.2, way.as_slice-edge.ensures.value, read_3)) in
+     |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      under `only` the hypotheses are just those that the goal binds: `grind` found no proof. It did not look into `Rattle.flash_radix_tree.crate.proofs.Shape.child_found`, `values known.loop-remaining.self-nodes`, whether `take way.loop-common.common known.loop-remaining.remaining.now`
+      is `take way.loop-common.common (Rattle.flash_radix_tree.crate.proofs.Shape.child_found (find (values known.loop-remaining.self-nodes)) known.loop-remaining.current.address known.element-remaining.value way.in-Some.field-0 (seeking known.args.self.old.root known.loop-remaining.self-first_word known.args…`
+      nor every instance of a hypothesis that holds for all values of a variable, so these may not break the goal: the goal fails, where it asks for `take way.loop-common.common known.loop-remaining.remaining.now ≡ take way.loop-common.common (Rattle.flash_radix_tree.crate.proofs.Shape.child_found (find (values known.loop-remaining.self-nodes)) known.loop-remaining.current.address
+        known.element-remaining.value way.in-Some.field-0 (seeking known.args.self.old.root known.loop-remaining.self-first_word known.args.self.old.size known.loop-remaini…`
+      at `known.loop-remaining.value` = `some x10`, `heap known.loop-remaining.self-nodes 0` = `none`, `known.loop-remaining.inserted.address` = `0`, `known.loop-remaining.self-first_word.address` = `0`, and 4 more terms
+
+error: list a lemma about the terms that it did not look into, or the instance that you need, `grind (h a)`; list the hypothesis that the call needs, or take `only` out
+    --> flash_radix_tree/proofs/Tree.antt:1705:17
+     |
+1705 |                (grind only (known.loop-common.invariant.2, known.as_slice-edge.ensures.value, read_3)) in
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      under `only` the hypotheses are just those that the goal binds: `grind` found no proof. It did not look into `Rattle.flash_radix_tree.crate.proofs.Shape.child_found`, `values known.loop-remaining.self-nodes`, whether `take known.loop-common.common known.loop-remaining.remaining.now`
+      is `take known.loop-common.common (Rattle.flash_radix_tree.crate.proofs.Shape.child_found (find (values known.loop-remaining.self-nodes)) known.loop-remaining.current.address known.element-remaining.value known.in-Some.field-0 (seeking known.args.self.old.root known.loop-remaining.self-first_word known.…`
+      nor every instance of a hypothesis that holds for all values of a variable, so these may not break the goal: the goal fails, where it asks for `take known.loop-common.common known.loop-remaining.remaining.now ≡ take known.loop-common.common (Rattle.flash_radix_tree.crate.proofs.Shape.child_found (find (values known.loop-remaining.self-nodes)) known.loop-remaining.current.address
+        known.element-remaining.value known.in-Some.field-0 (seeking known.args.self.old.root known.loop-remaining.self-first_word known.args.self.old.size known.loop-r…`
+      at `known.loop-remaining.value` = `some x9`, `heap known.loop-remaining.self-nodes 0` = `none`, `known.loop-remaining.inserted.address` = `0`, `known.loop-remaining.self-first_word.address` = `0`, and 4 more terms
+
+error: list a lemma about the terms that it did not look into, or the instance that you need, `grind (h a)`; list the hypothesis that the call needs, or take `only` out
+    --> flash_radix_tree/proofs/Tree.antt:1819:11
+     |
+1819 |           grind only (same, known.loop-common.invariant.2, known.as_slice-edge.ensures.value, read_3))
+     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      under `only` the hypotheses are just those that the goal binds: `grind` found no proof. It did not look into `take known.loop-common.common e.value.prefix`, `take known.loop-common.common known.loop-remaining.remaining.now`
+      whether `take known.loop-common.common known.loop-remaining.remaining.now` is `take known.loop-common.common e.value.prefix`
+      nor every instance of a hypothesis that holds for all values of a variable, so these may not break the goal: the goal fails, where it asks for `take known.loop-common.common known.loop-remaining.remaining.now ≡ take known.loop-common.common e.value.prefix`
+      at `known.loop-remaining.value` = `some x14`, `heap known.loop-remaining.self-nodes 0` = `none`, `known.loop-remaining.inserted.address` = `0`, `known.loop-remaining.self-first_word.address` = `0`, and 3 more terms
+
+found 3 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.762s, Critical Path: 6.68s
+INFO: 4 processes: 81 action cache hit, 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

@@ -1,0 +1,267 @@
+MUTATION: NEGATIVE invariant is IsTree only, as before: clear and drop can't keep it
+--- replaced:
+    ghost shaped: { specs.tree.IsWhole root first_word size nodes },
+--- with:
+    ghost shaped: { specs.tree.IsTree root first_word size nodes },
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (175 packages loaded, 8194 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+   --> flash_radix_tree/proofs/Tree.antt:407:161
+    |
+407 |         let (_, (key, shape), _, _, _) = rooted_tree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes known.ranges.self-invariant.shaped real in
+    |                                                                                                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.now.root.address 0 × Path ℕ known.args.self.now.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (expected) and `AreApart known.args.self.now.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      but this has type `IsTree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+   --> flash_radix_tree/proofs/Tree.antt:424:156
+    |
+424 |     let (_, (key, shape), _, _, _) = found_tree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes known.ranges.self-invariant.shaped known.loop-current.current found_here in
+    |                                                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.now.root.address 0 × Path ℕ known.args.self.now.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (expected) and `AreApart known.args.self.now.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      but this has type `IsTree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+   --> flash_radix_tree/proofs/Tree.antt:440:156
+    |
+440 |     let (_, (key, shape), _, _, _) = found_tree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes known.ranges.self-invariant.shaped known.loop-current.current found_here in
+    |                                                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.now.root.address 0 × Path ℕ known.args.self.now.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (expected) and `AreApart known.args.self.now.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      but this has type `IsTree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+   --> flash_radix_tree/proofs/Tree.antt:455:161
+    |
+455 |         let (_, (key, shape), _, _, _) = rooted_tree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes known.ranges.self-invariant.shaped real in
+    |                                                                                                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.now.root.address 0 × Path ℕ known.args.self.now.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (expected) and `AreApart known.args.self.now.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      but this has type `IsTree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+   --> flash_radix_tree/proofs/Tree.antt:472:156
+    |
+472 |     let (_, (key, shape), _, _, _) = found_tree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes known.ranges.self-invariant.shaped known.loop-current.current found_here in
+    |                                                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.now.root.address 0 × Path ℕ known.args.self.now.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (expected) and `AreApart known.args.self.now.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      but this has type `IsTree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+   --> flash_radix_tree/proofs/Tree.antt:488:156
+    |
+488 |     let (_, (key, shape), _, _, _) = found_tree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes known.ranges.self-invariant.shaped known.loop-current.current found_here in
+    |                                                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.now.root.address 0 × Path ℕ known.args.self.now.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (expected) and `AreApart known.args.self.now.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      but this has type `IsTree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+   --> flash_radix_tree/proofs/Tree.antt:502:195
+    |
+502 |     first_in_list known.args.self.now.nodes known.args.self.now.first_word (whole_list known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes known.ranges.self-invariant.shaped)
+    |                                                                                                                                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.now.root.address 0 × Path ℕ known.args.self.now.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (expected) and `AreApart known.args.self.now.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.now.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      but this has type `IsTree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+   --> flash_radix_tree/proofs/Tree.antt:606:46
+    |
+606 |           known.args.self.now.tree.now.nodes known.ranges.self-tree-invariant.shaped known.loop-at.at held in
+    |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types first differ where one has `◌⊎◌ {0, 0} (Path ℕ (known.at-get_at-node-requires-clause-held.before.before).at-loop-at-init…[3936 bytes]…ue)) → O …[cut: the text would exceed the display's cap]`
+      (expected) and the other has `(elim (known.at-get_at-node-requires-clause-held.before.before).at-loop-at-init.before.args.self.now.tree.now.nodes as (λ x. Type 0) [ [] ↦ Unit {0} | ◌∷◌ it (rest → hrest) ↦ (elim rest as (λ x. Type 0) [ [] ↦ Unit {0} | ◌∷◌ it' (rest' → hrest') ↦ (Path ℕ it.address.address it'.address.address → ⊥) × hrest' ]) × hrest ])`
+      (found)
+      expected type `IsWhole known.args.self.now.tree.now.root known.args.self.now.tree.now.first_word known.args.self.now.tree.now.size known.args.self.now.tree.now.nodes`
+      but this has type `IsTree known.args.self.now.tree.now.root known.args.self.now.tree.now.first_word known.args.self.now.tree.now.size known.args.self.now.tree.now.nodes`
+
+error: `inr`, a constructor of `◌⊎◌`, is checked against `IsTree known.insert-root.result known.null_mut-2.result 0 known.borrow-apart.new`, which is not a data type
+   --> flash_radix_tree/proofs/Tree.antt:629:11
+    |
+629 |           inr
+    |           ^^^
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+    --> flash_radix_tree/proofs/Tree.antt:1725:135
+     |
+1725 |     let tree = rooted_tree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes known.ranges.self-invariant.shaped
+     |                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.old.root.address 0 × Path ℕ known.args.self.old.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (expected) and `AreApart known.args.self.old.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      but this has type `IsTree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+    --> flash_radix_tree/proofs/Tree.antt:1742:135
+     |
+1742 |     let tree = rooted_tree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes known.ranges.self-invariant.shaped
+     |                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.old.root.address 0 × Path ℕ known.args.self.old.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (expected) and `AreApart known.args.self.old.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      but this has type `IsTree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+    --> flash_radix_tree/proofs/Tree.antt:1767:135
+     |
+1767 |     let tree = rooted_tree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes known.ranges.self-invariant.shaped
+     |                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.old.root.address 0 × Path ℕ known.args.self.old.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (expected) and `AreApart known.args.self.old.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      but this has type `IsTree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+    --> flash_radix_tree/proofs/Tree.antt:1783:135
+     |
+1783 |     let tree = rooted_tree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes known.ranges.self-invariant.shaped
+     |                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.old.root.address 0 × Path ℕ known.args.self.old.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (expected) and `AreApart known.args.self.old.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      but this has type `IsTree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+    --> flash_radix_tree/proofs/Tree.antt:1798:135
+     |
+1798 |     let tree = rooted_tree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes known.ranges.self-invariant.shaped
+     |                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.old.root.address 0 × Path ℕ known.args.self.old.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (expected) and `AreApart known.args.self.old.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      but this has type `IsTree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+    --> flash_radix_tree/proofs/Tree.antt:1833:135
+     |
+1833 |     let tree = rooted_tree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes known.ranges.self-invariant.shaped
+     |                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.old.root.address 0 × Path ℕ known.args.self.old.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (expected) and `AreApart known.args.self.old.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      but this has type `IsTree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: `inr`, a constructor of `◌⊎◌`, is checked against `IsTree known.args.self.old.root known.borrow-unlink_word-2.new (known.args.self.old.size - 1) known.borrow-get_mut_at.new`
+    --> flash_radix_tree/proofs/Tree.antt:1886:11
+     |
+1886 |           inr
+     |           ^^^
+      which is not a data type
+
+error: `inr`, a constructor of `◌⊎◌`, is checked against `IsTree known.args.self.old.root known.if-children-eq0.self-first_word (known.args.self.old.size - 1) known.if-children-eq0.self-nodes`
+    --> flash_radix_tree/proofs/Tree.antt:2044:11
+     |
+2044 |           inr
+     |           ^^^
+      which is not a data type
+
+error: as printed, the two types differ only where one has `IsWhole` (expected), at the start, and the other has `IsTree` (found)
+    --> flash_radix_tree/proofs/Tree.antt:2187:137
+     |
+2187 |                     unrooted known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes known.ranges.self-invariant.shaped
+     |                                                                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.self.old.root.address 0 × Path ℕ known.args.self.old.first_word.address 0 × …[3822 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (expected) and `AreApart known.args.self.old.nodes × ((x : ℕ → List ℕ) × (Path (Option (Entry (TreeNode gene…[3589 bytes]…ap (view {V = generics.V.Value}) known.args.self.old.nodes))`
+      (found)
+      expected type `IsWhole known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      but this has type `IsTree known.args.self.old.root known.args.self.old.first_word known.args.self.old.size known.args.self.old.nodes`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use view)
+
+error: `impl-FlashRadixTree-V-2-clear` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:272:5
+    |
+272 |     pub fn clear(&mut self)
+    |     ^
+      this-call : ThisCall
+      args : { self : MutValue (FlashRadixTree-Value generics.V.Value); }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.old; self-size : args.self.old.size < (address_space target); }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = args.self.old.root, result = is_null.result; }; }
+      if-not-is_null : { is : is_null.result ≡ false; }
+      borrow-free_all : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      -- no longer known: if-not-is_null, borrow-free_all
+      if-not-is_null : { self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); branch :
+      | inl way
+        if-not-is_null : { is : is_null.result ≡ false; }
+        borrow-free_all : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        free_all : { result : ⊤; ensures : ⟦freed : nodes.new ≡ []⟧ where nodes = { old = args.self.old.nodes; new = borrow-free_all.new; }; }
+        self-nodes-is : if-not-is_null.self-nodes ≡ borrow-free_all.new
+      | inr way
+        if-not-is_null : { is : is_null.result ≡ true; }
+        self-nodes-is : if-not-is_null.self-nodes ≡ args.self.old.nodes
+      }
+      null_mut-root : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut-root.result; }; }
+      null_mut-first_word : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut-first_word.result; }; }
+    goal invariant_of-self, line 280 : FlashRadixTree-invariant-as-written generics.V.Value { } { root = null_mut-root.result; first_word = null_mut-first_word.result; size = 0; nodes = if-not-is_null.self-nodes; }
+      -- the invariant of `FlashRadixTree` is ⟦shaped : specs.tree.IsTree root first_word size nodes⟧
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-clear-invariant_of-self-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-clear-invariant_of-self {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-clear-invariant_of-self-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-clear-invariant_of-self generics known = grind_qf
+
+found 19 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.587s, Critical Path: 6.34s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

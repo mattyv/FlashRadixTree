@@ -1,0 +1,143 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use
+    at_back, at_bound, at_front, at_set, at_set_other, at_set_same, at_take, drop_next, has_some,
+    swap_permutes, take_next
+from native.List use
+    elements, get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or, lengths, replicate, set
+from std.List use Perm, append-nil, append_assoc, map, reverse
+use std.List.Perm
+from std.Path use ap, subst, sym, ◌∙◌
+from Rattle.flash_radix_tree.crate.given use
+    impl-FlashRadixTree-V-2-find_exact-given, impl-FlashRadixTree-V-2-get_prefix-given,
+    absorb_only_child-given, free_all-given, impl-FlashRadixTree-V-2-erase-given, impl-FlashRadixTree-V-2-insert_rooted-given,
+    impl-FlashRadixTree-V-2-words-given, impl-Words-a-V-key-given, impl-Words-a-V-next-given,
+    last_in_subtree-given, prev_word_node-given
+from Rattle.flash_radix_tree.specs.Tree use
+    Found, IsAbove, IsBelow, IsClimbing, IsDropping, IsErasing, IsFirstEntry, IsInList, IsInserting, IsLastSoFar, IsPutting, IsSought, IsSeeking, IsStepping, IsTracing, MaybeHeld,
+    NoneBefore, Reparenting, heap, joined_back
+from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+from Rattle.edge.contracts use Edge-read-Hidden
+
+abbrev pub last_in_subtree {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → last_in_subtree-given {𝓁, _} generics
+last_in_subtree generics = record {
+  loop-last = λ now.
+      Found (heap now.nodes.now) now.node × IsBelow (heap now.nodes.now) now.args.node now.node
+      × IsLastSoFar (heap now.nodes.now) now.args.node now.node;
+}
+
+abbrev pub prev_word_node {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → prev_word_node-given {𝓁, _} generics
+prev_word_node generics = record {
+  loop-parent = λ now.
+      Found (heap now.nodes.now) now.current × IsAbove (heap now.nodes.now) now.args.node now.current
+      × NoneBefore (heap now.nodes.now) now.args.node now.current;
+}
+
+abbrev pub impl-FlashRadixTree-V-2-find_exact {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → impl-FlashRadixTree-V-2-find_exact-given {𝓁, _} generics
+impl-FlashRadixTree-V-2-find_exact generics = record {
+  loop-current = λ now.
+      (((now.current.address ≡ 0) × (now.self.now.root.address ≡ 0)) ⊎ Found (heap now.self.now.nodes) now.current)
+      × (now.seen < length now.key.now)
+      × (now.remaining.now ≡ drop now.seen now.key.now) × (get_elem? now.key.now now.seen ≡ Some now.key_prefix)
+      × IsSeeking (heap now.self.now.nodes) now.self.now.root now.current now.key.now now.remaining.now;
+}
+
+abbrev pub impl-FlashRadixTree-V-2-get_prefix {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → impl-FlashRadixTree-V-2-get_prefix-given {𝓁, _} generics
+impl-FlashRadixTree-V-2-get_prefix generics = record {
+  loop-current = λ now. (now.current.address ≢ 0 → Found (heap now.self.now.nodes) now.current)
+      × (now.seen < length now.key.now)
+      × (get_elem? now.key.now now.seen ≡ Some now.key_prefix)
+      × IsTracing (heap now.self.now.nodes) now.self.now.root now.current now.key.now now.seen;
+}
+
+abbrev pub impl-FlashRadixTree-V-2-words {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → impl-FlashRadixTree-V-2-words-given {𝓁, _} generics
+impl-FlashRadixTree-V-2-words generics = record {
+  loop-node = λ now. IsInList now.self.now.nodes now.self.now.first_word now.node
+      × IsFirstEntry now.self.now.root now.self.now.first_word now.self.now.nodes now.node;
+}
+
+abbrev pub impl-Words-a-V-next {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → impl-Words-a-V-next-given {𝓁, _} generics
+impl-Words-a-V-next generics = record {
+  loop-at = λ now. IsInList now.tree.now.nodes now.tree.now.first_word now.at
+      × IsStepping now.tree.now.root now.tree.now.first_word now.tree.now.nodes now.args.self.old.node now.args.self.old.last now.at;
+}
+
+abbrev pub impl-Words-a-V-key {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → impl-Words-a-V-key-given {𝓁, _} generics
+impl-Words-a-V-key generics = record {
+  loop-at = λ now. MaybeHeld now.tree.now.nodes now.at
+      × IsClimbing (heap now.tree.now.nodes) now.self.now.last now.at now.edges;
+  loop-i = λ now. (now.i ≤ length now.edges) × (now.key ≡ joined_back (drop now.i now.edges));
+}
+
+abbrev pub impl-FlashRadixTree-V-2-insert_rooted {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → impl-FlashRadixTree-V-2-insert_rooted-given {𝓁, _} generics
+impl-FlashRadixTree-V-2-insert_rooted generics = record {
+  loop-remaining = λ now.
+      IsInserting now.self.old.root now.self.old.first_word now.self.old.size now.self.old.nodes now.current
+        now.value now.inserted now.remaining.now
+      × IsPutting now.self.old.root now.args.self.old.first_word now.self.old.first_word now.args.self.old.nodes
+          now.self.old.nodes now.current now.value now.inserted now.args.key.now now.remaining.now now.args.value;
+  loop-common = λ now.
+      (now.common ≤ length now.remaining.now) × (now.common ≤ length now.edge.now)
+      × (take now.common now.remaining.now ≡ take now.common now.edge.now);
+}
+
+abbrev pub absorb_only_child {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → absorb_only_child-given {𝓁, _} generics
+absorb_only_child generics = record {
+  loop-grandchild = λ now.
+      Reparenting now.nodes-initial.old now.nodes.old now.children now.grandchild-iterator.left now.node
+      × (now.grandchild-iterator.len ≡ length now.grandchild-iterator.left);
+}
+
+abbrev pub impl-FlashRadixTree-V-2-erase {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → impl-FlashRadixTree-V-2-erase-given {𝓁, _} generics
+impl-FlashRadixTree-V-2-erase generics = record {
+  loop-current = λ now.
+      IsErasing (heap now.self.old.nodes) now.current now.parent now.key.now now.remaining.now
+      × IsSought now.self.old.root now.self.old.first_word now.self.old.nodes now.current now.key.now
+          now.remaining.now;
+}
+
+abbrev pub free_all {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → (generics : _) → free_all-given {𝓁, _} generics
+free_all generics = record {
+  loop-pending = λ now. IsDropping now.nodes.old now.pending [];
+  loop-child = λ now. IsDropping now.nodes.old now.pending now.child-iterator.left
+      × (now.child-iterator.len ≡ length now.child-iterator.left);
+}

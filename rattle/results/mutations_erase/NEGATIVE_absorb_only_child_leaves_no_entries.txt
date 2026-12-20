@@ -1,0 +1,74 @@
+MUTATION: NEGATIVE absorb_only_child leaves no entries
+--- replaced:
+        → specs.tree.Stands root first_word.new nodes.new es
+    }
+--- with:
+        → specs.tree.Stands root first_word.new nodes.new []
+    }
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8352 targets configured).
+[1 / 1] no actions running
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 163 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: as printed, the two types differ only where one has `[]` (expected), right after `Stands root known.args.first_word.new known.args.nodes.new`, and the other has `es` (found)
+    --> flash_radix_tree/proofs/Tree.antt:2342:11
+     |
+2342 |           done new (values_same known.args.nodes.old new way.take_place.ensures.kept) way.take_place.ensures.apart
+     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the first 4096 bytes of the two types are identical
+      expected type `Stands root known.args.first_word.new known.args.nodes.new []`, but this has type `Stands root known.args.first_word.new known.args.nodes.new es`
+
+error: replace the `_` at 3079:134 with the term it stands for — `grind`: the type of the hypothesis `at_end` is not yet determined
+    --> flash_radix_tree/proofs/Tree.antt:3120:18
+     |
+3120 |             inr (grind only (known.end-self, at_end))
+     |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      it mentions ?11 (the term `fit way.borrow-absorb_only_child-else-children-eq0-2.new…`, whose type antt has not confirmed), which waits for ?1 (`_`). `grind` goes by that, and waits until it is known
+      (open too, and to be written unless that decides them: the `_` at 3078:66, the `_` at 3080:129)
+
+error: `absorb_only_child` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:219:1
+    |
+219 | pub(crate) fn absorb_only_child<V: Drop>(
+    | ^
+    given loop-grandchild : (absorb_only_child-loop-grandchild generics) → Type κ
+      -- absorb_only_child-loop-grandchild generics is { this-call : ThisCall; args : { nodes : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); first_word : MutValue PointerValue; node : PointerValue; }; nodes : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); nodes-initial : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); node : PointerValue; child : PointerValue; value : option-Option-Value generics.V.Value; prefix : Edge-Value; children : collections-btree_map-BTreeMap-Value ℕ PointerValue; grandchild-iterator : collections-btree_map-iter-Iter-Value ℕ PointerValue; grandchild-iterator-initial : collections-btree_map-iter-Iter-Value ℕ PointerValue; }
+      this-call : ThisCall
+      args : { nodes : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); first_word : MutValue PointerValue; node : PointerValue; }
+      requires : ⟦lone : (root : specs.words.Pointer) × (size : ℕ) × specs.tree.IsLone root first_word.old size nodes.old node⟧ where nodes = args.nodes, first_word = args.first_word, node = args.node
+      get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.nodes.old; }, at = args.node, result = get_at.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      first_key_value : { result : option-Option-Value (TupleOf (cons (RefValue ℕ) (cons (RefValue PointerValue) nil))); ensures : { value : ⟦elim result [ Some it ↦ Some (it.0.now, it.1.now) | None ↦ None ] ≡ specs.btree.get_elem? (specs.btree.entries self.now) 0⟧ where self = { now = fields_of-value.value.children; }, result = first_key_value.result; }; range-variants : { Some : (this-field-0 : TupleOf (cons (RefValue ℕ) (cons (RefValue PointerValue) nil))) → (first_key_value.result ≡ option-Option-make-Some (TupleOf (cons (RefValue ℕ) (cons (RefValue PointerValue) nil))) this-field-0) → this-field-0.0.now < (2 ^ 8); }; }
+      in-None : { is : first_key_value.result ≡ option-Option-make-None (TupleOf (cons (RefValue ℕ) (cons (RefValue PointerValue) nil))); }
+      end-first_word : args.first_word.new ≡ args.first_word.old
+      end-nodes : args.nodes.new ≡ args.nodes.old
+    goal returns-in-None-clause-same, line 240 : ⟦(root : specs.words.Pointer) (size : ℕ) (es : specs.model.Entries V) → specs.tree.IsLone root first_word.old size nodes.old node → specs.tree.Stands root first_word.old nodes.old es → specs.tree.Stands root first_word.new nodes.new []⟧ where nodes = args.nodes, first_word = args.first_word, node = args.node
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use absorb_only_child-returns-in-None-clause-same-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub absorb_only_child-returns-in-None-clause-same {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → absorb_only_child-returns-in-None-clause-same-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      absorb_only_child-returns-in-None-clause-same generics known = grind_qf
+
+found 3 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+[85 / 86] checking cached actions
+INFO: Elapsed time: 11.357s, Critical Path: 8.24s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

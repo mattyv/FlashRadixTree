@@ -1,0 +1,422 @@
+//! FlashRadixTree, ported from C++ (FlashRadixTree.hpp): an ordered map from byte strings to values, stored as a
+//! radix (prefix-compressed) tree. Each node holds the edge's bytes, an optional value, and its children in an
+//! ordered map keyed by the first byte of each child's edge.
+//!
+//! A contract sees the tree as the sorted list of its entries, `specs.Entries V`. See NOTES.md for what differs from
+//! the C++ and why. Nothing here has been compiled: see NOTES.md for the lines that are guesses.
+
+use core::marker::Model;
+use core::mem;
+use std::collections::BTreeMap;
+use std::collections::btree_map;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Nodes
+
+/// C++ `FlashRadixTreeNode`, without `next`, `prev`, `parent`, `deleted`, `isEndOfWord` and the cached full key.
+/// `isEndOfWord` is `value.is_some()`, which also saves a `Value::default()` for every inner node.
+#[derive(Drop)]
+struct Node<V> {
+    /// The bytes of the edge from the parent. The root's is empty, and no other node's is.
+    prefix: Vec<u8>,
+    value: Option<V>,
+    /// Keyed by the first byte of each child's `prefix`. C++ uses `std::map<char, unique_ptr<Node>>`.
+    children: BTreeMap<u8, Box<Node<V>>>,
+
+    ghost edges: { specs.Edges children },
+    ghost ordered: { specs.Ordered prefix value children },
+}
+
+impl<V> Model for Node<V> {
+    ghost Value = { specs.Shape V };
+    ghost Node = { λ prefix value children. specs.node prefix value children };
+    ghost any = { specs.blank };
+}
+
+/// What `erase_below` has to do to a child once it has erased a key beneath it (or at it).
+#[derive(Clone, Copy)]
+enum Repair {
+    Keep,
+    /// The child has no value and no children.
+    Remove,
+    /// The child has no value and one child, so the two merge into one edge.
+    Merge,
+}
+
+impl<V: Drop> Node<V> {
+    fn root() -> Node<V> {
+        Node { prefix: Vec::new(), value: None, children: BTreeMap::new() }
+    }
+
+    fn leaf(prefix: Vec<u8>, value: V) -> Node<V> {
+        Node { prefix, value: Some(value), children: BTreeMap::new() }
+    }
+
+    /// Adds `key` unless it is already there (the C++ keeps the old value). `key` isn't empty, and is what is left
+    /// of the whole key below this node. Returns whether it was added.
+    ///
+    /// C++ `_insert`'s three cases, in the same order: no child for the first byte (a new edge), an edge that only
+    /// partly matches (split it), and an edge that matches whole (go down, or land on the node).
+    fn insert_below(&mut self, key: &[u8], value: V) -> bool
+        requires { 0 < length key.now }
+    {
+        let first = key[0];
+        let child = match self.children.get_mut(&first) {
+            Some(child) => child,
+            None => {
+                let mut prefix = Vec::new();
+                prefix.extend_from_copies(key);
+                let _ = self.children.insert(first, Box::new(Node::leaf(prefix, value)));
+                return true;
+            }
+        };
+
+        let mut common = 0;
+        {
+            let edge = child.prefix.as_slice();
+            while common < key.len() && common < edge.len() && key[common] == edge[common] {
+                common += 1;
+            }
+        }
+
+        if common < child.prefix.len() {
+            // Split the edge. `child` stays where it is and keeps the common part. A new node takes the rest of
+            // its edge, its value and its children. (C++ makes the new node the upper one and re-parents the old.)
+            let rest = child.prefix.split_off(common);
+            let byte = rest[0];
+            let lower = Node {
+                prefix: rest,
+                value: mem::replace(&mut child.value, None),
+                children: mem::replace(&mut child.children, BTreeMap::new()),
+            };
+            let _ = child.children.insert(byte, Box::new(lower));
+        }
+
+        let below = &key[common..];
+        if below.is_empty() {
+            // The key ends on this node. C++ only handled a `deleted` one here and dropped the insert for any
+            // other node without a value, which is a bug (NOTES.md, deviation 1).
+            if child.value.is_some() {
+                return false;
+            }
+            child.value = Some(value);
+            return true;
+        }
+        child.insert_below(below, value)
+    }
+
+    /// Removes `key`, which isn't empty and is relative to this node's path. Returns whether it was there. Then
+    /// the child that held it is repaired, so that the tree stays compressed: a child with nothing in it goes, and
+    /// one with a single child and no value is merged with it. (C++ `_erase` Step 3, but written so that it
+    /// doesn't touch the node that it has just freed; NOTES.md, deviation 3.)
+    fn erase_below(&mut self, key: &[u8]) -> bool
+        requires { 0 < length key.now }
+    {
+        let first = key[0];
+        let repair = match self.children.get_mut(&first) {
+            None => return false,
+            Some(child) => {
+                if !key.starts_with(child.prefix.as_slice()) {
+                    return false;
+                }
+                let below = &key[child.prefix.len()..];
+                let erased = if below.is_empty() {
+                    if child.value.is_none() {
+                        return false;
+                    }
+                    child.value = None;
+                    true
+                } else {
+                    child.erase_below(below)
+                };
+                if !erased {
+                    return false;
+                }
+                if child.value.is_some() {
+                    Repair::Keep
+                } else {
+                    match child.children.len() {
+                        0 => Repair::Remove,
+                        1 => Repair::Merge,
+                        _ => Repair::Keep,
+                    }
+                }
+            }
+        };
+
+        match repair {
+            Repair::Keep => {}
+            Repair::Remove => {
+                let _ = self.children.remove(&first);
+            }
+            Repair::Merge => {
+                if let Some(child) = self.children.get_mut(&first) {
+                    child.absorb_only_child();
+                }
+            }
+        }
+        true
+    }
+
+    /// Joins this node, which has no value and one child, to that child: the edges are concatenated.
+    fn absorb_only_child(&mut self) {
+        if let Some((_, only)) = self.children.pop_first() {
+            let Node { prefix, value, children } = *only;
+            self.prefix.extend_from_copies(prefix.as_slice());
+            self.value = value;
+            self.children = children;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The tree
+
+/// An ordered map from byte strings to `V`. The empty key can't be stored, as in the C++.
+///
+/// The C++ chooses `MatchMode::Exact` or `MatchMode::Prefix` as a template parameter. Here, `find_exact` is the one
+/// and `get_prefix` the other, so a tree is built once and may be searched either way.
+#[derive(Drop)]
+pub struct FlashRadixTree<V> {
+    root: Node<V>,
+    size: usize,
+
+    ghost rooted: { specs.Rooted root },
+    ghost counted: { size ≡ length root.entries },
+}
+
+impl<V> Model for FlashRadixTree<V> {
+    ghost Value = { specs.Entries V };
+    ghost FlashRadixTree = { λ root size. root.entries };
+    ghost any = { [] };
+}
+
+impl<V: Drop> FlashRadixTree<V> {
+    pub fn new() -> FlashRadixTree<V>
+        ensures { result ≡ [] }
+    {
+        FlashRadixTree { root: Node::root(), size: 0 }
+    }
+
+    pub fn len(&self) -> usize
+        ensures { result ≡ length self.now }
+    {
+        self.size
+    }
+
+    pub fn is_empty(&self) -> bool
+        ensures { result ≡ eqb (length self.now) 0 }
+    {
+        self.size == 0
+    }
+
+    /// Adds the entry unless the key is there already or is empty, and says whether it did. The old value stays,
+    /// as in the C++ (`insert` returned `end()` and left the node alone).
+    pub fn insert(&mut self, key: &[u8], value: V) -> bool
+        ensures stored { self.new ≡ specs.added key.now value self.old }
+        ensures added { result ≡ specs.is_new key.now self.old }
+    {
+        if key.is_empty() {
+            return false;
+        }
+        let added = self.root.insert_below(key, value);
+        if added {
+            self.size = self.size.saturating_add(1);
+        }
+        added
+    }
+
+    /// `MatchMode::Exact`: the whole key is compared at each edge.
+    pub fn find_exact(&self, key: &[u8]) -> Option<&V>
+        ensures { specs.seen result ≡ specs.lookup self.now key.now }
+    {
+        if key.is_empty() {
+            return None;
+        }
+        let mut node = &self.root;
+        let mut seen = 0;
+        loop {
+            let child = match node.children.get(&key[seen]) {
+                Some(child) => child,
+                None => return None,
+            };
+            if !key[seen..].starts_with(child.prefix.as_slice()) {
+                return None;
+            }
+            seen += child.prefix.len();
+            if seen == key.len() {
+                return child.value.as_ref();
+            }
+            node = &**child;
+        }
+    }
+
+    /// `MatchMode::Prefix`: only the first byte of each edge is looked at, and an edge's other bytes are trusted.
+    /// A node with a value and no children is taken as the answer, and so is a node with a value whose edge is as
+    /// long as what is left of the key. That is right for any key that is in the tree, and a key that isn't may
+    /// give some other entry, or nothing. It is memory-safe either way.
+    pub fn get_prefix(&self, key: &[u8]) -> Option<&V>
+        ensures hit { (v : V) → specs.lookup self.now key.now ≡ Some v → specs.seen result ≡ Some v }
+        ensures stored { (v : V) → specs.seen result ≡ Some v → specs.Stored self.now v }
+    {
+        if key.is_empty() {
+            return None;
+        }
+        let mut node = &self.root;
+        let mut seen = 0;
+        loop {
+            let child = match node.children.get(&key[seen]) {
+                Some(child) => child,
+                None => return None,
+            };
+            if child.value.is_some() && (child.children.is_empty() || child.prefix.len() == key.len() - seen) {
+                return child.value.as_ref();
+            }
+            seen += child.prefix.len();
+            // C++ went round again with the same first byte here, which could land on a stranger. A key that is in
+            // the tree never gets here.
+            if seen >= key.len() {
+                return None;
+            }
+            node = &**child;
+        }
+    }
+
+    /// Removes the key, and says whether it was there. The value is dropped.
+    pub fn erase(&mut self, key: &[u8]) -> bool
+        ensures gone { self.new ≡ specs.without key.now self.old }
+        ensures was_there { result ≡ specs.has self.old key.now }
+    {
+        if key.is_empty() {
+            return false;
+        }
+        let erased = self.root.erase_below(key);
+        if erased {
+            self.size = self.size.saturating_sub(1);
+        }
+        erased
+    }
+
+    /// A cursor before the first entry. Call `next` to get each entry in key order.
+    pub fn cursor(&self) -> Cursor<'_, V>
+        ensures { result ≡ self.now }
+    {
+        let mut stack = Vec::new();
+        stack.push(Frame { children: self.root.children.iter(), key_len: 0 });
+        Cursor { stack, key: Vec::new() }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// In-order iteration
+
+/// Where a cursor is in one node's children.
+#[derive(Drop)]
+struct Frame<'a, V> {
+    children: btree_map::Iter<'a, u8, Box<Node<V>>>,
+    /// How many bytes of the cursor's key lead to this node.
+    key_len: usize,
+}
+
+impl<'a, V> Model for Frame<'a, V> {
+    ghost Value = { List (ℕ × specs.Shape V) × ℕ };
+    ghost Frame = { λ children key_len. (children.left, key_len) };
+    ghost any = { ([], 0) };
+}
+
+/// Walks the entries in increasing key order, which is a pre-order walk with the children in byte order. It keeps
+/// the key as it goes, in place of the C++'s `parent` pointers and its linked list of end-of-word nodes, which
+/// gave the wrong order unless keys were inserted in order (NOTES.md, deviation 2).
+///
+/// A contract sees a cursor as the entries that it has still to give.
+#[derive(Drop)]
+pub struct Cursor<'a, V> {
+    /// One frame for each node on the way down. The first is the root's.
+    stack: Vec<Frame<'a, V>>,
+    /// The path to the node that was last given.
+    key: Vec<u8>,
+
+    ghost bounded: { specs.KeyLens stack key },
+}
+
+impl<'a, V> Model for Cursor<'a, V> {
+    ghost Value = { specs.Entries V };
+    ghost Cursor = { λ stack key. specs.pending stack key };
+    ghost any = { [] };
+}
+
+impl<'a, V: Drop> Cursor<'a, V> {
+    /// The next entry, or `None` once they have all been given. The key lasts until the next call.
+    pub fn next(&mut self) -> Option<(&[u8], &V)>
+        ensures { specs.Steps self.old self.new result }
+    {
+        loop {
+            let step = match self.stack.last_mut() {
+                None => return None,
+                Some(frame) => match frame.children.next() {
+                    Some((_, child)) => Some((child, frame.key_len)),
+                    None => None,
+                },
+            };
+            match step {
+                None => {
+                    let _ = self.stack.pop();
+                }
+                Some((child, key_len)) => {
+                    let node: &'a Node<V> = &**child;
+                    self.key.truncate(key_len);
+                    self.key.extend_from_copies(node.prefix.as_slice());
+                    let depth = self.key.len();
+                    self.stack.push(Frame { children: node.children.iter(), key_len: depth });
+                    if let Some(value) = node.value.as_ref() {
+                        return Some((self.key.as_slice(), value));
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// In-order iteration of the values alone
+
+/// The walk of `Cursor`, without the key: it needs no `key` buffer or `key_len`, since it never builds a key.
+/// This is what the C++ `for (auto it = begin(); it != end(); ++it) it->value` corresponds to.
+#[derive(Drop)]
+pub struct ValueWalk<'a, V> {
+    stack: Vec<btree_map::Iter<'a, u8, Box<Node<V>>>>,
+}
+
+impl<V: Drop> FlashRadixTree<V> {
+    pub fn values(&self) -> ValueWalk<'_, V> {
+        let mut stack = Vec::new();
+        stack.push(self.root.children.iter());
+        ValueWalk { stack }
+    }
+}
+
+impl<'a, V: Drop> ValueWalk<'a, V> {
+    pub fn next(&mut self) -> Option<&'a V> {
+        loop {
+            let step = match self.stack.last_mut() {
+                None => return None,
+                Some(children) => match children.next() {
+                    Some((_, child)) => Some(child),
+                    None => None,
+                },
+            };
+            match step {
+                None => {
+                    let _ = self.stack.pop();
+                }
+                Some(child) => {
+                    let node: &'a Node<V> = &**child;
+                    self.stack.push(node.children.iter());
+                    if let Some(value) = node.value.as_ref() {
+                        return Some(value);
+                    }
+                }
+            }
+        }
+    }
+}

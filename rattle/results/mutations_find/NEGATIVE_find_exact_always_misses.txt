@@ -1,0 +1,78 @@
+MUTATION: NEGATIVE find_exact always misses
+--- replaced:
+            → elim result [ Some it ↦ Some it.now | None ↦ None ] ≡ specs.model.lookup key.now es
+
+--- with:
+            → elim result [ Some it ↦ Some it.now | None ↦ None ] ≡ None
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: computed as far as they go, the two types differ only where one has `none` (expected) and the other has `(Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es)` (found)
+    --> flash_radix_tree/proofs/Tree.antt:2246:39
+     |
+2246 |         | inl (_, _, _, no_entries) ↦ sym (lookup_none es known.args.key.now no_entries)
+     |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `◌≡◌ {A = Option generics.V.Value} none none`, but this has type `none ≡ Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es`
+      one side (expected) is shown computed, as a hole's goal is
+      `Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es` computes no further: `Rattle.flash_radix_tree.specs.Model.lookup` matches on `es`
+
+error: computed as far as they go, the two types differ only where one has `none` (expected) and the other has `(Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es)` (found)
+    --> flash_radix_tree/proofs/Tree.antt:2281:13
+     |
+2281 |             sym
+     |             ^^^
+      expected type `◌≡◌ {A = Option generics.V.Value} none none`, but this has type `none ≡ Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es`
+      one side (expected) is shown computed, as a hole's goal is
+      `Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es` computes no further: `Rattle.flash_radix_tree.specs.Model.lookup` matches on `es`
+
+error: computed as far as they go, the two types differ only where one has `none` (expected) and the other has `(Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es)` (found)
+    --> flash_radix_tree/proofs/Tree.antt:2325:16
+     |
+2325 |               (lookup_miss es known.args.key.now
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `◌≡◌ {A = Option generics.V.Value} none none`, but this has type `Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es ≡ none`
+      one side (expected) is shown computed, as a hole's goal is
+      `Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es` computes no further: `Rattle.flash_radix_tree.specs.Model.lookup` matches on `es`
+
+error: list a lemma about the terms that it did not look into; list the hypothesis that the call needs, or take `only` out — under `only` the hypotheses are just those that the goal binds
+    --> flash_radix_tree/proofs/Tree.antt:2386:13
+     |
+2386 |             grind only (known.as_ref.ensures.value, is_v, hit)
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` found no proof. It did not look into `valued`, `λ x. hcom 0 1 (known.if-is_some.is x) [ x = 0 ↦ x'. known.is_some.ensures.value x' | x = 1 ↦ x'. true ]`
+      `Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es`, so these may not break the goal: the goal fails, where it asks for `seen known.as_ref.result ≡ none`
+      at `seen known.as_ref.result` = `some (valued known.fields_of-value-2.value.value (λ x. hcom 0 1 (known.if-is_some.is x) [ x = 0 ↦ x'. known.is_some.ensures.value x' | x = 1 ↦ x'. true ])).0`
+      `known.as_ref.result` = `some x13`, and 3 more terms
+      long terms are shown computed here, as a hole's goal is
+      (to paste this, add: from Rattle.std.specs.Collections.BTree use seen)
+
+error: computed as far as they go, the two types differ only where one has `none` (expected) and the other has `(Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es)` (found)
+    --> flash_radix_tree/proofs/Tree.antt:2437:13
+     |
+2437 |             sym
+     |             ^^^
+      expected type `◌≡◌ {A = Option generics.V.Value} none none`, but this has type `none ≡ Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es`
+      one side (expected) is shown computed, as a hole's goal is
+      `Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es` computes no further: `Rattle.flash_radix_tree.specs.Model.lookup` matches on `es`
+
+found 5 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.292s, Critical Path: 6.28s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

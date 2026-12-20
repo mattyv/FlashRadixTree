@@ -1,0 +1,592 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- NOT from std: the functions of `by_address.rt`.
+from RattleGenerated.Prelude use ThisTarget
+mod ByAddress {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌, ◌≤◌
+use Rattle.alloc.contracts {𝓁} as alloc_contracts
+use Rattle.core.contracts {𝓁} as core_contracts
+from Rattle.alloc.specs.Heap use allocation
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
+    and_scalar, calls_down, finding, naming_latest_pointer, nth_number, only_starred, rewriting_latest,
+    scalar_owned, scalars, starred_part, the_callee, typing_latest
+from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
+from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
+from Rattle.core.specs.Lemmas.Steps.Listed {𝓁} use asking_listed, implementing_listed
+from Rattle.core.specs.Lemmas.Tokens {𝓁} use bounded_callee, live_inside
+from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use decoded_set, decoded_take, from_fields
+from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use as_tuple, known_struct
+from Rattle.core.specs.Lemmas.Written use asked_possible, to_clause, with_clause
+use Rattle.blocks.contracts {𝓁} as contracts
+use Rattle.blocks.crate.contracts {𝓁} as private
+use Rattle.blocks.crate.goals {𝓁} as goals
+from Rattle.blocks.crate.proofs.Retyping use decodes_non_null, decodes_raw, same_size
+from Rattle.blocks.crate.proofs.Linked.Each {𝓁} use
+    decoded_entry, decoded_rear, decoded_with, decoded_without, each_added, each_cut, each_joined,
+    each_pick, each_put, entries_agree, located
+from Rattle.blocks.crate.proofs.Linked.Laws {𝓁} use
+    Blocks, blocks_in, blocks_place, close_blocks, look_blocks, new_block, open_blocks
+from Rattle.blocks.crate.proofs.Linked.Lending {𝓁} use
+    decoded_flat, decoded_news, decoded_olds, lend_all, lent_in, node_type, read_flat, take_entry
+use Rattle.blocks.crate.src
+from Rattle.blocks.specs.Linked use Has, IsAt, entry, news, olds, with_one, without
+from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use decoded_element
+from native.List use length, lengths
+from Prim.Native.Nat use suc, zero
+from Rattle.blocks.specs.Linked.Owning use
+    address_in, decode, decode_lent, node_name, owned_block, read_entry, shared_block
+use Rattle.blocks.types {𝓁} as types
+from Rattle.blocks.specs.Apart use AreApart, AreBelow, AreReal, IsNew
+from Rattle.core.specs.Lemmas.Unsafe.Allocator.Safety {𝓁} use bytes_exclusive
+from RattleOwnership.Place {𝓁} use raw_bytes
+from RattleSep.Places.Laws {𝓁} use room_raw
+from RattleSpecs.Proofs.SepAssertion {𝓁} use forget
+from RattleOwnership.Formula {𝓁} use Formula
+from RattleAssertions.Assertion {𝓁} use ◌⊢◌
+from Prim.Native.Nat use ◌+◌, ◌-◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from RattleGenerated.Prelude use ⊤
+from std.List use List
+from Rattle.blocks.specs.Linked.Owning use feach
+from RattleAssertions.Assertion {𝓁} use Resources, ◌∗◌
+from RattleContracts.AtomicSteps {𝓁} use atomic_pointer
+from RattleContracts.Steps {𝓁, 𝓁} use leaving
+from RattleContracts.Steps use implementing
+from RattleContracts.Witness {𝓁} use unpinned
+from RattleDescriptions.DataType {𝓁} use fields_use
+from RattleDescriptions.Derived {𝓁} use arguments_of
+from RattleGenerated.Logic.Types.Forms {𝓁} use tuple_ownership, tuple_source
+from RattleLanguage.Layout use Layout
+from RattleLanguage.Syntax use Ty
+from RattleLanguage.Target use PointerSize, address_space, bits32, bits64, word_bytes
+from RattleLanguage.Types use Concrete, instance_of
+from RattleLanguage.Value use Pointer, Value, ptr
+from RattleOwnership.Builtin {𝓁} use Mut
+from RattleOwnership.Lifetime use ◌⊑◌
+from RattleOwnership.Meaning {𝓁} use mean, own
+from RattleAssertions.Quantifiers use truth
+from RattleOwnership.Model use Model, left_of, listed, model_at, nil, pair, right_of, unlisted
+from RattleOwnership.Name {𝓁} use Name, concrete_of, life_in
+from RattleOwnership.Place {𝓁} use room
+from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.References use mut, mut_name, mut_now, pointer_model, variant
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Source {𝓁} use mut_source, ref_source
+from RattleOwnership.Values use
+    HasType, IsPlace, IsVariant, field_pointer, first_value, non_null_type, other_values, pointer_of,
+    raw_pointer_type, type_size
+from RattleSep.Obtaining use learn
+from RattleSep.Places.Laws {𝓁} use points_place, points_room
+from RattleSep.Places.Typing use field_inside, field_place
+from RattleSep.Script {𝓁} use ◌▸◌
+from RattleSep.Statements.Accesses {𝓁} use loading, storing
+from RattleSep.Statements.Conversions {𝓁} use transmuting
+from RattleSep.Statements.Copies {𝓁} use converting, past_copies
+from RattleSep.Statements.Effects {𝓁} use addressing, known_variant
+from RattleSep.Statements.Scalars use as_non_null, as_raw
+from RattleSep.Statements.Steps {𝓁} use assigning, returning, rewriting, typing
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
+from RattleSpecs.Proofs.SepScript {𝓁} use by, entailed, exact, from, have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleStatements.Proofs.Reader {𝓁} use lists_agree
+from RattleStatements.Use {𝓁} use calls_function
+from RattleTypes.Builtin.Mutable {𝓁} use mut_shape
+from RattleTypes.Builtin.Owned {𝓁} use place_in, scalar_out
+from RattleTypes.Builtin.Pointers {𝓁} use points_has_block
+from RattleTypes.Builtin.Shared {𝓁} use ref_in, ref_out
+from RattleTypes.Lifetime use meet_left, meet_right
+from RattleTypes.Observing use observed_both
+from RattleTypes.Slice.Elements {𝓁} use unlisted_listed
+from RattleTyping.ByHand {𝓁} use return_part
+from RattleTyping.Givens {𝓁} use use_among
+from native.List use drop, set, take
+from std.Bool use Bool
+from std.List use [], map, ◌++◌, ◌∷◌
+from std.Option use none
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+abbrev id_of_type : Concrete → ℕ
+id_of_type (instance_of id _) = id
+id_of_type _ = 0
+
+abbrev Links : Name
+Links = types.Links-name
+
+-- The same two facts as `specs.apart`, of the models, which a proof has before it knows how they are read.
+abbrev place_of : Model → ℕ
+place_of m = (address_in m).address
+
+abbrev IsNewModel : ℕ → List Model → Type 0
+IsNewModel _ [] = ⊤
+IsNewModel a (m ∷ rest) = (a ≢ place_of m) × IsNewModel a rest
+
+abbrev AreApartModels : List Model → Type 0
+AreApartModels [] = ⊤
+AreApartModels (m ∷ rest) = IsNewModel (place_of m) rest × AreApartModels rest
+
+abbrev AreRealModels : List Model → Type 0
+AreRealModels [] = ⊤
+AreRealModels (m ∷ rest) = (place_of m ≢ 0) × AreRealModels rest
+
+abbrev AreBelowModels : ℕ → List Model → Type 0
+AreBelowModels _ [] = ⊤
+AreBelowModels bound (m ∷ rest) = (place_of m < bound) × AreBelowModels bound rest
+
+mod _ {A : Type 0} (read : Model → A) where
+  pub below_as_read : (bound : ℕ) (ms : List Model) → AreBelowModels bound ms
+      → AreBelow bound (map (read_entry read) ms)
+  below_as_read _ [] _ = tt
+  below_as_read bound (_ ∷ rest) are = (are.0, below_as_read bound rest are.1)
+
+  pub real_as_read : (ms : List Model) → AreRealModels ms → AreReal (map (read_entry read) ms)
+  real_as_read [] _ = tt
+  real_as_read (_ ∷ rest) are = (are.0, real_as_read rest are.1)
+
+  new_as_read : (a : ℕ) (ms : List Model) → IsNewModel a ms → IsNew a (map (read_entry read) ms)
+  new_as_read _ [] _ = tt
+  new_as_read a (_ ∷ rest) is = (is.0, new_as_read a rest is.1)
+
+  pub apart_as_read : (ms : List Model) → AreApartModels ms → AreApart (map (read_entry read) ms)
+  apart_as_read [] _ = tt
+  apart_as_read (m ∷ rest) are = (new_as_read (place_of m) rest are.0, apart_as_read rest are.1)
+
+mod _ {A : Type 0} (read : Model → A) where
+  new_of_read : (a : ℕ) (ms : List Model) → IsNew a (map (read_entry read) ms) → IsNewModel a ms
+  new_of_read _ [] _ = tt
+  new_of_read a (_ ∷ rest) is = (is.0, new_of_read a rest is.1)
+
+  pub apart_of_read : (ms : List Model) → AreApart (map (read_entry read) ms) → AreApartModels ms
+  apart_of_read [] _ = tt
+  apart_of_read (m ∷ rest) are = (new_of_read (place_of m) rest are.0, apart_of_read rest are.1)
+
+new_at : (a : ℕ) (ms : List Model) (j : ℕ) → IsNewModel a ms → j < length ms → a ≢ place_of (model_at ms j)
+new_at _ [] _ _ below = absurd (omega only below)
+new_at _ (_ ∷ _) zero is _ = is.0
+new_at a (_ ∷ rest) (suc j) is below = new_at a rest j is.1 (omega only below)
+
+same_index : (ms : List Model) (i j : ℕ)
+    → AreApartModels ms → i < length ms → j < length ms
+    → place_of (model_at ms i) ≡ place_of (model_at ms j)
+    → i ≡ j
+same_index [] _ _ _ below _ _ = absurd (omega only below)
+same_index (_ ∷ _) zero zero _ _ _ _ = refl
+same_index (_ ∷ rest) zero (suc j) are _ below same = absurd (new_at _ rest j are.0 (omega only below) same)
+same_index (_ ∷ rest) (suc i) zero are below _ same = absurd (new_at _ rest i are.0 (omega only below) (sym same))
+same_index (_ ∷ rest) (suc i) (suc j) are a b same =
+    ap suc (same_index rest i j are.1 (omega only a) (omega only b) same)
+
+-- The index that a proof found for an address is any index that a caller has for it.
+pub at_same : {A : Type 0} (read : Model → A) (ms : List Model) (i j : ℕ) (q : Pointer)
+    → AreApartModels ms → i < length ms → address_in (model_at ms i) ≡ q
+    → IsAt (map (read_entry read) ms) j q
+    → i ≡ j
+at_same read ms i j q are below is_address (inside, is_at) =
+    let also : j < length ms = grind only (lengths, inside) in
+    let other = is_at _ (decoded_element (read_entry read) ms j also) in
+    same_index ms i j are below also (ap (λ (r : Pointer). r.address) (is_address ∙ sym other))
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name)
+    (sized : (p : Pointer) → IsPlace (concrete_of T) p → 0 < type_size (concrete_of T)) where
+  abbrev rest_size : ℕ
+  rest_size = type_size (concrete_of T) - 1
+
+  bytes_of : (m : Model) → mean (owned_block T m) ⊢ raw_bytes (address_in m) (1 + rest_size)
+  bytes_of m = for_each λ _. first _ ⨾ for_each λ v. first _ ⨾ by do
+    from [ "place" ]
+    is_place ← learn [ "place" ] (points_place _ _ _ _)
+    let is_size : type_size (concrete_of T) ≡ 1 + rest_size = omega (sized _ is_place)
+    exact [ "place" ] (
+        points_room _ _ _ ⨾ room_raw _ _ ⨾ along (λ n. raw_bytes (address_in m) n) is_size)
+
+  is_real : (m : Model) → mean (owned_block T m) ⊢ truth (place_of m ≢ 0)
+  is_real m =
+      for_each λ _. first _ ⨾ for_each λ v. first _ ⨾ points_place _ _ _ _
+      ⨾ for_each λ is_place. give (omega only is_place.not_null)
+
+  is_below : (m : Model) → mean (owned_block T m) ⊢ truth (place_of m < address_space S.declarations.target)
+  is_below m =
+      for_each λ _. first _ ⨾ for_each λ v. first _ ⨾ points_place _ _ _ _
+      ⨾ for_each λ is_place. give (omega only is_place.in_space)
+
+  pub blocks_below : (ms : List Model)
+      → mean (feach (owned_block T) ms) ⊢ truth (AreBelowModels (address_space S.declarations.target) ms)
+  blocks_below [] = forget ⨾ give tt
+  blocks_below (m ∷ rest) = by do
+    from [ "m", "rest" ]
+    a ← learn [ "m" ] (is_below m)
+    b ← learn [ "rest" ] (blocks_below rest)
+    exact [] (give (a, b))
+
+  pub blocks_real : (ms : List Model) → mean (feach (owned_block T) ms) ⊢ truth (AreRealModels ms)
+  blocks_real [] = forget ⨾ give tt
+  blocks_real (m ∷ rest) = by do
+    from [ "m", "rest" ]
+    a ← learn [ "m" ] (is_real m)
+    b ← learn [ "rest" ] (blocks_real rest)
+    exact [] (give (a, b))
+
+  differs : (m r : Model)
+      → mean (owned_block T m) ∗ mean (owned_block T r) ⊢ truth (place_of m ≢ place_of r)
+  differs m r = go omega
+    where
+      go : (place_of m ≡ place_of r) ⊎ (place_of m ≢ place_of r)
+          → mean (owned_block T m) ∗ mean (owned_block T r) ⊢ truth (place_of m ≢ place_of r)
+      go (inl same) =
+          mono (bytes_of m) (bytes_of r)
+          ⨾ bytes_exclusive _ _ rest_size rest_size same
+          ⨾ for_each λ impossible. absurd impossible
+      go (inr differ) = forget ⨾ give differ
+
+  is_new : (m : Model) (rest : List Model)
+      → mean (owned_block T m) ∗ mean (feach (owned_block T) rest) ⊢ truth (IsNewModel (place_of m) rest)
+  is_new m [] = forget ⨾ give tt
+  is_new m (r ∷ rest) = by do
+    from [ "m", "r", "rest" ]
+    a ← learn [ "m", "r" ] (differs m r)
+    b ← learn [ "m", "rest" ] (is_new m rest)
+    exact [] (give (a, b))
+
+  pub blocks_apart : (ms : List Model)
+      → mean (feach (owned_block T) ms) ⊢ truth (AreApartModels ms)
+  blocks_apart [] = forget ⨾ give tt
+  blocks_apart (m ∷ rest) = by do
+    from [ "m", "rest" ]
+    a ← learn [ "m", "rest" ] (is_new m rest)
+    b ← learn [ "rest" ] (blocks_apart rest)
+    exact [] (give (a, b))
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  -- These two are std's, private to Functions.antt.
+  pointer_has_size : 0 < type_size raw_pointer_type
+  pointer_has_size =
+      subst (λ (layout : Layout). 0 < layout.size) atomic_pointer.is
+        (by_size S.declarations.target.pointer_size)
+    where
+      by_size : (size : PointerSize)
+          → 0 < word_bytes (record S.declarations.target { pointer_size = size })
+      by_size bits32 = omega
+      by_size bits64 = omega
+
+  -- The address space is no larger on a 32-bit target.
+  space_fits : address_space S.declarations.target ≤ 2 ^ 64
+  space_fits = by_size S.declarations.target.pointer_size
+    where
+      by_size : (size : PointerSize)
+          → address_space (record S.declarations.target { pointer_size = size }) ≤ 2 ^ 64
+      by_size bits32 = omega
+      by_size bits64 = omega
+
+  below_more : (low high : ℕ) (ms : List Model) → low ≤ high → AreBelowModels low ms → AreBelowModels high ms
+  below_more _ _ [] _ _ = tt
+  below_more low high (_ ∷ rest) fits are = (omega only (fits, are.0), below_more low high rest fits are.1)
+
+  has_size : {c links T : Concrete} {h k : Bool} {p : Pointer}
+      → IsPlace c p
+      → IsVariant c h 0 [ links, T ]
+      → IsVariant links k 0 [ raw_pointer_type, raw_pointer_type ]
+      → 0 < type_size c
+  has_size is_place outer inner = grind only (field_inside is_place.has_layout outer 0 refl,
+      field_inside (field_place is_place outer 0 refl).has_layout inner 0 refl, pointer_has_size)
+
+  pub by_address-impl-Blocks-Node-Links-T-apart-by_hand :
+      goals.by_address-impl-Blocks-Node-Links-T-apart
+  by_address-impl-Blocks-Node-Links-T-apart-by_hand G B x uses _ _ =
+      let T = node_name Links x.T.name in
+      let f = contracts.by_address-impl-Blocks-Node-Links-T-apart-contract in
+      let used = goals.by_address-impl-Blocks-Node-Links-T-apart-uses in
+      let has = use_among G B.callees used uses in
+      let K = known_by G B.callees used uses in
+      implementing src.by_address-impl-Blocks-Node-Links-T-apart
+        (f.at_generics S.declarations x).generic_args (goal_contract f none B x) K refl refl
+        λ (a, _) τ _ lasts _. do
+          let instance builtins = G.runtime.builtins
+          let it = has contracts.Blocks-ownership refl
+          let κ = a.ghost.0 0
+          let m = left_of a.models
+          let self = first_value a.values
+          let source = contracts.Node-source S.declarations (contracts.Links-source S.declarations) x.T
+          let ms = unlisted (mut_now m)
+          have [ "pre" ] [ "self", "_" ] (first _)
+          update [ "self", "alive" ] [ "opened", "blocks" ]
+              (open_blocks it κ τ T m self (⊑_trans lasts (meet_left κ B.witnesses.during)))
+          are_apart ← learn [ "blocks" ] (
+              blocks_apart T
+                (λ _ is_place.
+                  has_size is_place (known_variant K (concrete_of T) 0 refl)
+                    (known_variant K (concrete_of Links) 0 refl))
+                ms)
+          are_real ← learn [ "blocks" ] (
+              blocks_real T
+                (λ _ is_place.
+                  has_size is_place (known_variant K (concrete_of T) 0 refl)
+                    (known_variant K (concrete_of Links) 0 refl))
+                ms)
+          are_below ← learn [ "blocks" ] (
+              blocks_below T
+                (λ _ is_place.
+                  has_size is_place (known_variant K (concrete_of T) 0 refl)
+                    (known_variant K (concrete_of Links) 0 refl))
+                ms)
+          update [ "opened", "blocks" ] [ "ends", "alive" ] (close_blocks it κ τ T (mut_name m) self ms)
+          returning refl
+          leaving [ "ends" ] refl (
+              choosing _ nil (
+                add_emp
+                ⨾ mono (scalar_owned G Ty.unit Value.unit) (
+                    to_clause λ π is. record {
+                      same =
+                          ap (decode source.decode π) is
+                          ∙ ap (map (read_entry (source.decode π))) (unlisted_listed ms);
+                      apart = apart_as_read (source.decode π) ms are_apart;
+                      real = real_as_read (source.decode π) ms are_real;
+                      in_space = below_as_read (source.decode π) _ ms (below_more _ _ ms space_fits are_below);
+                    })))
+
+  pub by_address-impl-Blocks-T-get_at-by_hand :
+      goals.by_address-impl-Blocks-T-get_at
+  by_address-impl-Blocks-T-get_at-by_hand G B x uses _ _ =
+      let T = x.T.name in
+      let f = contracts.by_address-impl-Blocks-T-get_at-contract in
+      let used = goals.by_address-impl-Blocks-T-get_at-uses in
+      let has = use_among G B.callees used uses in
+      let K = known_by G B.callees used uses in
+      implementing src.by_address-impl-Blocks-T-get_at
+        (f.at_generics S.declarations x).generic_args (goal_contract f none B x) K refl refl
+        λ (a, _) τ _ lasts _. do
+          let instance builtins = G.runtime.builtins
+          let it = has contracts.Blocks-ownership refl
+          let κ = a.ghost.0 0
+          let is_alive : τ.lifetime ⊑ κ = ⊑_trans lasts (meet_left κ B.witnesses.during)
+          let m = left_of a.models
+          let self = first_value a.values
+          let ms = unlisted m
+          have [ "pre" ] [ "arguments", "requires" ] itself
+          have [ "arguments" ] [ "self", "at", "_" ] itself
+          asked ← obtain "requires" (asked_possible _)
+          let i = asked.1.0.held.0
+          let e = model_at ms i
+          let p = address_in e
+          is_model ← obtain "at" (scalar_out _ _ _)
+          typed ← typing 1 refl
+          let found = located (x.T.decode asked.0) ms i _ _ typed is_model asked.1.0.held.1
+          let models_apart = apart_of_read (x.T.decode asked.0) ms asked.1.0.apart
+          have [ "self" ] [ "self" ] (ref_out κ (Blocks T) m self)
+          update [ "self", "alive" ] [ "self", "alive" ] (look_blocks it T τ m (pointer_of self) is_alive)
+          facts ← obtain "self" (each_pick (shared_block T κ) ms i found.0 ⨾ first _)
+          rewriting 1 refl (found.2 facts.0)
+          past_copies refl
+          addressing refl facts.1
+          returning refl
+          leaving [ "self" ] refl (
+              choosing _ (right_of e) (
+                ref_in κ T (right_of e) (ptr p)
+                ⨾ with_clause λ π j is_at.
+                    subst (λ (k : ℕ). Has (map (read_entry (x.T.decode π)) ms) k _ _)
+                      (at_same (x.T.decode π) ms i j _ models_apart found.0 found.1 is_at)
+                      (decoded_entry (x.T.decode π) ms i found.0 found.1)))
+
+  pub by_address-impl-Blocks-T-get_mut_at-by_hand :
+      goals.by_address-impl-Blocks-T-get_mut_at
+  by_address-impl-Blocks-T-get_mut_at-by_hand G B x uses _ _ =
+      let T = x.T.name in
+      let f = contracts.by_address-impl-Blocks-T-get_mut_at-contract in
+      let used = goals.by_address-impl-Blocks-T-get_mut_at-uses in
+      let has = use_among G B.callees used uses in
+      let K = known_by G B.callees used uses in
+      implementing src.by_address-impl-Blocks-T-get_mut_at
+        (f.at_generics S.declarations x).generic_args (goal_contract f none B x) K refl refl
+        λ (a, _) τ _ lasts _. do
+          let instance builtins = G.runtime.builtins
+          let it = has contracts.Blocks-ownership refl
+          let κ = a.ghost.0 0
+          let is_alive : τ.lifetime ⊑ κ = ⊑_trans lasts (meet_left κ B.witnesses.during)
+          let m = left_of a.models
+          let self = first_value a.values
+          let ms = unlisted (mut_now m)
+          have [ "pre" ] [ "arguments", "requires" ] itself
+          have [ "arguments" ] [ "self", "at", "_" ] itself
+          asked ← obtain "requires" (asked_possible _)
+          let i = asked.1.0.held.0
+          let e = model_at ms i
+          let p = address_in e
+          is_model ← obtain "at" (scalar_out _ _ _)
+          typed ← typing 1 refl
+          let found = located (x.T.decode asked.0) ms i _ _ typed is_model asked.1.0.held.1
+          let models_apart = apart_of_read (x.T.decode asked.0) ms asked.1.0.apart
+          update [ "self", "alive" ] [ "opened", "blocks" ] (open_blocks it κ τ T m self is_alive)
+          have [ "opened" ] [ "opened", "cell" ] itself
+          have [ "blocks" ] [ "block", "others" ] (each_pick (owned_block T) ms i found.0)
+          in_block ← obtain "block" itself
+          have [ "block" ] [ "place", "right" ] itself
+          is_place ← learn [ "place" ] (for_each λ _. first _ ⨾ points_place _ _ _ _)
+          rewriting 1 refl (found.2 in_block)
+          past_copies refl
+          let written = λ (w : Model). set ms i (pair (left_of e) w)
+          update [ "opened", "place", "right", "others", "cell" ] [ "all" ] (
+              return_part κ (Blocks T) T (mut_name m) self τ (right_of e) p (λ w. listed (written w)) _
+                λ w. by do
+                  from [ "place", "right", "others", "cell" ]
+                  have [ "place", "right" ] [ "block" ] (give in_block)
+                  exact [ "cell", "block", "others" ] (
+                      mono itself (each_put (owned_block T) ms i (pair (left_of e) w) found.0)
+                      ⨾ blocks_place it T (written w) (pointer_of self)))
+          ε ← obtain "all" itself
+          have [ "all" ] [ "result", "ends", "alive" ] itself
+          addressing refl is_place
+          returning refl
+          leaving [ "result", "ends" ] refl (
+              choosing _ (mut ε (right_of e)) (
+                mono itself (
+                  to_clause λ π is. record {
+                    value = λ j is_at.
+                        subst (λ (k : ℕ). Has (map (read_entry (x.T.decode π)) ms) k _ _)
+                          (at_same (x.T.decode π) ms i j _ models_apart found.0 found.1 is_at)
+                          (decoded_entry (x.T.decode π) ms i found.0 found.1);
+                    writes_back = λ j is_at.
+                        ap (decode x.T.decode π) is
+                        ∙ decoded_set (read_entry (x.T.decode π)) ms i (pair (left_of e) (π ε))
+                        ∙ (λ l. set (decode x.T.decode π (mut_now m)) i (entry (found.1 l) (x.T.decode π (π ε))))
+                        ∙ ap (λ (k : ℕ). set (decode x.T.decode π (mut_now m)) k (entry _ (x.T.decode π (π ε))))
+                            (at_same (x.T.decode π) ms i j _ models_apart found.0 found.1 is_at);
+                  })))
+
+  pub by_address-impl-Blocks-T-2-remove_at-by_hand :
+      goals.by_address-impl-Blocks-T-2-remove_at
+  by_address-impl-Blocks-T-2-remove_at-by_hand G B x uses met _ =
+      let T = x.T.name in
+      let f = contracts.by_address-impl-Blocks-T-2-remove_at-contract in
+      let used = goals.by_address-impl-Blocks-T-2-remove_at-uses in
+      let has = use_among G B.callees used uses in
+      let K = known_by G B.callees used uses in
+      implementing_listed src.by_address-impl-Blocks-T-2-remove_at
+        (f.at_generics S.declarations x).generic_args f none B x K refl refl
+        λ permitted (a, _) τ t lasts suits. do
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let it = has contracts.Blocks-ownership refl
+          let κ = a.ghost.0 0
+          let is_alive : τ.lifetime ⊑ κ = ⊑_trans lasts (meet_left κ B.witnesses.during)
+          let m = left_of a.models
+          let self = first_value a.values
+          let ms = unlisted (mut_now m)
+          have [ "pre" ] [ "arguments", "requires" ] itself
+          have [ "arguments" ] [ "self", "at", "_" ] itself
+          asked ← obtain "requires" (asked_possible _)
+          let i = asked.1.0.held.0
+          let e = model_at ms i
+          let p = address_in e
+          is_model ← obtain "at" (scalar_out _ _ _)
+          typed ← typing 1 refl
+          let found = located (x.T.decode asked.0) ms i _ _ typed is_model asked.1.0.held.1
+          let models_apart = apart_of_read (x.T.decode asked.0) ms asked.1.0.apart
+          update [ "self", "alive" ] [ "opened", "blocks" ] (open_blocks it κ τ T m self is_alive)
+          have [ "blocks" ] [ "block", "others" ] (each_pick (owned_block T) ms i found.0)
+          update [ "opened", "others" ] [ "ends", "alive" ] (close_blocks it κ τ T (mut_name m) self (without ms i))
+          in_block ← obtain "block" itself
+          have [ "block" ] [ "place", "right" ] itself
+          v ← obtain "place" itself
+          have [ "place" ] [ "place", "value" ] itself
+          is_place ← learn [ "place" ] (points_place _ _ _ _)
+          rewriting 1 refl (found.2 in_block)
+          past_copies refl
+          loading _ _ "place" refl itself
+          -- (vendoring) std retypes `at` in place, by `converting`. Outside std only `transmute` is public, with
+          -- no bound on `T`. A pointer that isn't null is stored as a `NonNull` is.
+          same ←
+              transmuting {c = raw_pointer_type} {d = non_null_type} (λ w. w ≡ ptr p) refl same_size λ _ stored.
+                let is_raw = subst (HasType raw_pointer_type) (found.2 in_block) typed in
+                (ptr p, decodes_non_null _ p is_place.not_null stored.decodes,
+                  as_non_null is_place.not_null is_raw, refl)
+          rewriting_latest refl same.1
+          _ ←
+              invoking τ t
+                (the_callee G B alloc_contracts.alloc-deallocate_one-contract (record { T = x.T })
+                  (has (calls_function alloc_contracts.alloc-deallocate_one-contract) refl) (finding G B met))
+                (scalars [ ptr p ]) [ "place", "right" ] "_" refl ⊑_static (passed_on B t _ suits)
+                (calls_down B 1)
+                (mono (points_room _ _ _) itself
+                  ⨾ only_starred (and_scalar G _ (ptr p) itself) λ _. asking_listed B.wanted permitted refl tt)
+          past_copies refl
+          returning refl
+          leaving [ "value", "ends" ] refl (
+              choosing _ (right_of e) (
+                mono itself (
+                  to_clause λ π is. record {
+                    value = λ j is_at.
+                        subst (λ (k : ℕ). Has (map (read_entry (x.T.decode π)) ms) k _ _)
+                          (at_same (x.T.decode π) ms i j _ models_apart found.0 found.1 is_at)
+                          (decoded_entry (x.T.decode π) ms i found.0 found.1);
+                    rest = λ j is_at.
+                        ap (decode x.T.decode π) is
+                        ∙ decoded_without (read_entry (x.T.decode π)) ms i
+                        ∙ ap (λ (k : ℕ). without (map (read_entry (x.T.decode π)) ms) k)
+                            (at_same (x.T.decode π) ms i j _ models_apart found.0 found.1 is_at);
+                  })))
+
+  pub by_address-impl-Lent-a-L-T-take_at-by_hand :
+      goals.by_address-impl-Lent-a-L-T-take_at
+  by_address-impl-Lent-a-L-T-take_at-by_hand G B x uses _ _ =
+      let T = x.T.name in
+      let f = contracts.by_address-impl-Lent-a-L-T-take_at-contract in
+      let used = goals.by_address-impl-Lent-a-L-T-take_at-uses in
+      let has = use_among G B.callees used uses in
+      let K = known_by G B.callees used uses in
+      implementing src.by_address-impl-Lent-a-L-T-take_at
+        (f.at_generics S.declarations x).generic_args (goal_contract f none B x) K refl refl
+        λ (a, _) τ _ lasts _. do
+          let instance builtins = G.runtime.builtins
+          let it = has contracts.Lent-ownership refl
+          let κ = a.ghost.0 0
+          let is_alive : τ.lifetime ⊑ κ = ⊑_trans lasts (meet_left κ B.witnesses.during)
+          let m = left_of a.models
+          let self = first_value a.values
+          let α = x.lifetime-a
+          let L = x.L.name
+          let c = concrete_of (node_name L T)
+          let ms = unlisted (mut_now m)
+          have [ "pre" ] [ "arguments", "requires" ] itself
+          have [ "arguments" ] [ "self", "at", "_" ] itself
+          asked ← obtain "requires" (asked_possible _)
+          let i = asked.1.0.held.0
+          let e = model_at ms i
+          let p = address_in e
+          is_model ← obtain "at" (scalar_out _ _ _)
+          typed ← typing 1 refl
+          let read = decode_lent x.L.decode x.T.decode
+          let found = located (read asked.0) ms i _ _ typed is_model asked.1.0.held.1
+          let models_apart = apart_of_read (read asked.0) ms asked.1.0.apart
+          update [ "self", "alive" ] [ "entry", "ends", "alive" ] (take_entry it κ α τ L T m self i is_alive found.0)
+          z ← obtain "entry" itself
+          rewriting 1 refl (found.2 z.0)
+          past_copies refl
+          addressing refl z.1
+          addressing refl z.1
+          assigning refl
+          returning refl
+          let links = ptr (field_pointer c 0 0 p)
+          let value = ptr (field_pointer c 0 1 p)
+          let id = id_of_type (f.at_generics S.declarations x).callable.result
+          let Both = (tuple_source id [ ref_source α x.L, mut_source α x.T ]).name
+          leaving [ "entry", "ends" ] refl (
+              choosing _ (variant 0 [ left_of (right_of e), right_of (right_of e) ]) (
+                mono
+                  (mono (ref_in α L (left_of (right_of e)) links) alone
+                    ⨾ from_fields (as_tuple Both 2) (has (tuple_ownership id 2) refl)
+                        (arguments_of Both) 0 [ left_of (right_of e), right_of (right_of e) ] [ links, value ] refl
+                        λ _. tt)
+                  (to_clause λ π is. record {
+                    node = λ j is_at.
+                        subst (λ (k : ℕ). Has (map (read_entry (read π)) ms) k _ _)
+                          (at_same (read π) ms i j _ models_apart found.0 found.1 is_at)
+                          (decoded_entry (read π) ms i found.0 found.1);
+                    rest = λ j is_at.
+                        ap (decode read π) is
+                        ∙ decoded_without (read_entry (read π)) ms i
+                        ∙ ap (λ (k : ℕ). without (map (read_entry (read π)) ms) k)
+                            (at_same (read π) ms i j _ models_apart found.0 found.1 is_at);
+                  })))

@@ -1,0 +1,9 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# std's `Blocks` (collections/linked_list/blocks.rt) with its specs and proofs, vendored. PROVED (no `proved = False`).
+# ../NOTES.md ("Layer 1") lists every difference from std.
+rattle_library(
+    name = "blocks",
+    deps = ["@rattle//library/std"],
+    visibility = ["//visibility:public"],
+)

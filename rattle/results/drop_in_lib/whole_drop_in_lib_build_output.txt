@@ -1,0 +1,59 @@
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8344 targets configured).
+[1 / 1] no actions running
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 149 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `impl-Drop-for-FlashRadixTree-V-drop` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:536:5
+    |
+536 |     fn drop(&mut self) {
+    |     ^
+    given loop-pending : (impl-Drop-for-FlashRadixTree-V-drop-loop-pending generics) → Type κ
+    given loop-child : (impl-Drop-for-FlashRadixTree-V-drop-loop-child generics) → Type κ
+      -- impl-Drop-for-FlashRadixTree-V-drop-loop-pending generics is { this-call : ThisCall; args : { self : FlashRadixTree-Value generics.V.Value; }; self : MutValue (FlashRadixTree-Value generics.V.Value); self-initial : MutValue (FlashRadixTree-Value generics.V.Value); pending : vec-Vec-Value PointerValue alloc-Global-Value; pending-initial : vec-Vec-Value PointerValue alloc-Global-Value; target : Target; }
+      -- impl-Drop-for-FlashRadixTree-V-drop-loop-child generics is { this-call : ThisCall; args : { self : FlashRadixTree-Value generics.V.Value; }; self : MutValue (FlashRadixTree-Value generics.V.Value); pending : vec-Vec-Value PointerValue alloc-Global-Value; pending-initial : vec-Vec-Value PointerValue alloc-Global-Value; at : PointerValue; node : TreeNode-Value generics.V.Value; child-iterator : collections-btree_map-iter-Iter-Value ℕ PointerValue; child-iterator-initial : collections-btree_map-iter-Iter-Value ℕ PointerValue; target : Target; }
+      this-call : ThisCall
+      args : { self : FlashRadixTree-Value generics.V.Value; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      borrow-self : { new : FlashRadixTree-Value generics.V.Value; }
+      ranges-self : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self; self-size : args.self.size < (address_space target); }
+      new-pending : { result : vec-Vec-Value PointerValue alloc-Global-Value; ensures : { value : ⟦result ≡ []⟧ where result = new-pending.result; }; range-facts : vec-Vec-facts PointerValue alloc-Global-Value target (λ item. NoFact) (λ item. NoFact) new-pending.result; }
+      borrow-push : { new : vec-Vec-Value PointerValue alloc-Global-Value; }
+      push : { result : ⊤; ensures : { value : ⟦self.new ≡ self.old ++ [ value ]⟧ where self = { old = new-pending.result; new = borrow-push.new; }, value = args.self.root; }; }
+      ranges-returned-pending : { pending-facts : vec-Vec-facts PointerValue alloc-Global-Value target (λ item. NoFact) (λ item. NoFact) borrow-push.new; }
+      loop-pending : { self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); pending : vec-Vec-Value PointerValue alloc-Global-Value; invariant : (impl-Drop-for-FlashRadixTree-V-drop generics).loop-pending { this-call = this-call; args = args; self = { old = { root = args.self.root; first_word = args.self.first_word; size = args.self.size; nodes = loop-pending.self-nodes; }; new = borrow-self.new; }; pending = loop-pending.pending; self-initial = { old = args.self; new = borrow-self.new; }; pending-initial = borrow-push.new; target = target; }; }
+      ranges-loop-pending : { pending-facts; }
+      borrow-pop : { new : vec-Vec-Value PointerValue alloc-Global-Value; }
+      pop : { result : option-Option-Value PointerValue; ensures : ⟦last : result ≡ specs.vec.get_elem? self.old (length self.old - 1); rest : self.new ≡ take (length self.old - 1) self.old; some : result ≡ None → length self.old ≡ 0⟧ where self = { old = loop-pending.pending; new = borrow-pop.new; }, result = pop.result; }
+      ranges-returned-pending-2 : { pending-facts; }
+      in-None : { is : pop.result ≡ option-Option-make-None PointerValue; }
+    goal invariant_of-self, line 539 : FlashRadixTree-invariant-as-written generics.V.Value { } { root = args.self.root; first_word = args.self.first_word; size = args.self.size; nodes = loop-pending.self-nodes; }
+      -- the invariant of `FlashRadixTree` is ⟦shaped : specs.tree.IsTree root first_word size nodes⟧
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-Drop-for-FlashRadixTree-V-drop-invariant_of-self-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-Drop-for-FlashRadixTree-V-drop-invariant_of-self {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-Drop-for-FlashRadixTree-V-drop-invariant_of-self-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-Drop-for-FlashRadixTree-V-drop-invariant_of-self generics known = grind_qf
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 8.524s, Critical Path: 5.31s
+INFO: 3 processes: 82 action cache hit, 2 internal, 1 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

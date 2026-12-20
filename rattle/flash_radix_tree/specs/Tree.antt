@@ -1,0 +1,583 @@
+-- The tree's invariant (layer 5). A contract sees the blocks as a heap: what is at each address.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Apart use AreApart
+from Rattle.blocks.specs.Linked use Entry, IsAt, Links, Node, entry
+from Rattle.flash_radix_tree.specs.Model use Ascending, Entries, Lacks, has, put, without
+from Rattle.flash_radix_tree.specs.Words use AreDistinct, IsOut, PointsTo, WordList, before
+from Rattle.flash_radix_tree.types use TreeNode
+from Rattle.core.specs.Traits.Cmp use Greater, Less, nat_cmp, text_cmp
+from Rattle.std.specs.Collections.BTree use Ascends, entries, lookup
+from RattleGenerated.Prelude use Bool, cond, eqb, false, true
+from RattleLanguage.Value use Pointer
+from RattleOwnership.References use RefValue
+from native.List use drop, get_elem?, length
+from std.List use List, [], map, ◌++◌, ◌∷◌
+from std.Logic use ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ◌≡◌
+
+mod _ {A : Type 0} where
+  -- It is in the list.
+  abbrev pub Member : List A → A → Type 0
+  Member list x = (j : ℕ) × (get_elem? list j ≡ some x)
+
+  -- The entry at an address, if there is one.
+  abbrev pub find : List (Entry A) → ℕ → Option (Entry A)
+  find [] _ = none
+  find (it ∷ rest) a = cond (eqb a it.address.address) (some it) (find rest a)
+
+-- Edges joined, the last of them first: `Words::key` collects them, as borrowed slices, from a node up to the root.
+abbrev pub joined_back : List (RefValue (List ℕ)) → List ℕ
+joined_back [] = []
+joined_back (x ∷ rest) = joined_back rest ++ x.now
+
+mod _ {V : Type 0} where
+  -- The blocks without their links, which only the list of words reads.
+  abbrev pub view : Entry (Node Links (TreeNode V)) → Entry (TreeNode V)
+  view it = entry it.address it.value.value
+
+  abbrev pub values : List (Entry (Node Links (TreeNode V))) → List (Entry (TreeNode V))
+  values ms = map view ms
+
+  abbrev pub Heap : Type 0
+  Heap = ℕ → Option (Entry (TreeNode V))
+
+  abbrev pub heap : List (Entry (Node Links (TreeNode V))) → Heap
+  heap ms = find (values ms)
+
+  -- The pointer is that of a block.
+  abbrev pub Found : Heap → Pointer → Type 0
+  Found h p = (e : Entry (TreeNode V)) × (h p.address ≡ some e) × (e.address ≡ p)
+
+  -- A map's entry `(k, c)` in the node at `a`: `c` is a block whose parent is `a` and whose edge starts with `k`.
+  abbrev pub ChildOk : Heap → (a k : ℕ) (c : Pointer) → Type 0
+  ChildOk h a k c =
+      (ce : Entry (TreeNode V)) × (h c.address ≡ some ce) × (ce.address ≡ c) × (ce.value.parent.address ≡ a)
+      × (get_elem? ce.value.prefix 0 ≡ some k)
+
+  -- The parent of the node `n` at `a` is a block, which has `a` in its map at the first byte of `n`'s edge.
+  abbrev pub ParentOk : Heap → (a : ℕ) → TreeNode V → Type 0
+  ParentOk h a n =
+      (pe : Entry (TreeNode V)) × (k : ℕ) × (c : Pointer) × (h n.parent.address ≡ some pe) × (pe.address ≡ n.parent)
+      × (get_elem? n.prefix 0 ≡ some k) × (c.address ≡ a) × Member (entries pe.value.children) (k, c)
+
+  abbrev pub NodeOk : Heap → (root : Pointer) (key : ℕ → List ℕ) (a : ℕ) → Entry (TreeNode V) → Type 0
+  NodeOk h root key a e =
+      (e.address.address ≡ a)
+      × ((j k : ℕ) (c : Pointer) → get_elem? (entries e.value.children) j ≡ some (k, c) → ChildOk h a k c)
+      × (e.value.parent.address ≡ 0 → e.address ≡ root)
+      × (e.value.parent.address ≢ 0
+        → ParentOk h a e.value × (key a ≡ key e.value.parent.address ++ e.value.prefix))
+
+  -- The shape: nothing is at null, the root is a block with no parent, and every block agrees with its parent
+  -- and its children. `key` is each node's whole key: its parent's, then its own edge.
+  abbrev pub IsShape : Heap → (root : Pointer) (key : ℕ → List ℕ) → Type 0
+  IsShape h root key =
+      (h 0 ≡ none)
+      × ((re : Entry (TreeNode V)) × (h root.address ≡ some re) × (re.address ≡ root)
+        × (re.value.parent.address ≡ 0))
+      × ((a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e → NodeOk h root key a e)
+
+  -- A node that has a parent and no value has two children or more. The node at `skip` need not.
+  abbrev pub AreFull : Heap → (skip : ℕ) → Type 0
+  AreFull h skip =
+      (a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e → a ≢ skip → e.value.parent.address ≢ 0
+      → e.value.value ≡ none → 2 ≤ length (entries e.value.children)
+
+  -- The list of words has the nodes that have a value, and no others. The node at `skip` may be missing from it.
+  abbrev pub Threaded : Heap → List Pointer → (skip : ℕ) → Type 0
+  Threaded h order skip =
+      ((j : ℕ) (p : Pointer) → get_elem? order j ≡ some p
+        → (e : Entry (TreeNode V)) × (h p.address ≡ some e) × (e.address ≡ p) × (e.value.value ≢ none))
+      × ((a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e → e.value.value ≢ none → a ≢ skip
+        → (j : ℕ) × (get_elem? order j ≡ some e.address))
+
+  -- How many nodes have a value.
+  abbrev pub one_if_word : Entry (TreeNode V) → ℕ
+  one_if_word e = elim e.value.value [ none ↦ 0 | some _ ↦ 1 ]
+
+  abbrev pub count : List (Entry (TreeNode V)) → ℕ
+  count [] = 0
+  count (e ∷ rest) = one_if_word e + count rest
+
+  abbrev pub IsTree : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V))) → Type 0
+  IsTree root first size ms =
+      AreApart ms
+      × ((key : ℕ → List ℕ) × IsShape (heap ms) root key)
+      × AreFull (heap ms) 0
+      × ((order : List Pointer) × WordList ms first order × Threaded (heap ms) order 0)
+      × (size ≡ count (values ms))
+
+  -- After `clear`, as in the C++: no root, no first word, no entries and no blocks.
+  abbrev pub IsCleared : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V))) → Type 0
+  IsCleared root first size ms = (root.address ≡ 0) × (first.address ≡ 0) × (size ≡ 0) × (ms ≡ [])
+
+  -- What a `FlashRadixTree` keeps: it is cleared, or it is a tree. `insert` gives a cleared one a root again.
+  abbrev pub IsWhole : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V))) → Type 0
+  IsWhole root first size ms = IsCleared root first size ms ⊎ IsTree root first size ms
+
+  -- A block is at this address: `get_at` may read it.
+  abbrev pub Held : List (Entry (Node Links (TreeNode V))) → Pointer → Type 0
+  Held ms a = (index : ℕ) × IsAt ms index a
+
+  abbrev pub MaybeHeld : List (Entry (Node Links (TreeNode V))) → Pointer → Type 0
+  MaybeHeld ms a = (a.address ≡ 0) ⊎ Held ms a
+
+  -- `node` is in the list of words, or is null at its end.
+  abbrev pub IsInList : List (Entry (Node Links (TreeNode V))) → (first node : Pointer) → Type 0
+  IsInList ms first node =
+      (order : List Pointer) × WordList ms first order × ((j : ℕ) × PointsTo node (get_elem? order j))
+
+  -- What a `Words` keeps: where it is in the list, and the node it gave last.
+  abbrev pub IsCursor : List (Entry (Node Links (TreeNode V))) → (first node last : Pointer) → Type 0
+  IsCursor ms first node last = IsInList ms first node × MaybeHeld ms last
+
+  -- ---- What the helpers that walk the tree promise
+
+  abbrev pub Shaped : Heap → Type 0
+  Shaped h = (root : Pointer) × (key : ℕ → List ℕ) × IsShape h root key
+
+  -- `_lastChild`: null if the node has no child, and a child of it otherwise.
+  abbrev pub IsLastChild : Heap → (node result : Pointer) → Type 0
+  IsLastChild h node result =
+      (e : Entry (TreeNode V)) → h node.address ≡ some e
+      → ((result.address ≡ 0) × (entries e.value.children ≡ []))
+        ⊎ ((k : ℕ) × ChildOk h node.address k result)
+
+  -- `_lastInSubtree`: a node with no child, at or below `node`.
+  abbrev pub IsLastBelow : Heap → (node result : Pointer) → Type 0
+  IsLastBelow h node result =
+      (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key
+      → (e : Entry (TreeNode V)) × (h result.address ≡ some e) × (e.address ≡ result)
+        × (entries e.value.children ≡ [])
+        × ((rest : List ℕ) × (key result.address ≡ key node.address ++ rest))
+        × ((ne : Entry (TreeNode V)) → h node.address ≡ some ne → ne.value.parent.address ≢ 0
+          → e.value.parent.address ≢ 0)
+
+  -- `_prevSibling`: null, or a child of `parent` under another first byte than `k`.
+  abbrev pub IsSiblingBefore : Heap → (parent : Pointer) (k : ℕ) (result : Pointer) → Type 0
+  IsSiblingBefore h parent k result =
+      (result.address ≡ 0) ⊎ ((k' : ℕ) × (k' ≢ k) × ChildOk h parent.address k' result)
+
+  -- `_prevWordNode`: null, or another node, which has a value.
+  abbrev pub IsWordBefore : Heap → (node result : Pointer) → Type 0
+  IsWordBefore h node result =
+      (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key
+      → (result.address ≡ 0)
+        ⊎ ((e : Entry (TreeNode V)) × (h result.address ≡ some e) × (e.address ≡ result)
+          × (e.value.value ≢ none) × (result.address ≢ node.address))
+
+  -- `node` has a value and is the one such node that the list of words lacks.
+  abbrev pub CanThread : Heap → List Pointer → (node : Pointer) → Type 0
+  CanThread h order node =
+      Threaded h order node.address × IsOut order node
+      × ((e : Entry (TreeNode V)) × (h node.address ≡ some e) × (e.address ≡ node) × (e.value.value ≢ none))
+
+  -- A loop's node is at or below the one it started from.
+  abbrev pub IsBelow : Heap → (top node : Pointer) → Type 0
+  IsBelow h top node =
+      ((root : Pointer) (key : ℕ → List ℕ) → IsShape h root key
+        → (rest : List ℕ) × (key node.address ≡ key top.address ++ rest))
+      × ((te e : Entry (TreeNode V)) → h top.address ≡ some te → te.value.parent.address ≢ 0
+        → h node.address ≡ some e → e.value.parent.address ≢ 0)
+
+  -- A loop's node is at or above the one it started from.
+  abbrev pub IsAbove : Heap → (bottom node : Pointer) → Type 0
+  IsAbove h bottom node =
+      (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key
+      → (rest : List ℕ) × (key bottom.address ≡ key node.address ++ rest)
+
+  -- A new node's value: no children yet.
+  abbrev pub fresh : Option V → List ℕ → Pointer → TreeNode V
+  fresh value prefix parent = record { value = value; prefix = prefix; parent = parent; children = [] }
+
+  -- ---- `insert`
+
+  -- All holds but for the list of words, which lacks `node`: `link_word` is about to add it.
+  abbrev pub IsGrown : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V))) → (node : Pointer)
+      → Type 0
+  IsGrown root first size ms node =
+      AreApart ms
+      × ((key : ℕ → List ℕ) × IsShape (heap ms) root key)
+      × AreFull (heap ms) 0
+      × ((order : List Pointer) × WordList ms first order × CanThread (heap ms) order node)
+      × (size + 1 ≡ count (values ms))
+
+  -- The node that a split made, while the rest of the key is still to go under it: it has no value yet, and
+  -- no child at the key's next byte, which there is.
+  abbrev pub IsOpen : Heap → (node : Pointer) (next : Option ℕ) → Type 0
+  IsOpen h node next =
+      (e : Entry (TreeNode V)) × (h node.address ≡ some e) × (e.address ≡ node) × (e.value.value ≡ none)
+      × (1 ≤ length (entries e.value.children))
+      × ((b : ℕ) × (next ≡ some b) × (lookup (nat_cmp b) (entries e.value.children) ≡ none))
+
+  -- All holds but that `node` may have one child only.
+  abbrev pub IsPending : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V)))
+      → (node : Pointer) (next : Option ℕ) → Type 0
+  IsPending root first size ms node next =
+      AreApart ms
+      × ((key : ℕ → List ℕ) × IsShape (heap ms) root key)
+      × AreFull (heap ms) node.address
+      × ((order : List Pointer) × WordList ms first order × Threaded (heap ms) order 0)
+      × (size ≡ count (values ms))
+      × IsOpen (heap ms) node next
+
+  -- After a split: the new node has the value, if the key ended there, and is open otherwise.
+  abbrev pub IsSplit : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V)))
+      → (upper : Pointer) (whole : Bool) (remaining : List ℕ) (common : ℕ) → Type 0
+  IsSplit root first size ms upper whole remaining common =
+      (whole ≡ true → IsGrown root first size ms upper)
+      × (whole ≡ false → IsPending root first size ms upper (get_elem? remaining common))
+
+  -- `insert`'s loop: it is still looking, or it is under a split's new node, or the entry is in.
+  abbrev pub IsInserting : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V)))
+      → (current : Pointer) (value : Option V) (inserted : Pointer) (remaining : List ℕ) → Type 0
+  IsInserting root first size ms current value inserted remaining =
+      (IsTree root first size ms × Found (heap ms) current × (inserted.address ≡ 0) × (value ≢ none))
+      ⊎ ((IsPending root first size ms current (get_elem? remaining 0) × (value ≢ none))
+        ⊎ (IsTree root first (size + 1) ms × (inserted.address ≢ 0) × (remaining ≡ [])))
+
+  -- ---- `absorb_only_child`
+
+  -- All holds but that `node`, which is not the root and has no value, has one child only.
+  abbrev pub IsLone : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V))) → (node : Pointer)
+      → Type 0
+  IsLone root first size ms node =
+      AreApart ms
+      × ((key : ℕ → List ℕ) × IsShape (heap ms) root key)
+      × AreFull (heap ms) node.address
+      × ((order : List Pointer) × WordList ms first order × Threaded (heap ms) order 0)
+      × (size ≡ count (values ms))
+      × ((e : Entry (TreeNode V)) × (heap ms node.address ≡ some e) × (e.address ≡ node) × (e.value.value ≡ none)
+        × (e.value.parent.address ≢ 0) × (length (entries e.value.children) ≡ 1))
+
+  -- The loop that gives the grandchildren their new parent: the first `j` of `kids` have `node` for a parent, and
+  -- nothing else differs from the blocks at the loop's start.
+  abbrev pub Reparenting : (start now : List (Entry (Node Links (TreeNode V)))) (kids left : List (ℕ × Pointer))
+      (node : Pointer) → Type 0
+  Reparenting start now kids left node =
+      (j : ℕ) × (left ≡ drop j kids) × AreApart now
+      × ((i k : ℕ) (c : Pointer) → get_elem? kids i ≡ some (k, c) → Found (heap start) c)
+      × ((first : Pointer) (order : List Pointer) → WordList start first order → WordList now first order)
+      × (count (values now) ≡ count (values start))
+      × ((a : ℕ) → heap start a ≡ none → heap now a ≡ none)
+      × ((a : ℕ) (e : Entry (TreeNode V)) → heap start a ≡ some e
+        → (e' : Entry (TreeNode V)) × (heap now a ≡ some e') × (e'.address ≡ e.address)
+          × (e'.value.value ≡ e.value.value) × (e'.value.prefix ≡ e.value.prefix)
+          × (e'.value.children ≡ e.value.children)
+          × ((i k : ℕ) (c : Pointer) → get_elem? kids i ≡ some (k, c) → i < j → c.address ≡ a
+            → e'.value.parent ≡ node)
+          × (((i k : ℕ) (c : Pointer) → get_elem? kids i ≡ some (k, c) → i < j → c.address ≢ a)
+            → e'.value.parent ≡ e.value.parent))
+
+  -- ---- What `_erase` keeps
+
+  -- The walk down: `current` is a block. Either no step has been taken, or `parent` is a block and is its parent.
+  abbrev pub IsErasing : Heap → (current parent : Pointer) (key remaining : List ℕ) → Type 0
+  IsErasing h current parent key remaining =
+      Found h current
+      × ((remaining ≡ key)
+        ⊎ (Found h parent
+          × ((e : Entry (TreeNode V)) → h current.address ≡ some e → e.value.parent.address ≡ parent.address)))
+
+  -- A tree, but for the node at `node`, which may have no value and fewer than two children.
+  abbrev pub IsNearly : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V))) → (node : Pointer)
+      → Type 0
+  IsNearly root first size ms node =
+      AreApart ms
+      × ((key : ℕ → List ℕ) × IsShape (heap ms) root key)
+      × AreFull (heap ms) node.address
+      × ((order : List Pointer) × WordList ms first order × Threaded (heap ms) order 0)
+      × (size ≡ count (values ms))
+
+  -- The node at `current` has lost its value and its place in the list of words. `parent` is its parent.
+  abbrev pub IsUnmarked : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V)))
+      → (current parent : Pointer) → Type 0
+  IsUnmarked root first size ms current parent =
+      IsNearly root first size ms current
+      × ((e : Entry (TreeNode V)) × (heap ms current.address ≡ some e) × (e.address ≡ current)
+        × (e.value.value ≡ none) × (e.value.parent.address ≡ parent.address))
+      × ((pe : Entry (TreeNode V)) × (heap ms parent.address ≡ some pe) × (pe.address ≡ parent))
+
+  -- A tree, but for the node at `parent`, which has just lost a child.
+  abbrev pub IsPruned : (root first : Pointer) (size : ℕ) → List (Entry (Node Links (TreeNode V)))
+      → (parent : Pointer) → Type 0
+  IsPruned root first size ms parent =
+      IsNearly root first size ms parent
+      × ((pe : Entry (TreeNode V)) × (heap ms parent.address ≡ some pe) × (pe.address ≡ parent)
+        × (pe.value.parent.address ≢ 0 → pe.value.value ≡ none → 1 ≤ length (entries pe.value.children)))
+
+  -- ---- What `drop` keeps
+
+  -- No block has it for a child.
+  abbrev pub IsOrphan : Heap → Pointer → Type 0
+  IsOrphan h p =
+      (a : ℕ) (e : Entry (TreeNode V)) (j k : ℕ) (c : Pointer) → h a ≡ some e
+      → get_elem? (entries e.value.children) j ≡ some (k, c) → c.address ≢ p.address
+
+  -- Every block is on the stack, or waits to be pushed, or has a parent that is a block, has it for a child and is
+  -- less deep. So when the stack is empty and nothing waits, no block is left: `drop` frees them all.
+  abbrev pub AllReached : List (Entry (Node Links (TreeNode V))) → (stack : List Pointer) (left : List (ℕ × Pointer))
+      → Type 0
+  AllReached ms stack left =
+      (depth : ℕ → ℕ)
+      × ((a : ℕ) (e : Entry (TreeNode V)) → heap ms a ≡ some e
+        → ((i : ℕ) × (p : Pointer) × (get_elem? stack i ≡ some p) × (p.address ≡ a))
+          ⊎ (((i k : ℕ) × (c : Pointer) × (get_elem? left i ≡ some (k, c)) × (c.address ≡ a))
+            ⊎ ((pe : Entry (TreeNode V)) × (j k : ℕ) × (c : Pointer) × (heap ms e.value.parent.address ≡ some pe)
+              × (get_elem? (entries pe.value.children) j ≡ some (k, c)) × (c.address ≡ a)
+              × (depth e.value.parent.address < depth a))))
+
+  -- The blocks that are left, the stack of those to free, and the children still to push. Every child of a block
+  -- is a block. Those on the stack and those to push are blocks that are nobody's child, all at different addresses.
+  abbrev pub IsDropping : List (Entry (Node Links (TreeNode V))) → (stack : List Pointer) (left : List (ℕ × Pointer))
+      → Type 0
+  IsDropping ms stack left =
+      AreApart ms
+      × ((a : ℕ) (e : Entry (TreeNode V)) → heap ms a ≡ some e
+        → (j k : ℕ) (c : Pointer) → get_elem? (entries e.value.children) j ≡ some (k, c) → ChildOk (heap ms) a k c)
+      × ((i : ℕ) (p : Pointer) → get_elem? stack i ≡ some p → Found (heap ms) p × IsOrphan (heap ms) p)
+      × AreDistinct stack
+      × ((i k : ℕ) (c : Pointer) → get_elem? left i ≡ some (k, c)
+        → Found (heap ms) c × IsOrphan (heap ms) c
+          × ((j : ℕ) (p : Pointer) → get_elem? stack j ≡ some p → p.address ≢ c.address))
+      × ((i j : ℕ) (x y : ℕ × Pointer) → get_elem? left i ≡ some x → get_elem? left j ≡ some y
+        → x.1.address ≡ y.1.address → i ≡ j)
+      × AllReached ms stack left
+
+  -- ---- The abstract model (layer 6)
+
+  -- The entries are the words of the list, in the list's order: each with its node's whole key and its value.
+  abbrev pub Listed : Heap → (key : ℕ → List ℕ) → List Pointer → Entries V → Type 0
+  Listed h key order es =
+      (length es ≡ length order)
+      × ((j : ℕ) (p : Pointer) → get_elem? order j ≡ some p
+        → (e : Entry (TreeNode V)) × (v : V) × (h p.address ≡ some e) × (e.value.value ≡ some v)
+          × (get_elem? es j ≡ some (key p.address, v)))
+
+  -- Every node's map of children has its keys in increasing order. std keeps every map so; this says it of the
+  -- maps that the blocks hold, because `get` does not repeat it.
+  abbrev pub AreSorted : Heap → Type 0
+  AreSorted h = (a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e → Ascends nat_cmp (entries e.value.children)
+
+  -- The root has no value, and its edge is empty.
+  abbrev pub IsBare : Heap → Pointer → Type 0
+  IsBare h root =
+      (re : Entry (TreeNode V)) → h root.address ≡ some re → (re.value.value ≡ none) × (re.value.prefix ≡ [])
+
+  -- The blocks of a tree stand for the entries `es`: the root's key is empty, every node's key is its parent's and then its
+  -- edge, the list of words has exactly the nodes with a value, their keys and values are `es` in the list's order,
+  -- the root has no value and an empty edge, and `es` has its keys in strictly increasing order. So iteration, which follows the list,
+  -- is in key order.
+  abbrev pub Stands : (root first : Pointer) → List (Entry (Node Links (TreeNode V))) → Entries V → Type 0
+  Stands root first ms es =
+      (key : ℕ → List ℕ) × (order : List Pointer)
+      × IsShape (heap ms) root key × (key root.address ≡ [])
+      × IsBare (heap ms) root
+      × AreSorted (heap ms)
+      × WordList ms first order × Threaded (heap ms) order 0
+      × Listed (heap ms) key order es × Ascending es
+
+  -- What a caller sees of a `FlashRadixTree`: a cleared one has no entries, and any other stands for its entries.
+  abbrev pub Represents : (root first : Pointer) → List (Entry (Node Links (TreeNode V))) → Entries V → Type 0
+  Represents root first ms es =
+      ((root.address ≡ 0) × (first.address ≡ 0) × (ms ≡ []) × (es ≡ [])) ⊎ Stands root first ms es
+
+  -- A tree that stands for `es`, but for `node`: a word with the key `word` and the value `v`, which the list of
+  -- words lacks. No entry of `es` has `word`. `link_word` is about to put the node in the list.
+  abbrev pub Awaits : (root first : Pointer) → List (Entry (Node Links (TreeNode V))) → (node : Pointer)
+      → Entries V → List ℕ → V → Type 0
+  Awaits root first ms node es word v =
+      (key : ℕ → List ℕ) × (order : List Pointer)
+      × IsShape (heap ms) root key × (key root.address ≡ [])
+      × IsBare (heap ms) root
+      × AreSorted (heap ms)
+      × WordList ms first order × CanThread (heap ms) order node
+      × Listed (heap ms) key order es × Ascending es
+      × (key node.address ≡ word)
+      × ((e : Entry (TreeNode V)) → heap ms node.address ≡ some e → e.value.value ≡ some v)
+      × Lacks word es
+
+  -- ---- `find_exact`
+
+  -- The address of a block's parent, and of the block `n` steps up from it. Null where there is none.
+  abbrev pub parent_at : Heap → ℕ → ℕ
+  parent_at h a = elim (h a) [ none ↦ 0 | some e ↦ e.value.parent.address ]
+
+  abbrev pub up : Heap → ℕ → ℕ → ℕ
+  up _ zero a = a
+  up h (suc n) a = parent_at h (up h n a)
+
+  -- The walk down: the word is `current`'s key and then what remains, and any block whose key is the word is at or
+  -- below `current`. This is for every `key` that fits the shape and gives the root the empty key, if the maps are
+  -- sorted.
+  abbrev pub IsSeeking : Heap → (root current : Pointer) (word remaining : List ℕ) → Type 0
+  IsSeeking h root current word remaining =
+      (key : ℕ → List ℕ) → IsShape h root key → key root.address ≡ [] → AreSorted h
+      → (word ≡ key current.address ++ remaining)
+        × ((a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e → key a ≡ word → (n : ℕ) × (up h n a ≡ current.address))
+
+  -- ---- The order of the keys (layer 6): what the walks that find a word's place promise
+
+  -- The block at `x` is the one at `a`, or is below it.
+  abbrev pub AtOrBelow : Heap → (a x : ℕ) → Type 0
+  AtOrBelow h a x = (n : ℕ) × (up h n x ≡ a)
+
+  -- `_lastChild`, of a sorted map that has an entry: the child under the greatest byte.
+  abbrev pub IsGreatest : Heap → (node result : Pointer) → Type 0
+  IsGreatest h node result =
+      (e : Entry (TreeNode V)) → h node.address ≡ some e → Ascends nat_cmp (entries e.value.children)
+      → (j k : ℕ) (c : Pointer) → get_elem? (entries e.value.children) j ≡ some (k, c)
+      → (k' : ℕ) × Member (entries e.value.children) (k', result) × (k ≤ k')
+
+  -- `_prevSibling`, of a sorted map: the child under the greatest byte below `k`, or null if no byte is below `k`.
+  abbrev pub IsGreatestBefore : Heap → (parent : Pointer) (k : ℕ) (result : Pointer) → Type 0
+  IsGreatestBefore h parent k result =
+      (e : Entry (TreeNode V)) → h parent.address ≡ some e → Ascends nat_cmp (entries e.value.children)
+      → ((result.address ≡ 0)
+          × ((j k' : ℕ) (c : Pointer) → get_elem? (entries e.value.children) j ≡ some (k', c) → k ≤ k'))
+        ⊎ ((k0 : ℕ) × Member (entries e.value.children) (k0, result) × (k0 < k)
+          × ((j k' : ℕ) (c : Pointer) → get_elem? (entries e.value.children) j ≡ some (k', c) → k' < k
+            → k' ≤ k0))
+
+  -- `_lastInSubtree`: no block at or below `node` has a key after the result's.
+  abbrev pub IsLastOf : Heap → (node result : Pointer) → Type 0
+  IsLastOf h node result =
+      (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key → AreSorted h
+      → (x : ℕ) (xe : Entry (TreeNode V)) → h x ≡ some xe → AtOrBelow h node.address x
+      → text_cmp (key x) (key result.address) ≢ Greater
+
+  -- Its loop: a block at or below the node that the walk began at is at or below the loop's node, or its key is
+  -- before that node's.
+  abbrev pub IsLastSoFar : Heap → (top node : Pointer) → Type 0
+  IsLastSoFar h top node =
+      (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key → AreSorted h
+      → (x : ℕ) (xe : Entry (TreeNode V)) → h x ≡ some xe → AtOrBelow h top.address x
+      → AtOrBelow h node.address x ⊎ (text_cmp (key x) (key node.address) ≡ Less)
+
+  -- `_prevWordNode`: the result's key is before the node's, and no word that is before the node is after the result.
+  -- If the result is null, no word is before the node.
+  abbrev pub IsJustBefore : Heap → (node result : Pointer) → Type 0
+  IsJustBefore h node result =
+      (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key → AreSorted h
+      → ((result.address ≡ 0) ⊎ (text_cmp (key result.address) (key node.address) ≡ Less))
+        × ((x : ℕ) (xe : Entry (TreeNode V)) → h x ≡ some xe → xe.value.value ≢ none
+          → text_cmp (key x) (key node.address) ≡ Less
+          → (result.address ≢ 0) × (text_cmp (key x) (key result.address) ≢ Greater))
+
+  -- Its loop: no word at or below the loop's node is before the node that the walk began at.
+  abbrev pub NoneBefore : Heap → (node current : Pointer) → Type 0
+  NoneBefore h node current =
+      (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key → AreSorted h
+      → (x : ℕ) (xe : Entry (TreeNode V)) → h x ≡ some xe → xe.value.value ≢ none
+      → AtOrBelow h current.address x → text_cmp (key x) (key node.address) ≡ Less → ⊥
+
+  -- ---- `insert` (layer 6)
+
+  -- The walk down, for the entries `es` that the tree stands for: the word is `current`'s key and then what remains,
+  -- and either no entry has the word, or any block whose key is the word is at or below `current`.
+  abbrev pub Seeks : (root first : Pointer) → List (Entry (Node Links (TreeNode V))) → Entries V
+      → (current : Pointer) (word remaining : List ℕ) → Type 0
+  Seeks root first ms es current word remaining =
+      (key : ℕ → List ℕ) × (order : List Pointer)
+      × IsShape (heap ms) root key × (key root.address ≡ [])
+      × IsBare (heap ms) root
+      × AreSorted (heap ms)
+      × WordList ms first order × Threaded (heap ms) order 0
+      × Listed (heap ms) key order es × Ascending es
+      × (word ≡ key current.address ++ remaining)
+      × (Lacks word es
+        ⊎ ((a : ℕ) (e : Entry (TreeNode V)) → heap ms a ≡ some e → key a ≡ word
+          → AtOrBelow (heap ms) current.address a))
+
+  -- `insert`'s loop, for every list of entries that the tree stood for when `insert` began (`first0`, `ms0`): it
+  -- is still looking, and the tree stands for the same entries; or the entry is in. While it looks, `inserted` may
+  -- be a split's new node, but not once the key has ended.
+  abbrev pub IsPutting : (root first0 first : Pointer) (ms0 ms : List (Entry (Node Links (TreeNode V))))
+      (current : Pointer) (value : Option V) (inserted : Pointer) (word remaining : List ℕ) (v : V) → Type 0
+  IsPutting root first0 first ms0 ms current value inserted word remaining v =
+      (es : Entries V) → Stands root first0 ms0 es
+      → ((value ≡ some v) × Seeks root first ms es current word remaining
+          × (remaining ≡ [] → (inserted.address ≡ 0) × ((word ≡ []) ⊎ (has word es ≡ true))))
+        ⊎ ((inserted.address ≢ 0) × (remaining ≡ []) × Stands root first ms (put word v es) × Lacks word es
+          × (word ≢ []))
+
+  -- Before `link_word`, for every such list of entries: the new word awaits its place.
+  abbrev pub IsAwaited : (root first0 first : Pointer) (ms0 ms : List (Entry (Node Links (TreeNode V))))
+      (node : Pointer) (word : List ℕ) (v : V) → Type 0
+  IsAwaited root first0 first ms0 ms node word v =
+      (es : Entries V) → Stands root first0 ms0 es → Awaits root first ms node es word v
+
+  -- After a split, for every such list of entries: the new node awaits its place, if the key ended there, and
+  -- otherwise the walk goes on from it, and no entry has the word.
+  abbrev pub IsSplitPut : (root first0 first : Pointer) (ms0 ms : List (Entry (Node Links (TreeNode V))))
+      (upper : Pointer) (whole : Bool) (word remaining : List ℕ) (common : ℕ) (v : V) → Type 0
+  IsSplitPut root first0 first ms0 ms upper whole word remaining common v =
+      (es : Entries V) → Stands root first0 ms0 es
+      → (whole ≡ true → Awaits root first ms upper es word v)
+        × (whole ≡ false → Seeks root first ms es upper word (drop common remaining) × Lacks word es)
+
+  -- ---- `erase` (layer 6)
+
+  -- The walk down, for every list of entries that the tree stands for.
+  abbrev pub IsSought : (root first : Pointer) → List (Entry (Node Links (TreeNode V)))
+      → (current : Pointer) (word remaining : List ℕ) → Type 0
+  IsSought root first ms current word remaining =
+      (es : Entries V) → Stands root first ms es → Seeks root first ms es current word remaining
+
+  -- After the word's node lost its value and its place in the list (`first0`, `ms0` are the tree when `erase`
+  -- began): the entries had the word, and the tree stands for them without it.
+  abbrev pub IsErased : (root first0 first : Pointer) (ms0 ms : List (Entry (Node Links (TreeNode V))))
+      → (word : List ℕ) → Type 0
+  IsErased root first0 first ms0 ms word =
+      (es : Entries V) → Stands root first0 ms0 es
+      → Stands root first ms (without word es) × (has word es ≡ true)
+
+  -- ---- Iteration (layer 6)
+
+  -- A `Words` is at index `i` of the entries `es` that its tree stands for: `node` is the list's node at `i`, or
+  -- null at the end, and `last` is the node before it, or null at the start. A cleared tree has no entries.
+  abbrev pub IsAtEntry : (root first : Pointer) → List (Entry (Node Links (TreeNode V))) → (node last : Pointer)
+      → Entries V → ℕ → Type 0
+  IsAtEntry root first ms node last es i =
+      ((root.address ≡ 0) × (first.address ≡ 0) × (ms ≡ []) × (es ≡ []) × (node.address ≡ 0) × (last.address ≡ 0)
+        × (i ≡ 0))
+      ⊎ ((key : ℕ → List ℕ) × (order : List Pointer)
+        × IsShape (heap ms) root key × (key root.address ≡ [])
+        × IsBare (heap ms) root
+        × AreSorted (heap ms)
+        × WordList ms first order × Threaded (heap ms) order 0
+        × Listed (heap ms) key order es × Ascending es
+        × (i ≤ length order) × PointsTo node (get_elem? order i) × PointsTo last (before order i))
+
+  -- `words`' loop: `node` is where a walk begins.
+  abbrev pub IsFirstEntry : (root first : Pointer) → List (Entry (Node Links (TreeNode V))) → (node : Pointer) → Type 0
+  IsFirstEntry root first ms node =
+      (es : Entries V) → Represents root first ms es → (last : Pointer) → last.address ≡ 0
+      → IsAtEntry root first ms node last es 0
+
+  -- `next`'s loop: `at` is where the walk is after the entry that `next` gives.
+  abbrev pub IsStepping : (root first : Pointer) → List (Entry (Node Links (TreeNode V)))
+      → (node last at : Pointer) → Type 0
+  IsStepping root first ms node last at =
+      (es : Entries V) (i : ℕ) → IsAtEntry root first ms node last es i → IsAtEntry root first ms at node es (suc i)
+
+  -- `key`'s first loop: the key of `last` is the key of `at` and then the edges collected so far, or just those
+  -- edges once `at` is null. This is for every `key` that fits the shape and gives the root the empty key.
+  abbrev pub IsClimbing : Heap → (last at : Pointer) → List (RefValue (List ℕ)) → Type 0
+  IsClimbing h last at edges =
+      (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key → key root.address ≡ [] → IsBare h root
+      → last.address ≢ 0
+      → (at.address ≡ 0 → key last.address ≡ joined_back edges)
+        × (at.address ≢ 0 → key last.address ≡ key at.address ++ joined_back edges)
+
+  -- ---- `get_prefix` (layer 6)
+
+  -- The walk down, which looks only at each edge's first byte: IF some block has the word for its key, then the
+  -- word is `current`'s key and then what is left of it after `seen` bytes, and that block is at or below `current`,
+  -- which is not null.
+  abbrev pub IsTracing : Heap → (root current : Pointer) (word : List ℕ) (seen : ℕ) → Type 0
+  IsTracing h root current word seen =
+      (key : ℕ → List ℕ) → IsShape h root key → key root.address ≡ [] → AreSorted h
+      → (a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e → key a ≡ word
+      → (current.address ≢ 0) × (word ≡ key current.address ++ drop seen word) × AtOrBelow h current.address a

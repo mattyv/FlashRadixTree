@@ -1,0 +1,61 @@
+MUTATION: NEGATIVE get_prefix is an exact lookup (find_exact's contract)
+--- replaced:
+            → (v : V) → specs.model.lookup key.now es ≡ Some v
+            → elim result [ Some it ↦ Some it.now | None ↦ None ] ≡ Some v
+
+--- with:
+            → elim result [ Some it ↦ Some it.now | None ↦ None ] ≡ specs.model.lookup key.now es
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (174 packages loaded, 8199 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[47 / 86] checking cached actions
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: this λ has 4 binders, but its type has room for only 3: at `is` the type is `Option generics.V.Value`, which is not a function or extension (path) type
+    --> flash_radix_tree/proofs/Tree.antt:3557:16
+     |
+3557 |     λ es rep v is.
+     |                ^^
+
+error: this λ has 4 binders, but its type has room for only 3: at `is` the type is `Option generics.V.Value`, which is not a function or extension (path) type
+    --> flash_radix_tree/proofs/Tree.antt:3589:16
+     |
+3589 |     λ es rep v is.
+     |                ^^
+
+error: this λ has 4 binders, but its type has room for only 3: at `is` the type is `Option generics.V.Value`, which is not a function or extension (path) type
+    --> flash_radix_tree/proofs/Tree.antt:3614:16
+     |
+3614 |     λ es rep v is.
+     |                ^^
+
+error: this λ has 4 binders, but its type has room for only 3: at `is` the type is `Option generics.V.Value`, which is not a function or extension (path) type
+    --> flash_radix_tree/proofs/Tree.antt:3654:16
+     |
+3654 |     λ es rep v is.
+     |                ^^
+
+error: this λ has 4 binders, but its type has room for only 3: at `is` the type is `Option generics.V.Value`, which is not a function or extension (path) type
+    --> flash_radix_tree/proofs/Tree.antt:3699:16
+     |
+3699 |     λ es rep v is.
+     |                ^^
+
+found 5 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.510s, Critical Path: 6.44s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

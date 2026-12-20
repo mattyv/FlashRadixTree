@@ -1,0 +1,346 @@
+-- Lemmas on the tree's shape (layer 5). No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌
+from Rattle.blocks.specs.Linked use Entry, IsAt, Links, Node, entry
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, has_some
+from Rattle.core.specs.Sequences.Slice use between
+from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering, nat_cmp
+from Rattle.flash_radix_tree.crate.proofs.Chain use held_pointed, links_point, not_null_of, points_some
+from Rattle.flash_radix_tree.specs.Tree use
+    AreFull, ChildOk, Found, Heap, IsAbove, IsBelow, IsInList, IsLastBelow, IsLastChild, IsShape, IsSiblingBefore,
+    IsWordBefore, Member, NodeOk, ParentOk, Shaped
+from Rattle.flash_radix_tree.specs.Words use PointsTo, WordList
+from Rattle.flash_radix_tree.types use TreeNode
+from Rattle.std.specs.Collections.BTree use entries, lookup, pick, seen
+from Rattle.std.specs.Collections.KeyRanges use below, tie_as
+from RattleGenerated.Prelude use Bool, false, true, ◌<◌, ◌↔◌
+from RattleLanguage.Value use Pointer
+from RattleOwnership.References use RefValue
+from native.List use drop, get_elem?, length, take
+from std.List use List, [], append-nil, append_assoc, append_cancel_left, tail-eq_of_cons-eq, ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- ---- Lists
+
+mod _ {A : Type 0} where
+  -- A list whose last place is empty has nothing.
+  pub none_last : (list : List A) → get_elem? list (length list - 1) ≡ none → list ≡ []
+  none_last [] _ = refl
+  none_last (x ∷ rest) is =
+      let (it, found) = has_some (x ∷ rest) (length (x ∷ rest) - 1) omega in
+      absurd (grind only (found, is))
+
+  pub at_end : (after : List A) (x : A) → get_elem? (after ++ [ x ]) (length after) ≡ some x
+  at_end [] _ = refl
+  at_end (_ ∷ rest) x = at_end rest x
+
+  pub in_taken : (list : List A) (e i : ℕ) (x : A)
+      → get_elem? (take e list) i ≡ some x → get_elem? list i ≡ some x
+  in_taken [] e i x found = absurd (grind only found)
+  in_taken (_ ∷ _) zero i x found = absurd (grind only found)
+  in_taken (_ ∷ _) (suc _) zero x found = found
+  in_taken (_ ∷ rest) (suc e) (suc i) x found = in_taken rest e i x found
+
+  -- The first item of two lists joined is the first list's, if it has one.
+  pub first_joined : (s t : List A) (x : A) → get_elem? s 0 ≡ some x → get_elem? (s ++ t) 0 ≡ some x
+  first_joined [] _ _ found = absurd (grind only found)
+  first_joined (_ ∷ _) _ _ found = found
+
+-- Two keys that part ways after `base` differ.
+pub keys_differ : (base s r t u : List ℕ) (j k : ℕ)
+    → get_elem? s 0 ≡ some j → get_elem? t 0 ≡ some k → j ≢ k → (base ++ s) ++ r ≢ (base ++ t) ++ u
+keys_differ base s r t u j k at_s at_t differ same =
+    let rest : s ++ r ≡ t ++ u =
+        append_cancel_left base (s ++ r) (t ++ u) (sym (append_assoc base s r) ∙ same ∙ append_assoc base t u) in
+    differ (grind only (first_joined s r j at_s, first_joined t u k at_t, rest))
+
+-- A key is not its own extension by an edge that has a byte.
+pub key_longer : (base s r : List ℕ) (k : ℕ) → get_elem? s 0 ≡ some k → base ≢ (base ++ s) ++ r
+key_longer [] [] _ _ at_s _ = absurd (grind only at_s)
+key_longer [] (_ ∷ _) _ _ _ same = absurd (grind only same)
+key_longer (_ ∷ base) s r k at_s same = key_longer base s r k at_s (tail-eq_of_cons-eq same)
+
+-- ---- What a map's look-up found is one of its entries, under the key that was sought
+
+pub tied : (a b : ℕ) → nat_cmp a b ≡ Equal → b ≡ a
+tied a b is = grind only is
+
+pub after : (a b : ℕ) → nat_cmp a b ≡ Greater → b ≢ a
+after a b is = grind only is
+
+mod _ {K A : Type 0} where
+  pick_some : (o : Ordering) (v : A) (rest : Option A) (w : A)
+      → pick o none (some v) rest ≡ some w → ((o ≡ Equal) × (v ≡ w)) ⊎ ((o ≡ Greater) × (rest ≡ some w))
+  pick_some Less _ _ _ found = absurd (grind only found)
+  pick_some Equal _ _ _ found = inl (refl, grind only found)
+  pick_some Greater _ _ _ found = inr (refl, found)
+
+  pub found_entry : (query : K → Ordering) (list : List (K × A)) (v : A)
+      → lookup query list ≡ some v → (j : ℕ) × (k : K) × (get_elem? list j ≡ some (k, v)) × (query k ≡ Equal)
+  found_entry _ [] _ found = absurd (grind only found)
+  found_entry query (first ∷ rest) v found =
+      elim (pick_some (query first.0) first.1 (lookup query rest) v found) [
+        | inl same ↦ (0, first.0, grind only same.1, same.0)
+        | inr later ↦
+            let (j, k, at_j, ties) = found_entry query rest v later.1 in
+            (suc j, k, at_j, ties)
+      ]
+
+  -- The entries that a range up to a key takes come before the key.
+  taken_below : (query : K → Ordering) (o : Ordering) (first : K × A) (rest : List (K × A)) (j : ℕ) (x : K × A)
+      → query first.0 ≡ o
+      → ((i : ℕ) → get_elem? (take (length (below query rest)) rest) i ≡ some x → query x.0 ≡ Greater)
+      → get_elem? (take (length (pick o [] [] (first ∷ below query rest))) (first ∷ rest)) j ≡ some x
+      → query x.0 ≡ Greater
+  taken_below _ Less _ _ _ _ _ _ found = absurd (grind only found)
+  taken_below _ Equal _ _ _ _ _ _ found = absurd (grind only found)
+  taken_below _ Greater _ _ zero _ is _ found = grind only (is, found)
+  taken_below _ Greater _ _ (suc i) _ _ below found = below i found
+
+  pub below_member : (query : K → Ordering) (list : List (K × A)) (j : ℕ) (x : K × A)
+      → get_elem? (take (length (below query list)) list) j ≡ some x → query x.0 ≡ Greater
+  below_member _ [] _ _ found = absurd (grind only found)
+  below_member query (first ∷ rest) j x found =
+      taken_below query (query first.0) first rest j x refl (λ i. below_member query rest i x) found
+
+  -- What a range up to `key` gave last is an entry under another key.
+  pub ranged_before : (cmp : K → K → Ordering) (list : List (K × A)) (key : K) (whole after : List (K × A))
+      (x : K × A)
+      → whole ≡ take (length (below (tie_as Less (cmp key)) list)) list → whole ≡ after ++ [ x ]
+      → Member list x × (cmp key x.0 ≡ Greater)
+  ranged_before cmp list key whole after x all is =
+      let e = length (below (tie_as Less (cmp key)) list) in
+      let here : get_elem? (take e list) (length after) ≡ some x =
+          subst (λ (l : List (K × A)). get_elem? l (length after) ≡ some x) (sym is ∙ all) (at_end after x) in
+      let greater : tie_as Less (cmp key) x.0 ≡ Greater =
+          below_member (tie_as Less (cmp key)) list (length after) x here in
+      ((length after, in_taken list e (length after) x here), tie_greater (cmp key x.0) greater)
+    where
+      tie_greater : (o : Ordering) → pick o Less Less Greater ≡ Greater → o ≡ Greater
+      tie_greater Less is = absurd (grind only is)
+      tie_greater Equal is = absurd (grind only is)
+      tie_greater Greater _ = refl
+
+-- ---- The shape, read one node at a time
+
+mod _ {V : Type 0} where
+  -- What the code read at a node is the value of any entry that the heap has there.
+  abbrev pub Reads : Heap {V = V} → Pointer → TreeNode V → Type 0
+  Reads h at value = (e : Entry (TreeNode V)) → h at.address ≡ some e → e.value ≡ value
+
+  pub found_real : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key
+      → (a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e → a ≢ 0
+  found_real h root key (null, _, _) a e found is = absurd (grind only (null, found, is))
+
+  pub child_ok : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key
+      → (a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e
+      → (j k : ℕ) (c : Pointer) → get_elem? (entries e.value.children) j ≡ some (k, c) → ChildOk h a k c
+  child_ok h root key (_, _, nodes) a e found j k c at_j =
+      let (_, kids, _, _) = nodes a e found in
+      kids j k c at_j
+
+  pub parent_of : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key
+      → (a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e → e.value.parent.address ≢ 0
+      → ParentOk h a e.value × (key a ≡ key e.value.parent.address ++ e.value.prefix)
+  parent_of h root key (_, _, nodes) a e found has_parent =
+      let (_, _, _, above) = nodes a e found in
+      above has_parent
+
+  pub root_found : (h : Heap {V = V}) (root : Pointer) (key : ℕ → List ℕ) → IsShape h root key → Found h root
+  root_found h root key (_, (re, found, is, _), _) = (re, found, is)
+
+  pub child_found : (h : Heap {V = V}) (a k : ℕ) (c : Pointer) → ChildOk h a k c → Found h c
+  child_found h a k c (ce, found, is, _, _) = (ce, found, is)
+
+  -- ---- `_lastChild`
+
+  pub last_child_is : (h : Heap {V = V}) → Shaped h → (node result : Pointer) (value : TreeNode V)
+      → Reads h node value
+      → (((k : ℕ) × (c : Pointer)
+          × (get_elem? (entries value.children) (length (entries value.children) - 1) ≡ some (k, c)) × (result ≡ c))
+        ⊎ ((get_elem? (entries value.children) (length (entries value.children) - 1) ≡ none)
+          × (result.address ≡ 0)))
+      → IsLastChild h node result
+  last_child_is h (root, key, shape) node result value read way e found =
+      let same = read e found in
+      elim way [
+        | inl last ↦
+            let (k, c, at_last, is) = last in
+            let kid : ChildOk h node.address k c =
+                child_ok h root key shape node.address e found (length (entries value.children) - 1) k c
+                  (grind only (same, at_last)) in
+            inr (k, subst (λ (p : Pointer). ChildOk h node.address k p) (sym is) kid)
+        | inr nothing ↦
+            inl (nothing.1, grind only (same, none_last (entries value.children) nothing.0))
+      ]
+
+  -- ---- `_lastInSubtree`
+
+  pub below_itself : (h : Heap {V = V}) (node : Pointer) → IsBelow h node node
+  below_itself h node =
+      ( λ root key shape. ([], sym (append-nil (key node.address)))
+      , λ te e at_top has_parent at_node. grind only (at_top, at_node, has_parent) )
+
+  pub below_child : (h : Heap {V = V}) → Shaped h → (top node last : Pointer)
+      → Found h node → IsBelow h top node → IsLastChild h node last → last.address ≢ 0
+      → Found h last × IsBelow h top last
+  below_child h (root, key, shape) top node last (e, found, is) below is_last not_null =
+      elim (is_last e found) [
+        | inl null ↦ absurd (not_null null.0)
+        | inr kid ↦
+            let (k, (ce, c_found, c_is, c_parent, c_first)) = kid in
+            let real = found_real h root key shape node.address e found in
+            ( (ce, c_found, c_is)
+            , ( λ root' key' shape'.
+                  let (rest, key_node) = below.0 root' key' shape' in
+                  let (_, key_last) =
+                      parent_of h root' key' shape' last.address ce c_found (grind only (c_parent, real)) in
+                  ( rest ++ ce.value.prefix
+                  , grind only
+                      (key_node, key_last, c_parent, append_assoc (key' top.address) rest ce.value.prefix) )
+              , λ te e2 at_top has_parent at_last. grind only (at_last, c_found, c_parent, real) ) )
+      ]
+
+  pub last_below : (h : Heap {V = V}) (top node last : Pointer)
+      → Found h node → IsBelow h top node → IsLastChild h node last → last.address ≡ 0
+      → IsLastBelow h top node
+  last_below h top node last (e, found, is) below is_last null root key shape =
+      let leaf : entries e.value.children ≡ [] =
+          elim (is_last e found) [
+            | inl empty ↦ empty.1
+            | inr kid ↦
+                let (k, (ce, c_found, _, _, _)) = kid in
+                absurd (found_real h root key shape last.address ce c_found null)
+          ] in
+      (e, found, is, leaf, below.0 root key shape, λ ne at_top has_parent. below.1 ne e at_top has_parent found)
+
+  -- ---- `_prevSibling`
+
+  pub sibling_before : (h : Heap {V = V}) → Shaped h → (parent result : Pointer) (key : ℕ) (value : TreeNode V)
+      → Found h parent → Reads h parent value
+      → (cmp : ℕ → ℕ → Ordering) → ((k : ℕ) → cmp key k ≡ Greater → k ≢ key)
+      → (whole after : List (ℕ × Pointer))
+      → (((k : ℕ) × (c : Pointer)
+          × (whole
+            ≡ take (length (below (tie_as Less (cmp key)) (entries value.children))) (entries value.children))
+          × (whole ≡ after ++ [ (k, c) ]) × (result ≡ c))
+        ⊎ (result.address ≡ 0))
+      → IsSiblingBefore h parent key result
+  sibling_before h (root, shape_key, shape) parent result key value (e, found, is) read cmp differs whole after way =
+      let same = read e found in
+      elim way [
+        | inl gave ↦
+            let (k, c, all, last, is_c) = gave in
+            let ((j, at_j), greater) = ranged_before cmp (entries value.children) key whole after (k, c) all last in
+            let kid : ChildOk h parent.address k c =
+                child_ok h root shape_key shape parent.address e found j k c (grind only (same, at_j)) in
+            inr (k, differs k greater, subst (λ (p : Pointer). ChildOk h parent.address k p) (sym is_c) kid)
+        | inr null ↦ inl null
+      ]
+
+  -- ---- `_prevWordNode`
+
+  pub above_itself : (h : Heap {V = V}) (node : Pointer) → IsAbove h node node
+  above_itself h node root key shape = ([], sym (append-nil (key node.address)))
+
+  -- The parent of a node, once the code has seen that it isn't null, is a block, and the node's edge has a byte.
+  pub parent_found : (h : Heap {V = V}) → Shaped h → (current : Pointer) (value : TreeNode V)
+      → Found h current → Reads h current value → value.parent.address ≢ 0
+      → Found h value.parent × (0 < length value.prefix)
+  parent_found h (root, key, shape) current value (e, found, is) read has_parent =
+      let same = read e found in
+      let ((pe, k, c, p_found, p_is, first, _, _), _) =
+          parent_of h root key shape current.address e found (grind only (same, has_parent)) in
+      ( (pe, grind only (same, p_found), grind only (same, p_is))
+      , at_bound value.prefix 0 (as_first value.prefix e.value.prefix k (grind only same) first) )
+    where
+      as_first : (s t : List ℕ) (k : ℕ) → t ≡ s → get_elem? t 0 ≡ some k → get_elem? s 0 ≡ some k
+      as_first s t k is first = subst (λ (l : List ℕ). get_elem? l 0 ≡ some k) is first
+
+  pub above_parent : (h : Heap {V = V}) (node current : Pointer) (value : TreeNode V)
+      → Found h current → Reads h current value → value.parent.address ≢ 0 → IsAbove h node current
+      → IsAbove h node value.parent
+  above_parent h node current value (e, found, is) read has_parent above root key shape =
+      let same = read e found in
+      let (rest, key_node) = above root key shape in
+      let (_, key_current) = parent_of h root key shape current.address e found (grind only (same, has_parent)) in
+      ( e.value.prefix ++ rest
+      , grind only
+          (same, key_node, key_current, append_assoc (key e.value.parent.address) e.value.prefix rest) )
+
+  -- The last node below a sibling that comes before is a word, and is not the node that the walk began at.
+  pub word_below_sibling : (h : Heap {V = V}) → AreFull h 0 → (node current sibling result : Pointer)
+      (value : TreeNode V) (first : ℕ)
+      → Found h current → Reads h current value → value.parent.address ≢ 0
+      → get_elem? value.prefix 0 ≡ some first → IsAbove h node current
+      → IsSiblingBefore h value.parent first sibling → sibling.address ≢ 0 → IsLastBelow h sibling result
+      → IsWordBefore h node result
+  word_below_sibling h full node current sibling result value first (e, found, is) read has_parent at_first above
+      before not_null last root key shape =
+      let same = read e found in
+      let e_parent : e.value.parent.address ≢ 0 = grind only (same, has_parent) in
+      let (_, key_current) = parent_of h root key shape current.address e found e_parent in
+      let (rest, key_node) = above root key shape in
+      elim before [
+        | inl null ↦ absurd (not_null null)
+        | inr kid ↦
+            let (k, differ, (se, s_found, s_is, s_parent, s_first)) = kid in
+            let s_has : se.value.parent.address ≢ 0 = grind only (s_parent, has_parent) in
+            let (_, key_sibling) = parent_of h root key shape sibling.address se s_found s_has in
+            let (re, r_found, r_is, leaf, (rest2, key_result), r_parent) = last root key shape in
+            let r_has = r_parent se s_found s_has in
+            let word : re.value.value ≢ none =
+                λ no_value.
+                  let two = full result.address re r_found (found_real h root key shape result.address re r_found)
+                      r_has no_value in
+                  absurd (grind only (two, leaf)) in
+            let other : result.address ≢ node.address =
+                λ same_place.
+                  keys_differ (key e.value.parent.address) se.value.prefix rest2 e.value.prefix rest k first s_first
+                    (grind only (same, at_first)) differ
+                    (grind only
+                      (ap key same_place, key_result, key_sibling, key_node, key_current, s_parent, same)) in
+            inr (re, r_found, r_is, word, other)
+      ]
+
+  -- The parent, when it has a value, is a word, and is not the node that the walk began at.
+  pub word_parent : (h : Heap {V = V}) (node current : Pointer) (value parent_value : TreeNode V)
+      → Found h current → Reads h current value → value.parent.address ≢ 0 → IsAbove h node current
+      → Reads h value.parent parent_value → parent_value.value ≢ none
+      → IsWordBefore h node value.parent
+  word_parent h node current value parent_value (e, found, is) read has_parent above read_parent word root key
+      shape =
+      let same = read e found in
+      let e_parent : e.value.parent.address ≢ 0 = grind only (same, has_parent) in
+      let ((pe, k, c, p_found, p_is, first, _, _), key_current) =
+          parent_of h root key shape current.address e found e_parent in
+      let (rest, key_node) = above root key shape in
+      let p_found' : h value.parent.address ≡ some pe = grind only (same, p_found) in
+      let other : value.parent.address ≢ node.address =
+          λ same_place.
+            key_longer (key e.value.parent.address) e.value.prefix rest k first
+              (grind only (ap key same_place, key_node, key_current, same)) in
+      inr (pe, p_found', grind only (same, p_is), grind only (read_parent pe p_found', word), other)
+
+  -- ---- A child that a look-up found, and a parent that may be null
+
+  pub got_child : (h : Heap {V = V}) → Shaped h → (current : Pointer) (value : TreeNode V)
+      → Found h current → Reads h current value
+      → (query : ℕ → Ordering) (result : Option (RefValue Pointer)) (field : RefValue Pointer)
+      → seen result ≡ lookup query (entries value.children) → result ≡ some field
+      → (k : ℕ) × ChildOk h current.address k field.now × (query k ≡ Equal)
+  got_child h (root, key, shape) current value (e, found, is) read query result field got is_some =
+      let same = read e found in
+      let at : lookup query (entries value.children) ≡ some field.now = grind only (got, is_some) in
+      let (j, k, at_j, ties) = found_entry query (entries value.children) field.now at in
+      (k, child_ok h root key shape current.address e found j k field.now (grind only (same, at_j)), ties)
+
+  pub parent_maybe : (h : Heap {V = V}) → Shaped h → (current : Pointer) (value : TreeNode V)
+      → Found h current → Reads h current value → (value.parent.address ≡ 0) ⊎ Found h value.parent
+  parent_maybe h shaped current value found read =
+      let split : (value.parent.address ≡ 0) ⊎ (value.parent.address ≢ 0) = omega in
+      elim split [
+        | inl null ↦ inl null
+        | inr has_parent ↦ inr (parent_found h shaped current value found read has_parent).0
+      ]

@@ -1,0 +1,42 @@
+MUTATION: get_prefix: takes a word whose edge is shorter than the rest of the key
+--- replaced:
+node.prefix.len() == remaining_size) {
+--- with:
+node.prefix.len() <= remaining_size) {
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8047 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[47 / 86] checking cached actions
+[78 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests; 0s processwrapper-sandbox ... (2 actions running)
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: this is applied to an argument but has type `known.remaining_size.result < way.len-else-is_empty.result`, which is not a function or extension (path) type
+    --> flash_radix_tree/proofs/Tree.antt:3669:22
+     |
+3669 |                     (way.if-len-remaining_size.is
+     |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: list a lemma about the terms that it did not look into; list the hypothesis that the call needs, or take `only` out — under `only` the hypotheses are just those that the goal binds
+    --> flash_radix_tree/proofs/Tree.antt:3713:26
+     |
+3713 |                         (grind only
+     |                          ^^^^^^^^^^
+      `grind` found no proof. It did not look into `length known.fields_of-value-2.value.prefix`, `length known.args.key.now`, so these may not break the goal: the goal fails, where it asks for `length known.args.key.now ≤ known.loop-current.seen + length known.fields_of-value-2.value.prefix`
+      at `length known.args.key.now` = `1`, `known.loop-current.seen` = `0`, `length known.fields_of-value-2.value.prefix` = `0`, `known.remaining_size.result` = `1`, `known.len.result` = `1`, `known.len.result - known.loop-current.seen` = `1`, `way.len-else-is_empty.result` = `0`
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.719s, Critical Path: 6.61s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

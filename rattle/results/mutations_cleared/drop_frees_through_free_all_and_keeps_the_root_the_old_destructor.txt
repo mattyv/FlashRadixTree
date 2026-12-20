@@ -1,0 +1,57 @@
+MUTATION: drop: frees through free_all and keeps the root (the old destructor)
+--- replaced:
+    fn drop(&mut self) {
+        self.clear();
+
+--- with:
+    fn drop(&mut self) {
+        free_all(&mut self.nodes, self.root);
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `impl-Drop-for-FlashRadixTree-V-drop` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:546:5
+    |
+546 |     fn drop(&mut self) {
+    |     ^
+      this-call : ThisCall
+      args : { self : FlashRadixTree-Value generics.V.Value; }
+      borrow-self : { new : FlashRadixTree-Value generics.V.Value; }
+      ranges-self : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self; }
+      borrow-free_all : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+    goal free_all-requires-clause-whole, line 547 : ⟦(first : specs.words.Pointer) × (size : ℕ) × specs.tree.IsTree root first size nodes.old⟧ where nodes = { old = args.self.nodes; new = borrow-free_all.new; }, root = args.self.root
+      free_all : { result : ⊤; ensures : ⟦freed : nodes.new ≡ []⟧ where nodes = { old = args.self.nodes; new = borrow-free_all.new; }; }
+    goal invariant_of-self, line 547 : FlashRadixTree-invariant-as-written generics.V.Value { } { root = args.self.root; first_word = args.self.first_word; size = args.self.size; nodes = borrow-free_all.new; }
+      -- the invariant of `FlashRadixTree` is ⟦shaped : specs.tree.IsWhole root first_word size nodes⟧
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-Drop-for-FlashRadixTree-V-drop-free_all-requires-clause-whole-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-Drop-for-FlashRadixTree-V-drop-free_all-requires-clause-whole {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-Drop-for-FlashRadixTree-V-drop-free_all-requires-clause-whole-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-Drop-for-FlashRadixTree-V-drop-free_all-requires-clause-whole generics known = grind_qf
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.095s, Critical Path: 6.15s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

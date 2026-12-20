@@ -1,0 +1,43 @@
+MUTATION: NEGATIVE prev_sibling gives the least child below the byte
+--- replaced:
+            → k' ≤ k0))
+
+--- with:
+            → k0 ≤ k'))
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8050 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `gave.0 ≤ k'`, but this has type `k' ≤ gave.0` — `omega` may prove what is wanted; `omega h` also reads a term `h`
+   --> flash_radix_tree/proofs/Order.antt:381:19
+    |
+381 |                   greatest_before (entries value.children) key sorted whole after (k, c) all last j' k' c'
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: under `only` the hypotheses are just those that the goal binds: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `other.0` = 1, `sib.0` = 0. It read 2 hypotheses about numbers, and split 1 time(s), of which this is one case. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+   --> flash_radix_tree/proofs/Order.antt:707:67
+    |
+707 |                               let split : (k' ≡ k0) ⊎ (k' < k0) = omega only most in
+    |                                                                   ^^^^^^^^^^^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors; list the hypothesis that the call needs, or take `only` out
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.680s, Critical Path: 6.49s
+INFO: 4 processes: 81 action cache hit, 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

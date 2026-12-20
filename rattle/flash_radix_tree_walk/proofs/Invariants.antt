@@ -1,0 +1,24 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌, ◌<◌
+from Rattle.flash_radix_tree_walk.crate.given use impl-Node-V-insert_below-given, impl-FlashRadixTree-V-find_exact-given, impl-FlashRadixTree-V-get_prefix-given
+from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+from Rattle.std.contracts use collections-btree_map-BTreeMap-kept_invariants-Hidden
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub impl-Node-V-insert_below {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-collections-btree_map-BTreeMap-kept_invariants : collections-btree_map-BTreeMap-kept_invariants-Hidden {𝓁}⦄ → (generics : _) → impl-Node-V-insert_below-given {𝓁, _} generics
+impl-Node-V-insert_below generics = record {
+  loop-common = λ now. (now.common ≤ length now.key.now) × (now.common ≤ length now.edge.now);
+}
+
+abbrev pub impl-FlashRadixTree-V-find_exact {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-collections-btree_map-BTreeMap-kept_invariants : collections-btree_map-BTreeMap-kept_invariants-Hidden {𝓁}⦄ → (generics : _) → impl-FlashRadixTree-V-find_exact-given {𝓁, _} generics
+impl-FlashRadixTree-V-find_exact generics = record {
+  loop-node = λ now. now.seen < length now.key.now;
+}
+
+abbrev pub impl-FlashRadixTree-V-get_prefix {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-collections-btree_map-BTreeMap-kept_invariants : collections-btree_map-BTreeMap-kept_invariants-Hidden {𝓁}⦄ → (generics : _) → impl-FlashRadixTree-V-get_prefix-given {𝓁, _} generics
+impl-FlashRadixTree-V-get_prefix generics = record {
+  loop-node = λ now. now.seen < length now.key.now;
+}

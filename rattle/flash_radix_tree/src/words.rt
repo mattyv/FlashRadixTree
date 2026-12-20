@@ -1,0 +1,149 @@
+//! The linked list of word nodes (layer 4): what C++ `_linkWord`, `_unlinkWord` and `_absorbOnlyChild` do to the
+//! `next` and `prev` links. Each takes the tree's blocks and its `first_word`, and none looks at a node's value.
+//! A contract sees the list as `order`, the addresses of its nodes from the first.
+
+use blocks::{Address, Blocks, Links, Node};
+use core::ptr;
+
+/// C++ `_linkWord`, from where `_prevWordNode` has given `prev`: puts `node` after `prev`, or first if `prev` is
+/// null.
+#[inline]
+pub(crate) fn link_after<T>(
+    nodes: &mut Blocks<Node<Links, T>>,
+    first_word: &mut Address,
+    node: Address,
+    prev: Address,
+)
+    requires apart { specs.apart.AreApart nodes.old }
+    requires listed {
+        (order : List specs.words.Pointer) × (i : ℕ)
+        × specs.words.WordList nodes.old first_word.old order × specs.words.CanLink nodes.old order i node prev
+    }
+    ensures apart { specs.apart.AreApart nodes.new }
+    ensures kept { specs.words.SameValues nodes.old nodes.new }
+    ensures linked {
+        (order : List specs.words.Pointer) (i : ℕ)
+        → specs.words.WordList nodes.old first_word.old order → specs.words.CanLink nodes.old order i node prev
+        → specs.words.WordList nodes.new first_word.new (specs.linked.with_one order i node)
+    }
+{
+    let next = if !prev.is_null() { nodes.get_at(prev).links.next } else { *first_word };
+    prove! {
+        (order : List specs.words.Pointer) (i : ℕ)
+        → specs.words.WordList args.nodes.old args.first_word.old order
+        → specs.words.CanLink args.nodes.old order i node prev
+        → specs.words.PointsTo next (specs.words.get_elem? order i)
+    };
+    nodes.get_mut_at(node).links.previous = prev;
+    nodes.get_mut_at(node).links.next = next;
+    if !prev.is_null() {
+        nodes.get_mut_at(prev).links.next = node;
+    } else {
+        *first_word = node;
+    }
+    prove! {
+        specs.words.Linking args.nodes.old nodes.old node prev next
+        × specs.words.FirstLinked args.first_word.old first_word.old prev node
+    };
+    if !next.is_null() {
+        nodes.get_mut_at(next).links.previous = node;
+    }
+}
+
+/// C++ `_unlinkWord`.
+#[inline]
+pub(crate) fn unlink<T>(nodes: &mut Blocks<Node<Links, T>>, first_word: &mut Address, node: Address)
+    requires apart { specs.apart.AreApart nodes.old }
+    requires listed {
+        (order : List specs.words.Pointer) × (i : ℕ)
+        × specs.words.WordList nodes.old first_word.old order × (specs.words.get_elem? order i ≡ Some node)
+    }
+    ensures apart { specs.apart.AreApart nodes.new }
+    ensures kept { specs.words.SameValues nodes.old nodes.new }
+    ensures unlinked {
+        (order : List specs.words.Pointer) (i : ℕ)
+        → specs.words.WordList nodes.old first_word.old order → specs.words.get_elem? order i ≡ Some node
+        → specs.words.WordList nodes.new first_word.new (specs.linked.without order i)
+    }
+{
+    let (prev, next) = {
+        let links = nodes.get_at(node).links;
+        (links.previous, links.next)
+    };
+    prove! {
+        (order : List specs.words.Pointer) (i : ℕ)
+        → specs.words.WordList args.nodes.old args.first_word.old order
+        → specs.words.get_elem? order i ≡ Some node
+        → specs.words.PointsTo prev (specs.words.before order i)
+          × specs.words.PointsTo next (specs.words.get_elem? order (i + 1))
+    };
+    if !prev.is_null() {
+        nodes.get_mut_at(prev).links.next = next;
+    } else if *first_word == node {
+        *first_word = next;
+    }
+    prove! {
+        specs.words.Step args.nodes.old nodes.old prev (specs.words.set_next next)
+        × specs.words.FirstMoved args.first_word.old first_word.old prev next node
+    };
+    if !next.is_null() {
+        nodes.get_mut_at(next).links.previous = prev;
+    }
+    prove! {
+        specs.words.Steps args.nodes.old nodes.old prev (specs.words.set_next next) next
+            (specs.words.set_previous prev)
+    };
+    nodes.get_mut_at(node).links.previous = ptr::null_mut();
+    nodes.get_mut_at(node).links.next = ptr::null_mut();
+}
+
+/// The part of C++ `_absorbOnlyChild` that gives `node` the place of `child` in the list. `child` keeps its
+/// links, and is no longer in the list.
+#[inline]
+pub(crate) fn take_place<T>(
+    nodes: &mut Blocks<Node<Links, T>>,
+    first_word: &mut Address,
+    node: Address,
+    child: Address,
+)
+    requires apart { specs.apart.AreApart nodes.old }
+    requires listed {
+        (order : List specs.words.Pointer) × (i : ℕ)
+        × specs.words.WordList nodes.old first_word.old order × (specs.words.get_elem? order i ≡ Some child)
+        × specs.words.IsFree nodes.old order node
+    }
+    ensures apart { specs.apart.AreApart nodes.new }
+    ensures kept { specs.words.SameValues nodes.old nodes.new }
+    ensures placed {
+        (order : List specs.words.Pointer) (i : ℕ)
+        → specs.words.WordList nodes.old first_word.old order → specs.words.get_elem? order i ≡ Some child
+        → specs.words.IsFree nodes.old order node
+        → specs.words.WordList nodes.new first_word.new (specs.words.set order i node)
+    }
+{
+    let (prev, next) = {
+        let links = nodes.get_at(child).links;
+        (links.previous, links.next)
+    };
+    prove! {
+        (order : List specs.words.Pointer) (i : ℕ)
+        → specs.words.WordList args.nodes.old args.first_word.old order
+        → specs.words.get_elem? order i ≡ Some child
+        → specs.words.PointsTo prev (specs.words.before order i)
+          × specs.words.PointsTo next (specs.words.get_elem? order (i + 1))
+    };
+    nodes.get_mut_at(node).links.previous = prev;
+    nodes.get_mut_at(node).links.next = next;
+    if !prev.is_null() {
+        nodes.get_mut_at(prev).links.next = node;
+    } else if *first_word == child {
+        *first_word = node;
+    }
+    prove! {
+        specs.words.Linking args.nodes.old nodes.old node prev next
+        × specs.words.FirstPlaced args.first_word.old first_word.old prev node child
+    };
+    if !next.is_null() {
+        nodes.get_mut_at(next).links.previous = node;
+    }
+}

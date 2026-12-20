@@ -1,0 +1,287 @@
+-- Lemmas for `_linkWord` (layer 6): the word goes into the list where `put` puts its entry. No goal is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Linked use Entry, Links, Node, entry, with_one
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, has_some
+from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering, text_cmp
+from Rattle.flash_radix_tree.crate.proofs.Chain use with_class, with_here, with_high, with_low
+from Rattle.flash_radix_tree.crate.proofs.Heap use found_node, values_same
+from Rattle.flash_radix_tree.crate.proofs.Model use lookup_hit, tied_same
+from Rattle.flash_radix_tree.crate.proofs.Order use flipped, less_trans, one_of, unflipped
+from Rattle.flash_radix_tree.crate.proofs.Shape use found_real
+from Rattle.flash_radix_tree.crate.proofs.Thread use threaded_linked
+from Rattle.flash_radix_tree.specs.Model use
+    Ascending, Each, Entries, Lacks, added, adds, by, has, is_empty, is_some, lookup, put
+from RattleGenerated.Prelude use Bool, cond, false, true
+from Rattle.flash_radix_tree.specs.Tree use
+    AreSorted, Awaits, CanThread, Heap, IsJustBefore, IsBare, IsShape, IsWordBefore, Listed, Stands, Threaded, find, heap,
+    values
+from Rattle.flash_radix_tree.specs.Words use CanLink, PointsTo, SameValues, WordList
+from Rattle.flash_radix_tree.types use TreeNode
+from RattleLanguage.Value use Pointer
+from native.List use drop, get_elem?, length, lengths, take
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- ---- Sorted entries
+
+mod _ {V : Type 0} where
+  each_at : (P : List ℕ × V → Type 0) (es : Entries V) (j : ℕ) (x : List ℕ × V)
+      → Each P es → get_elem? es j ≡ some x → P x
+  each_at _ [] _ _ _ found = absurd (grind only found)
+  each_at P (first ∷ _) zero x each found = subst P (grind only found) each.0
+  each_at P (_ ∷ rest) (suc j) x each found = each_at P rest j x each.1 found
+
+  -- A later entry has a greater key.
+  pub ascending_at : (es : Entries V) (i j : ℕ) (a b : List ℕ × V) → Ascending es → i < j
+      → get_elem? es i ≡ some a → get_elem? es j ≡ some b → text_cmp a.0 b.0 ≡ Less
+  ascending_at [] _ _ _ _ _ _ at_i _ = absurd (grind only at_i)
+  ascending_at (_ ∷ _) zero zero _ _ _ lower _ _ = absurd (omega only lower)
+  ascending_at (e ∷ rest) zero (suc j) a b ascending _ at_i at_j =
+      let less : text_cmp e.0 b.0 ≡ Less =
+          each_at (λ (f : List ℕ × V). text_cmp e.0 f.0 ≡ Less) rest j b ascending.0 at_j in
+      let same : e ≡ a = grind only at_i in
+      subst (λ (x : List ℕ × V). text_cmp x.0 b.0 ≡ Less) same less
+  ascending_at (_ ∷ _) (suc i) zero _ _ _ lower _ _ = absurd (omega only lower)
+  ascending_at (_ ∷ rest) (suc i) (suc j) a b ascending lower at_i at_j =
+      ascending_at rest i j a b ascending.1 (omega only lower) at_i at_j
+
+  -- `put` puts the entry between the keys before its key and the keys after it.
+  pub put_at : (es : Entries V) (i : ℕ) (word : List ℕ) (v : V) → i ≤ length es
+      → ((j : ℕ) (x : List ℕ × V) → j < i → get_elem? es j ≡ some x → text_cmp x.0 word ≡ Less)
+      → ((j : ℕ) (x : List ℕ × V) → i ≤ j → get_elem? es j ≡ some x → text_cmp word x.0 ≡ Less)
+      → put word v es ≡ with_one es i (word, v)
+  put_at [] zero _ _ _ _ _ = refl
+  put_at [] (suc _) _ _ inside _ _ = absurd (grind only (lengths, inside))
+  put_at (e ∷ rest) zero word v _ _ after =
+      let less : text_cmp word e.0 ≡ Less = after 0 e omega refl in
+      ap (λ (o : Ordering). by o ((word, v) ∷ e ∷ rest) (e ∷ rest) (e ∷ put word v rest)) less
+  put_at (e ∷ rest) (suc i) word v inside before after =
+      let less : text_cmp e.0 word ≡ Less = before 0 e omega refl in
+      let greater : text_cmp word e.0 ≡ Greater = flipped e.0 word less in
+      ap (λ (o : Ordering). by o ((word, v) ∷ e ∷ rest) (e ∷ rest) (e ∷ put word v rest)) greater
+      ∙ ap (λ (l : Entries V). e ∷ l)
+          (put_at rest i word v (grind only (lengths, inside))
+            (λ j x low at. before (suc j) x (omega only low) at)
+            (λ j x high at. after (suc j) x (omega only high) at))
+
+  each_by : (P : List ℕ × V → Type 0) (o : Ordering) (a b c : Entries V)
+      → Each P a → Each P b → Each P c → Each P (by o a b c)
+  each_by _ Less _ _ _ first _ _ = first
+  each_by _ Equal _ _ _ _ second _ = second
+  each_by _ Greater _ _ _ _ _ third = third
+
+  each_put : (P : List ℕ × V → Type 0) (es : Entries V) (word : List ℕ) (v : V)
+      → P (word, v) → Each P es → Each P (put word v es)
+  each_put _ [] _ _ here _ = (here, tt)
+  each_put P (e ∷ rest) word v here each =
+      each_by P (text_cmp word e.0) ((word, v) ∷ e ∷ rest) (e ∷ rest) (e ∷ put word v rest) (here, each) each
+        (each.0, each_put P rest word v here each.1)
+
+  pub each_after : (es : Entries V) (a b : List ℕ) → text_cmp a b ≡ Less
+      → Each (λ (f : List ℕ × V). text_cmp b f.0 ≡ Less) es → Each (λ (f : List ℕ × V). text_cmp a f.0 ≡ Less) es
+  each_after [] _ _ _ _ = tt
+  each_after (e ∷ rest) a b less each = (less_trans a b e.0 less each.0, each_after rest a b less each.1)
+
+  ascending_by : (o : Ordering) (e : List ℕ × V) (rest : Entries V) (word : List ℕ) (v : V)
+      → text_cmp word e.0 ≡ o → Ascending (e ∷ rest) → Ascending (put word v rest)
+      → Ascending (by o ((word, v) ∷ e ∷ rest) (e ∷ rest) (e ∷ put word v rest))
+  ascending_by Less e rest word v is ascending _ =
+      ((is, each_after rest word e.0 is ascending.0), ascending)
+  ascending_by Equal _ _ _ _ _ ascending _ = ascending
+  ascending_by Greater e rest word v is ascending inner =
+      ( each_put (λ (f : List ℕ × V). text_cmp e.0 f.0 ≡ Less) rest word v (unflipped word e.0 is) ascending.0
+      , inner )
+
+  -- With the entry put in, the keys still increase.
+  pub put_ascending : (es : Entries V) (word : List ℕ) (v : V) → Ascending es → Ascending (put word v es)
+  put_ascending [] _ _ _ = (tt, tt)
+  put_ascending (e ∷ rest) word v ascending =
+      ascending_by (text_cmp word e.0) e rest word v refl ascending (put_ascending rest word v ascending.1)
+
+  -- ---- What `insert` gives
+
+  -- A key before every entry's key is not found.
+  lookup_below : (es : Entries V) (word : List ℕ) → Each (λ (f : List ℕ × V). text_cmp word f.0 ≡ Less) es
+      → lookup word es ≡ none
+  lookup_below [] _ _ = refl
+  lookup_below (e ∷ rest) word each =
+      ap (λ (o : Ordering). by o (lookup word rest) (some e.1) (lookup word rest)) each.0
+      ∙ lookup_below rest word each.1
+
+  put_by : (o : Ordering) (e : List ℕ × V) (rest : Entries V) (word : List ℕ) (v : V)
+      → text_cmp word e.0 ≡ o → Ascending (e ∷ rest)
+      → is_some (by o (lookup word rest) (some e.1) (lookup word rest)) ≡ true
+      → (is_some (lookup word rest) ≡ true → put word v rest ≡ rest)
+      → by o ((word, v) ∷ e ∷ rest) (e ∷ rest) (e ∷ put word v rest) ≡ e ∷ rest
+  put_by Less e rest word v is ascending found _ =
+      absurd (grind only (found, lookup_below rest word (each_after rest word e.0 is ascending.0)))
+  put_by Equal _ _ _ _ _ _ _ _ = refl
+  put_by Greater e rest word v _ _ found inner = ap (λ (l : Entries V). e ∷ l) (inner found)
+
+  -- Putting a key that is there already changes nothing.
+  pub put_same : (es : Entries V) (word : List ℕ) (v : V) → Ascending es → has word es ≡ true
+      → put word v es ≡ es
+  put_same [] _ _ _ found = absurd (grind only found)
+  put_same (e ∷ rest) word v ascending found =
+      put_by (text_cmp word e.0) e rest word v refl ascending found
+        (λ inner. put_same rest word v ascending.1 inner)
+
+  pub added_same : (es : Entries V) (word : List ℕ) (v : V) → Ascending es
+      → (word ≡ []) ⊎ (has word es ≡ true) → (added word v es ≡ es) × (adds word es ≡ false)
+  added_same es [] v _ _ = (refl, refl)
+  added_same es (x ∷ word) v ascending why =
+      elim why [
+        | inl empty ↦ absurd (grind only empty)
+        | inr found ↦
+            ( put_same es (x ∷ word) v ascending found
+            , ap (λ (b : Bool). cond b false true) found )
+      ]
+
+  pub added_new : (es : Entries V) (word : List ℕ) (v : V) → word ≢ [] → Lacks word es
+      → (added word v es ≡ put word v es) × (adds word es ≡ true)
+  added_new es [] v has_byte _ = absurd (has_byte refl)
+  added_new es (x ∷ word) v _ lacks =
+      (refl, ap (λ (o : Option V). cond (is_some o) false true) lacks)
+
+-- ---- `_linkWord`
+
+points_to : (p : Pointer) (o : Option Pointer) → o ≡ some p → PointsTo p o
+points_to p o is = subst (λ (x : Option Pointer). PointsTo p x) (sym is) refl
+
+mod _ {V : Type 0} where
+  -- The node goes after the word that `_prevWordNode` found, or first: that is where `put` puts its entry, so the
+  -- tree stands for the entries with the word's entry put in.
+  pub placed : (root first first' : Pointer) (ms ms' : List (Entry (Node Links (TreeNode V)))) (node prev : Pointer)
+      (es : Entries V) (word : List ℕ) (v : V)
+      → Awaits root first ms node es word v
+      → IsWordBefore (heap ms) node prev → IsJustBefore (heap ms) node prev
+      → SameValues ms ms'
+      → ((order : List Pointer) (i : ℕ) → WordList ms first order → CanLink ms order i node prev
+        → WordList ms' first' (with_one order i node))
+      → Stands root first' ms' (put word v es)
+  placed root first first' ms ms' node prev es word v
+      ( key, order, shape, root_key, bare, sorted, list, (threaded, out, (ne, n_found, n_is, n_word))
+      , (same_length, each), ascending, node_key, node_value, lacks )
+      word_before just kept linked =
+      let h = heap ms in
+      let (first_part, most) = just root key shape sorted in
+      let entry_at : (j : ℕ) (x : List ℕ × V) → get_elem? es j ≡ some x
+          → (p : Pointer) × (e : Entry (TreeNode V)) × (get_elem? order j ≡ some p) × (h p.address ≡ some e)
+            × (e.value.value ≢ none) × (x.0 ≡ key p.address) =
+          λ j x at_j.
+            let (p, at_p) = has_some order j (grind only (same_length, at_bound es j at_j)) in
+            let (e, v', found, value, entry_j) = each j p at_p in
+            (p, e, at_p, found, grind only value, grind only (at_j, entry_j)) in
+      let after_word : (j : ℕ) (x : List ℕ × V) → get_elem? es j ≡ some x → (text_cmp x.0 word ≡ Less → ⊥)
+          → text_cmp word x.0 ≡ Less =
+          λ j x at_j not_before.
+            elim (one_of (text_cmp x.0 word)) [
+              | inl before ↦ absurd (not_before before)
+              | inr rest ↦
+                  elim rest [
+                    | inl tie ↦
+                        let same : x.0 ≡ word = tied_same x.0 word tie in
+                        let hit = lookup_hit es j word x.1 ascending (grind only (at_j, same)) in
+                        absurd (grind only (hit, lacks))
+                    | inr after ↦ unflipped x.0 word after
+                  ]
+            ] in
+      let real = found_real h root key shape node.address ne n_found in
+      let node_at = found_node ms node (ne, n_found, n_is) in
+      let place : (i : ℕ) × CanLink ms order i node prev
+            × ((j : ℕ) (x : List ℕ × V) → j < i → get_elem? es j ≡ some x → text_cmp x.0 word ≡ Less)
+            × ((j : ℕ) (x : List ℕ × V) → i ≤ j → get_elem? es j ≡ some x → text_cmp word x.0 ≡ Less) =
+          elim (word_before root key shape) [
+            | inl null ↦
+                ( 0
+                , (omega, null, out, real, node_at)
+                , (λ j x low _. absurd (omega only low))
+                , λ j x _ at_j.
+                    after_word j x at_j
+                      (λ before.
+                        let (p, e, at_p, found, is_word, x_key) = entry_at j x at_j in
+                        (most p.address e found is_word (grind only (before, x_key, node_key))).0 null) )
+            | inr it ↦
+                let (pe, p_found, p_is, p_word, differ) = it in
+                let (j0, at_j0) = threaded.1 prev.address pe p_found p_word differ in
+                let bound = at_bound order j0 at_j0 in
+                let (x0, at_x0) = has_some es j0 (grind only (same_length, bound)) in
+                let (e0, v0, found0, value0, entry0) = each j0 pe.address at_j0 in
+                let x0_key : x0.0 ≡ key prev.address = grind only (at_x0, entry0, p_is) in
+                let prev_less : text_cmp (key prev.address) word ≡ Less =
+                    elim first_part [
+                      | inl null ↦ absurd (found_real h root key shape prev.address pe p_found null)
+                      | inr less ↦ subst (λ (l : List ℕ). text_cmp (key prev.address) l ≡ Less) node_key less
+                    ] in
+                ( suc j0
+                , ( omega only bound
+                  , points_to prev (get_elem? order j0) (grind only (at_j0, p_is))
+                  , out
+                  , real
+                  , node_at )
+                , (λ j x low at_j.
+                    let split : (j < j0) ⊎ (j ≡ j0) = omega only low in
+                    elim split [
+                      | inl lower ↦
+                          less_trans x.0 (key prev.address) word
+                            (subst (λ (l : List ℕ). text_cmp x.0 l ≡ Less) x0_key
+                              (ascending_at es j j0 x x0 ascending lower at_j at_x0))
+                            prev_less
+                      | inr same ↦
+                          let is : x.0 ≡ key prev.address = grind only (same, at_j, at_x0, x0_key) in
+                          subst (λ (l : List ℕ). text_cmp l word ≡ Less) (sym is) prev_less
+                    ])
+                , λ j x high at_j.
+                    after_word j x at_j
+                      (λ before.
+                        let (p, e, at_p, found, is_word, x_key) = entry_at j x at_j in
+                        let (_, not_after) =
+                            most p.address e found is_word (grind only (before, x_key, node_key)) in
+                        let later : text_cmp x0.0 x.0 ≡ Less =
+                            ascending_at es j0 j x0 x ascending (omega only high) at_x0 at_j in
+                        let back : text_cmp x.0 x0.0 ≡ Greater = flipped x0.0 x.0 later in
+                        not_after (grind only (back, x_key, x0_key))) )
+          ] in
+      let (i, link, before, after) = place in
+      let inside : i ≤ length es = grind only (link.0, same_length) in
+      let is_put : put word v es ≡ with_one es i (word, v) = put_at es i word v inside before after in
+      let order' = with_one order i node in
+      let listed' : Listed h key order' (with_one es i (word, v)) =
+          ( grind only (lengths, same_length, inside)
+          , λ j p at_j.
+              elim (with_class order i j node p link.0 at_j) [
+                | inl low ↦
+                    let (e, v', found, value, entry_j) = each j p low.1 in
+                    (e, v', found, value, with_low es i j (word, v) inside low.0 ∙ entry_j)
+                | inr rest ↦
+                    elim rest [
+                      | inl here ↦
+                          ( ne
+                          , v
+                          , grind only (n_found, here.1)
+                          , node_value ne n_found
+                          , grind only (with_here es i (word, v) inside, here.0, here.1, node_key) )
+                      | inr high ↦
+                          let (j1, is_suc, above, at) = high in
+                          let (e, v', found, value, entry_j) = each j1 p at in
+                          ( e, v', found, value
+                          , grind only (with_high es i j1 (word, v) inside above, entry_j, is_suc) )
+                    ]
+              ] ) in
+      let same : values ms' ≡ values ms = values_same ms ms' kept in
+      ( key
+      , order'
+      , subst (λ (vs : List (Entry (TreeNode V))). IsShape (find vs) root key) (sym same) shape
+      , root_key
+      , subst
+          (λ (vs : List (Entry (TreeNode V))). IsBare (find vs) root)
+          (sym same) bare
+      , subst (λ (vs : List (Entry (TreeNode V))). AreSorted (find vs)) (sym same) sorted
+      , linked order i list link
+      , subst (λ (vs : List (Entry (TreeNode V))). Threaded (find vs) order' 0) (sym same)
+          (threaded_linked h order i node link.0 (threaded, out, (ne, n_found, n_is, n_word)))
+      , subst (λ (vs : List (Entry (TreeNode V))). Listed (find vs) key order' (put word v es)) (sym same)
+          (subst (λ (l : Entries V). Listed h key order' l) (sym is_put) listed')
+      , put_ascending es word v ascending )

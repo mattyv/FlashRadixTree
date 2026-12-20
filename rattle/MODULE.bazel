@@ -1,0 +1,7 @@
+"""FlashRadixTree ported to Rattle. Another Bazel module that uses Rattle's rules, as rattle/tests/outside does."""
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../../rattle/rattle",  # a Rattle checkout beside this repository
+)

@@ -1,0 +1,46 @@
+MUTATION: NEGATIVE after never moves
+--- replaced:
+  after es i = elim (get_elem? es i) [ none ↦ i | some _ ↦ suc i ]
+--- with:
+  after es i = elim (get_elem? es i) [ none ↦ i | some _ ↦ i ]
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8214 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[47 / 86] checking cached actions
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: computed as far as they go, the two sides are `elim (get_elem? es i) as (λ x. ℕ) [ none ↦ i | some x ↦ suc i ]` (left) and `after es i` (right)
+   --> flash_radix_tree/proofs/Walk.antt:120:9
+    |
+120 |       , ap (λ (o : Option (List ℕ × V)). elim o [ none ↦ i | some _ ↦ suc i ]) is )
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `elim (get_elem? es i) as (λ x. ℕ) [ none ↦ i | some x ↦ suc i ]` ≟ `after es i`
+      does not hold (this comparison, made at this position, had to wait for a metavariable; it failed once that was solved, or when re-run at the end of the declaration; the two sides as the solver recorded them)
+      `get_elem? es i` is stuck on `es`
+
+error: computed as far as they go, the two sides are `elim (get_elem? es i) as (λ x. ℕ) [ none ↦ i | some x ↦ suc i ]` (left) and `after es i` (right)
+   --> flash_radix_tree/proofs/Walk.antt:126:9
+    |
+126 |       , ap (λ (o : Option (List ℕ × V)). elim o [ none ↦ i | some _ ↦ suc i ]) is )
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `elim (get_elem? es i) as (λ x. ℕ) [ none ↦ i | some x ↦ suc i ]` ≟ `after es i`
+      does not hold (this comparison, made at this position, had to wait for a metavariable; it failed once that was solved, or when re-run at the end of the declaration; the two sides as the solver recorded them)
+      `get_elem? es i` is stuck on `es`
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.551s, Critical Path: 6.51s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

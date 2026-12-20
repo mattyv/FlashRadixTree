@@ -1,0 +1,172 @@
+-- Lemmas for iteration (layer 6): a `Words` is at an index of the entries that its tree stands for, `next` gives
+-- that entry's value and moves to the next index, and `key` gives the key of the entry given last. No goal of the
+-- crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Linked use Entry, IsAt, Links, Node, entry
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, drop_next, has_some
+from Rattle.flash_radix_tree.crate.proofs.Chain use links_point, points_some
+from Rattle.flash_radix_tree.crate.proofs.Heap use read_at
+from Rattle.flash_radix_tree.specs.Model use Entries, after, key_at, value_at
+from Rattle.flash_radix_tree.crate.proofs.Shape use parent_of
+from Rattle.flash_radix_tree.specs.Tree use Heap, IsAtEntry, IsClimbing, Represents, heap, joined_back
+from RattleOwnership.References use RefValue
+from Rattle.flash_radix_tree.specs.Words use PointsTo, before
+from Rattle.flash_radix_tree.types use TreeNode
+from RattleLanguage.Value use Pointer
+from native.List use drop, get_elem?, length, lengths
+from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- ---- `key`: the edges, joined
+
+-- One more edge, pushed at the back, goes at the front of the key.
+pub joined_push : (edges : List (RefValue (List ℕ))) (r : RefValue (List ℕ))
+    → joined_back (edges ++ [ r ]) ≡ r.now ++ joined_back edges
+joined_push [] r = sym (append-nil r.now)
+joined_push (x ∷ rest) r =
+    ap (λ (l : List ℕ). l ++ x.now) (joined_push rest r) ∙ append_assoc r.now (joined_back rest) x.now
+
+-- The second loop: one more edge, from the back.
+pub joined_drop : (edges : List (RefValue (List ℕ))) (i : ℕ) (r : RefValue (List ℕ)) → get_elem? edges i ≡ some r
+    → joined_back (drop i edges) ≡ joined_back (drop (suc i) edges) ++ r.now
+joined_drop edges i r at_i =
+    let step : i + 1 ≡ suc i = omega in
+    ap joined_back (drop_next edges i at_i ∙ ap (λ (j : ℕ). r ∷ drop j edges) step)
+
+mod _ {A : Type 0} where
+  -- Past its end a list has nothing.
+  none_if_past : (l : List A) (i : ℕ) (o : Option A) → get_elem? l i ≡ o → length l ≤ i → o ≡ none
+  none_if_past _ _ none _ _ = refl
+  none_if_past l i (some x) is above = absurd (omega only (at_bound l i is, above))
+
+  pub none_past : (l : List A) (i : ℕ) → length l ≤ i → get_elem? l i ≡ none
+  none_past l i above = none_if_past l i (get_elem? l i) refl above
+
+mod _ {V : Type 0} where
+  -- A walk begins at the first word, which is the first entry's node.
+  pub at_first : (root first : Pointer) (ms : List (Entry (Node Links (TreeNode V)))) (es : Entries V)
+      (last : Pointer) → Represents root first ms es → last.address ≡ 0 → IsAtEntry root first ms first last es 0
+  at_first root first ms es last (inl (no_root, no_first, empty, none_in)) null =
+      inl (no_root, no_first, empty, none_in, no_first, null, refl)
+  at_first root first ms es last
+      (inr (key, order, shape, root_key, bare, sorted, list, threaded, listed, ascending)) null =
+      inr (key, order, shape, root_key, bare, sorted, list, threaded, listed, ascending, omega, list.0, null)
+
+  -- The node that a walk is at has the value of the entry at its index.
+  pub at_valued : (root first : Pointer) (ms : List (Entry (Node Links (TreeNode V)))) (node last : Pointer)
+      (es : Entries V) (i : ℕ) (seen : Node Links (TreeNode V)) (links : Links) (value : TreeNode V)
+      → IsAtEntry root first ms node last es i → node.address ≢ 0
+      → ((index : ℕ) → IsAt ms index node → get_elem? ms index ≡ some (entry node seen))
+      → seen ≡ record { links = links; value = value }
+      → (v : V) × (k : List ℕ) × (value.value ≡ some v) × (get_elem? es i ≡ some (k, v))
+  at_valued root first ms node last es i seen links value (inl (_, _, _, _, null, _, _)) real has is_seen =
+      absurd (real null)
+  at_valued root first ms node last es i seen links value
+      (inr (key, order, shape, root_key, bare, sorted, list, (members, _), (_, each), ascending, inside, to, _))
+      real has is_seen =
+      let at_i = points_some node (get_elem? order i) to real in
+      let (e', found', is', _) = members i node at_i in
+      let (e, v, found, valued, entry_i) = each i node at_i in
+      let read = read_at ms node (e', found', is') seen has links value is_seen e found in
+      (v, key node.address, grind only (read, valued), entry_i)
+
+  -- After the entry at `i`: the node's `next` link is the node at `i + 1`, and the node itself is the one before.
+  pub at_next : (root first : Pointer) (ms : List (Entry (Node Links (TreeNode V)))) (node last : Pointer)
+      (es : Entries V) (i : ℕ) (seen : Node Links (TreeNode V)) (links : Links) (value : TreeNode V)
+      (p n : Pointer)
+      → IsAtEntry root first ms node last es i → node.address ≢ 0
+      → ((index : ℕ) → IsAt ms index node → get_elem? ms index ≡ some (entry node seen))
+      → seen ≡ record { links = links; value = value }
+      → links ≡ record { previous = p; next = n }
+      → IsAtEntry root first ms n node es (suc i)
+  at_next root first ms node last es i seen links value p n (inl (_, _, _, _, null, _, _)) real has is_seen
+      is_links = absurd (real null)
+  at_next root first ms node last es i seen links value p n
+      (inr (key, order, shape, root_key, bare, sorted, list, threaded, listed, ascending, inside, to, _))
+      real has is_seen is_links =
+      let at_i = points_some node (get_elem? order i) to real in
+      let below = at_bound order i at_i in
+      let (_, to_next) = links_point ms first order i node seen links value p n list at_i has is_seen is_links in
+      let step : i + 1 ≡ suc i = omega in
+      inr
+        ( key, order, shape, root_key, bare, sorted, list, threaded, listed, ascending
+        , omega only below
+        , subst (λ (j : ℕ). PointsTo n (get_elem? order j)) step to_next
+        , subst (λ (o : Option Pointer). PointsTo node o) (sym at_i) refl )
+
+  -- At the end, where the node is null, there is no entry.
+  pub at_end : (root first : Pointer) (ms : List (Entry (Node Links (TreeNode V)))) (node last : Pointer)
+      (es : Entries V) (i : ℕ)
+      → IsAtEntry root first ms node last es i → node.address ≡ 0 → get_elem? es i ≡ none
+  at_end root first ms node last es i (inl (_, _, _, none_in, _, _, _)) null = grind only none_in
+  at_end root first ms node last es i
+      (inr (key, order, shape, root_key, bare, sorted, (_, _, words), threaded, (same_length, _), ascending, inside, to, _))
+      null =
+      let split : (i < length order) ⊎ (length order ≤ i) = omega in
+      elim split [
+        | inl below ↦
+            let (p, at_i) = has_some order i below in
+            let (real, _) = words i p at_i in
+            absurd (real (grind only (to, at_i, null)))
+        | inr above ↦ none_past es i (omega only (above, same_length))
+      ]
+
+  -- What `value_at` and `after` are, at the end and at an entry.
+  pub ended : (es : Entries V) (i : ℕ) → get_elem? es i ≡ none → (value_at es i ≡ none) × (after es i ≡ i)
+  ended es i is =
+      ( ap (λ (o : Option (List ℕ × V)). elim o [ none ↦ none | some e ↦ some e.1 ]) is
+      , ap (λ (o : Option (List ℕ × V)). elim o [ none ↦ i | some _ ↦ suc i ]) is )
+
+  pub stepped : (es : Entries V) (i : ℕ) (k : List ℕ) (v : V) → get_elem? es i ≡ some (k, v)
+      → (value_at es i ≡ some v) × (after es i ≡ suc i)
+  stepped es i k v is =
+      ( ap (λ (o : Option (List ℕ × V)). elim o [ none ↦ none | some e ↦ some e.1 ]) is
+      , ap (λ (o : Option (List ℕ × V)). elim o [ none ↦ i | some _ ↦ suc i ]) is )
+
+  -- ---- `key`: the walk up
+
+  pub climb_start : (h : Heap {V = V}) (last : Pointer) → IsClimbing h last last []
+  climb_start h last =
+      λ root key shape root_key bare real. (λ null. absurd (real null), λ _. sym (append-nil (key last.address)))
+
+  -- A step up: the node's edge is pushed, and the walk goes on from its parent. The root's edge is empty.
+  pub climb_step : (h : Heap {V = V}) (last at : Pointer) (edges : List (RefValue (List ℕ)))
+      (r : RefValue (List ℕ)) (e : Entry (TreeNode V))
+      → IsClimbing h last at edges → at.address ≢ 0 → h at.address ≡ some e → r.now ≡ e.value.prefix
+      → IsClimbing h last e.value.parent (edges ++ [ r ])
+  climb_step h last at edges r e climbing at_real found r_is =
+      λ root key shape root_key bare real.
+        let (_, up) = climbing root key shape root_key bare real in
+        let was = up at_real in
+        let pushed = joined_push edges r in
+        ( λ null.
+            let (is_a, _, top, _) = shape.2 at.address e found in
+            let same : root.address ≡ at.address = grind only (top null, is_a) in
+            let (_, no_edge) = bare e (ap (λ (a : ℕ). h a) same ∙ found) in
+            grind only (was, pushed, r_is, no_edge, root_key, same)
+        , λ has_parent.
+            let (_, keys) = parent_of h root key shape at.address e found has_parent in
+            grind only
+              (was, pushed, r_is, keys, append_assoc (key e.value.parent.address) e.value.prefix (joined_back edges))
+        )
+
+  -- When the walk up has ended, the edges joined are the key of the entry that `next` gave last.
+  pub key_named : (root first : Pointer) (ms : List (Entry (Node Links (TreeNode V)))) (node last at : Pointer)
+      (es : Entries V) (i : ℕ) (edges : List (RefValue (List ℕ)))
+      → IsAtEntry root first ms node last es (i + 1) → IsClimbing (heap ms) last at edges → at.address ≡ 0
+      → key_at es i ≡ some (joined_back edges)
+  key_named root first ms node last at es i edges (inl (_, _, _, _, _, _, is_zero)) _ _ = absurd (omega only is_zero)
+  key_named root first ms node last at es i edges
+      (inr (key, order, shape, root_key, bare, sorted, (_, _, words), threaded, (_, each), ascending, inside, _, to))
+      climbing null =
+      let step : i + 1 ≡ suc i = omega in
+      let (p, at_i) = has_some order i (omega only inside) in
+      let to_last : PointsTo last (get_elem? order i) = subst (λ (j : ℕ). PointsTo last (before order j)) step to in
+      let is_p : last ≡ p = subst (λ (o : Option Pointer). PointsTo last o) at_i to_last in
+      let (real, _) = words i p at_i in
+      let (_, _, _, _, entry_i) = each i p at_i in
+      let (ended, _) = climbing root key shape root_key bare (λ no. real (grind only (no, is_p))) in
+      let name : key p.address ≡ joined_back edges = grind only (ended null, is_p) in
+      ap (λ (o : Option (List ℕ × V)). elim o [ none ↦ none | some e ↦ some e.0 ]) entry_i ∙ ap some name

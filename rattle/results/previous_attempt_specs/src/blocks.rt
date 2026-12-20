@@ -1,0 +1,82 @@
+//! Values in blocks of their own, with an owner that has no size. Only contracts know which blocks it has.
+//! Copied from std's `LinkedList` (library/std/src/collections/linked_list/blocks.rt), which keeps it private.
+//!
+//! A caller keeps the addresses of its nodes. The std version also takes an `index` of each block in the owner's
+//! model, which no code reads and only the proof needs. Here the index is not a runtime parameter, because a tree
+//! can't compute one: a contract asks for it as an existential (`requires { (index : ℕ) × .. }`).
+
+use core::marker::{Model, Owns, PhantomData};
+use core::ptr::{self, NonNull};
+use std::alloc::{allocate, deallocate};
+
+pub(crate) type Address = *mut u8;
+
+/// A contract sees a list of addresses and values. It never frees a block when it is dropped.
+pub(crate) struct Blocks<T>(PhantomData<T>);
+
+unsafe impl<T> Owns for Blocks<T> {
+    ghost Value = { List (specs.linked.Entry T) };
+    ghost decode = { specs.linked_owning.decode T-decode };
+    ghost agrees = { true };
+    ghost definition = { specs.linked_owning.definition T-name };
+}
+
+impl<T> Blocks<T> {
+    #[inline]
+    pub(crate) const fn new() -> Blocks<T>
+        ensures { result ≡ [] }
+    {
+        Blocks(PhantomData)
+    }
+
+    /// Allocates a block, and stores the value in it.
+    #[inline]
+    pub(crate) fn insert(&mut self, value: T) -> Address
+        ensures { (index : ℕ) × (self.new ≡ specs.linked.with_one self.old index (specs.linked.entry result value)) }
+    {
+        let block = allocate::<T>(1);
+        let at = block.as_ptr();
+        unsafe { ptr::write(at, value) };
+        at as Address
+    }
+
+    #[inline]
+    pub(crate) fn get(&self, at: Address) -> &T
+        requires { (index : ℕ) × specs.linked.IsAt self.now index at }
+        ensures { (index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now }
+    {
+        unsafe { &*(at as *mut T) }
+    }
+
+    #[inline]
+    pub(crate) fn get_mut(&mut self, at: Address) -> &mut T
+        requires { (index : ℕ) × specs.linked.IsAt self.old index at }
+        ensures value { (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old }
+        ensures writes_back {
+            (index : ℕ) → specs.linked.IsAt self.old index at
+            → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)
+        }
+    {
+        unsafe { &mut *(at as *mut T) }
+    }
+
+    /// Takes the value out of its block, and frees the block.
+    #[inline]
+    pub(crate) fn remove(&mut self, at: Address) -> T
+        requires { (index : ℕ) × specs.linked.IsAt self.old index at }
+        ensures value { (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result }
+        ensures rest { (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.linked.without self.old index }
+    {
+        let value = unsafe { ptr::read(at as *mut T) };
+        if let Some(block) = NonNull::new(at as *mut T) {
+            unsafe { deallocate(block, 1) };
+        }
+        value
+    }
+}
+
+/// Dropping the owner frees nothing. The tree frees its nodes itself.
+impl<T> Drop for Blocks<T> {
+    #[inline]
+    fn drop(&mut self) {}
+}

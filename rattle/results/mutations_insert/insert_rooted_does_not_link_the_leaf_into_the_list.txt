@@ -1,0 +1,40 @@
+MUTATION: insert_rooted: does not link the leaf into the list
+--- replaced:
+                    link_word(&mut self.nodes, &mut self.first_word, leaf);
+
+--- with:
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8027 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `record {in-None : record {is : Equal {𝓁} (option-Option-Value Pointer) known.copied-found.result (option-Option-make-None {𝓁} Pointer)}; borrow-take-in-None : record {new : option-Option-Value generics.V.Value}; take : record {result : option-Option-Value generics.V.Value; ensures : option-impl-Option-T-take-ensures-as-written {𝓁} generics.V.Value record {} known.this-call record {old = known.loop-remaining.value; new = borrow-take-in-None.new} result}; from-in-None : record {result : Edge-Value; ensures : record {value : impl-Edge-from-ensures-as-written {𝓁} record {} known.this-call known.loop-remaining.remaining result}}; tree_node-in-None : record {result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : record {value : tree_node-ensures-as-written {𝓁} generics.V.Value record {} known.this-call take.result from-in-None.result known.loop-remaining.cu…[4587 bytes]…-in-None.new; inserted-is : Equal {𝓁} Pointer known.match-found.inserted insert-leaf.result; current-is : Equal {𝓁} Pointer known.match-found.current known.loop-remaining.current; remaining-is : Equal {𝓁} (slice-RefSlice-Value ℕ) known.match-found.remaining index-remaining-in-None.result}`
+    --> flash_radix_tree/proofs/Tree.antt:1542:92
+     |
+1542 |               linked_tree known.args.self.old.root known.loop-remaining.self-first_word way.borrow-link_word-in-None-2.new known.args.self.old.size way.borrow-get_mut_at-in-None.new
+     |                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      has no field `borrow-link_word-in-None-2`
+      its fields are `in-None`, `borrow-take-in-None`, `take`, `from-in-None`, `tree_node-in-None`, `borrow-insert-in-None`, `insert-leaf`, `borrow-apart-in-None`, `apart-in-None`, `borrow-get_mut_at-in-None`, `get_mut_at-in-None`, `fields_of-value-2`, `borrow-insert-in-None-2`, `insert-in-None`, `end-value`, `prove-in-None`, `prove-in-None-2`, `len-in-None`, `index-remaining-in-None`,
+        `self-first_word-is`, `self-nodes-is`, `value-is`, `inserted-is`, `current-is`, `remaining-is`
+      (to paste this, add: from Rattle.blocks.contracts use Links-Value, Node-Value; from Rattle.core.contracts use option-Option-make-None, option-impl-Option-T-take-ensures-as-written; from Rattle.core.crate.declarations use option-Option-Value, slice-RefSlice-Value; from Rattle.edge.contracts use Edge-Value, impl-Edge-from-ensures-as-written; from Rattle.flash_radix_tree.contracts use
+        TreeNode-Value; from Rattle.flash_radix_tree.crate.contracts use tree_node-ensures-as-written; from RattleTyping.Proofs.Citations use Equal)
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.619s, Critical Path: 6.52s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

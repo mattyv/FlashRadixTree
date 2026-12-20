@@ -1,0 +1,44 @@
+MUTATION: NEGATIVE joined_back joins the edges in the order collected
+--- replaced:
+joined_back (x ∷ rest) = joined_back rest ++ x.now
+--- with:
+joined_back (x ∷ rest) = x.now ++ joined_back rest
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8214 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `joined_back ([] ++ r ∷ []) ≡ r.now ++ joined_back []`, but this has type `r.now ≡ r.now ++ []`
+  --> flash_radix_tree/proofs/Walk.antt:27:20
+   |
+27 | joined_push [] r = sym (append-nil r.now)
+   |                    ^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path (List ℕ) (r.now ++ []) (r.now ++ [])` (expected) and `Path (List ℕ) r.now (r.now ++ [])` (found)
+      `r.now ++ []` computes no further: `◌++◌` matches on `r.now`
+
+error: computed as far as they go, the two sides are `r.now ++ joined_back (drop (suc i) edges)` (left) and `joined_back (drop (suc i) edges) ++ r.now` (right)
+  --> flash_radix_tree/proofs/Walk.antt:36:5
+   |
+36 |     ap joined_back (drop_next edges i at_i ∙ ap (λ (j : ℕ). r ∷ drop j edges) step)
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `joined_back (r ∷ drop (suc i) edges)` ≟ `joined_back (drop (suc i) edges) ++ r.now`: does not hold (this comparison, made at this position, had to wait for a metavariable; it failed once that was solved, or when re-run at the end of the declaration; the two sides as the solver recorded them)
+      `drop (suc i) edges` is stuck on `edges`
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.538s, Critical Path: 6.51s
+INFO: 4 processes: 81 action cache hit, 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

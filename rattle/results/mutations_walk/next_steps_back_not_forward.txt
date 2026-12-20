@@ -1,0 +1,50 @@
+MUTATION: next: steps back, not forward
+--- replaced:
+        self.last = self.node;
+        let mut at = node.links.next;
+--- with:
+        self.last = self.node;
+        let mut at = node.links.previous;
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8214 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: computed as far as they go, the two types differ only where one has `known.fields_of-node-links.previous` (expected) and the other has `known.fields_of-node-links.next` (found)
+    --> flash_radix_tree/proofs/Tree.antt:3903:7
+     |
+3903 |     ( in_list_next known.args.self.old.tree.now.nodes known.args.self.old.tree.now.first_word known.args.self.old.node known.is_null.result
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      as printed, the two types differ only where one has `known.fields_of-node-links.previous` (expected), right after `… known.args.self.old.tree.now.nodes known.args.self.old.tree.now.first_word`
+      and the other has `known.fields_of-node-links.next` (found)
+      expected type `IsInList known.args.self.old.tree.now.nodes known.args.self.old.tree.now.first_word known.fields_of-node-links.previous`
+      but this has type `IsInList known.args.self.old.tree.now.nodes known.args.self.old.tree.now.first_word known.fields_of-node-links.next`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use IsInList)
+
+error: as printed, the two types differ only where one has `known.fields_of-node-links.previous` (expected), right after `… known.args.self.old.tree.now.first_word known.args.self.old.tree.now.nodes`
+    --> flash_radix_tree/proofs/Tree.antt:3909:9
+     |
+3909 |         at_next known.args.self.old.tree.now.root known.args.self.old.tree.now.first_word known.args.self.old.tree.now.nodes known.args.self.old.node known.args.self.old.last es i known.get_at-node.result.now known.fields_of-node.links known.fields_of-node.value
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      and the other has `known.fields_of-node-links.next` (found)
+      expected type `IsAtEntry known.args.self.old.tree.now.root known.args.self.old.tree.now.first_word known.args.self.old.tree.now.nodes known.fields_of-node-links.previous known.args.self.old.node es (suc i)`
+      but this has type `IsAtEntry known.args.self.old.tree.now.root known.args.self.old.tree.now.first_word known.args.self.old.tree.now.nodes known.fields_of-node-links.next known.args.self.old.node es (suc i)`
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.666s, Critical Path: 6.59s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

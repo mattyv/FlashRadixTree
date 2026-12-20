@@ -1,0 +1,110 @@
+MUTATION: get_prefix: steps one byte, not the edge's length
+--- replaced:
+                seen += node.prefix.len();
+
+--- with:
+                seen += 1;
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8044 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[47 / 86] checking cached actions
+[78 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox ... (2 actions running)
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-get_prefix-known-26` has no field `len-then-len-seen` (an operator that touches a label is read as a part of it)
+    --> flash_radix_tree/proofs/Tree.antt:3537:41
+     |
+3537 |         grind only (known.seen.is, known.len-then-len-seen.ensures.value) in
+     |                                         ^^^^^^^^^^^^^^^^^^
+      the fields that can be named here are `at-in_bounds-key-2`, `element-key-2`, `ranges-key-2`, `at-overflow_add-seen-then-len-seen`, `seen`, `at-overflow_add-seen`, `if-len-seen`, `before`, `len-else-is_some`, `len-else-is_some-2`, `not-then-is_some`, `is_some`, `at-overflow_sub-remaining_size`, `remaining_size`, `at-get_at-node-requires-clause-held`, `get_at-node`, `fields_of-value-2`, `len`,
+        `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `get`, `loop-current-test`, `ranges-loop-current`, `is_null`, `at-loop-current-init`, `loop-current`, `at-in_bounds-key`, `element-key`, `ranges-key`, `if-is_empty`, `is_empty`, `this-call`, `args`, `target`, `target-width`, `wide_words`, `ranges`
+
+error: `impl-FlashRadixTree-V-2-get_prefix` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:579:5
+    |
+579 |     pub fn get_prefix(&self, key: &[u8]) -> Option<&V>
+    |     ^
+    given loop-current : (impl-FlashRadixTree-V-2-get_prefix-loop-current generics) → Type κ
+      -- impl-FlashRadixTree-V-2-get_prefix-loop-current generics is { this-call : ThisCall; args : { self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }; self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; current : PointerValue; current-initial : PointerValue; key_prefix : ℕ; key_prefix-initial : ℕ; seen : ℕ; seen-initial : ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.now; self-size : args.self.now.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+      is_empty : { result : Bool; ensures : { value : ⟦result ≡ eqb (length self.now) 0⟧ where self = args.key, result = is_empty.result; }; }
+      if-is_empty : { is : is_empty.result ≡ true; }
+      -- no longer known: if-is_empty
+      if-is_empty : { is : is_empty.result ≡ false; }
+      element-key : { value : ℕ; is : get_elem? args.key.now 0 ≡ Some element-key.value; }
+      ranges-key : { key_prefix : element-key.value < (2 ^ 8); }
+      loop-current : { current : PointerValue; key_prefix : ℕ; seen : ℕ; invariant : (impl-FlashRadixTree-V-2-get_prefix generics).loop-current { this-call = this-call; args = args; self = args.self; key = args.key; current = loop-current.current; key_prefix = loop-current.key_prefix; seen = loop-current.seen; current-initial = args.self.now.root; key_prefix-initial = element-key.value; seen-initial = 0; target = target; }; }
+      ranges-loop-current : { key_prefix : loop-current.key_prefix < (2 ^ 8); seen : loop-current.seen < (address_space target); }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-current.current, result = is_null.result; }; }
+      loop-current-test : { is : is_null.result ≡ false; }
+      get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.now.nodes; }, at = loop-current.current, result = get_at.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      get : { result : option-Option-Value (RefValue PointerValue); ensures : { value : ⟦specs.btree.seen result ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)⟧ where self = { now = fields_of-value.value.children; }, key = { now = loop-current.key_prefix; }, result = get.result; }; }
+      in-None : { is : get.result ≡ option-Option-make-None (RefValue PointerValue); }
+      -- no longer known: in-None
+      in-Some : { field-0 : RefValue PointerValue; is : get.result ≡ option-Option-make-Some (RefValue PointerValue) in-Some.field-0; }
+      get_at-node : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.now.nodes; }, at = in-Some.field-0.now, result = get_at-node.result; }; }
+      fields_of-value-2 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-node.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links fields_of-value-2.value; }
+      len : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = args.key, result = len.result; }; range : len.result < (address_space target); }
+      remaining_size : { result : ℕ; is : remaining_size.result ≡ len.result - loop-current.seen; range : remaining_size.result < (address_space target); }
+      is_some : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ true | None ↦ false ]⟧ where self = { now = fields_of-value-2.value.value; }, result = is_some.result; }; }
+      if-is_some : { is : is_some.result ≡ true; }
+      is_empty-then-is_some : { result : Bool; ensures : ⟦value : result ≡ eqb (length (specs.btree.entries self.now)) 0; valid : specs.btree.IsValid K-Ord.cmp self.now⟧ where self = { now = fields_of-value-2.value.children; }, result = is_empty-then-is_some.result; }
+      after-if-is_empty : { branch :
+      | inl way
+        if-is_empty-then-is_some : { is : is_empty-then-is_some.result ≡ true; }
+      | inr way
+        if-is_empty-then-is_some : { is : is_empty-then-is_some.result ≡ false; }
+        len-else-is_empty : { result : ℕ; ensures : ⟦value : result ≡ length self.now; fits : 2 * result < 2 ^ 64⟧ where self = { now = fields_of-value-2.value.prefix; }, result = len-else-is_empty.result; range : len-else-is_empty.result < (address_space target); }
+        if-len-remaining_size : { is : len-else-is_empty.result ≡ remaining_size.result; }
+      }
+      as_ref : { result : option-Option-Value (RefValue generics.V.Value); ensures : { value : ⟦self.now ≡ elim result [ Some value ↦ Some value.now | None ↦ None ]⟧ where self = { now = fields_of-value-2.value.value; }, result = as_ref.result; }; }
+      -- no longer known: if-is_some, is_empty-then-is_some, after-if-is_empty, as_ref
+      not-then-is_some : { branch :
+      | inl way
+        if-is_some : { is : is_some.result ≡ false; }
+      | inr way
+        if-is_some : { is : is_some.result ≡ true; }
+        is_empty-then-is_some : { result : Bool; ensures : ⟦value : result ≡ eqb (length (specs.btree.entries self.now)) 0; valid : specs.btree.IsValid K-Ord.cmp self.now⟧ where self = { now = fields_of-value-2.value.children; }, result = is_empty-then-is_some.result; }
+        if-is_empty-then-is_some : { is : is_empty-then-is_some.result ≡ false; }
+        len-else-is_empty : { result : ℕ; ensures : ⟦value : result ≡ length self.now; fits : 2 * result < 2 ^ 64⟧ where self = { now = fields_of-value-2.value.prefix; }, result = len-else-is_empty.result; range : len-else-is_empty.result < (address_space target); }
+        if-len-remaining_size : { is : ¬ (len-else-is_empty.result ≡ remaining_size.result); }
+      }
+      len-else-is_some : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = args.key, result = len-else-is_some.result; }; range : len-else-is_some.result < (address_space target); }
+      len-else-is_some-2 : { result : ℕ; ensures : ⟦value : result ≡ length self.now; fits : 2 * result < 2 ^ 64⟧ where self = { now = fields_of-value-2.value.prefix; }, result = len-else-is_some-2.result; range : len-else-is_some-2.result < (address_space target); }
+      if-len-seen : { is : (loop-current.seen + len-else-is_some-2.result) < len-else-is_some.result; }
+      seen : { result : ℕ; is : seen.result ≡ loop-current.seen + 1; range : seen.result < (address_space target); }
+    goal in_bounds-key-2, line 610 : seen.result < (length args.key.now)
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-get_prefix-in_bounds-key-2-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-get_prefix-in_bounds-key-2 {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-get_prefix-in_bounds-key-2-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-get_prefix-in_bounds-key-2 generics known = grind_qf
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.921s, Critical Path: 6.79s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

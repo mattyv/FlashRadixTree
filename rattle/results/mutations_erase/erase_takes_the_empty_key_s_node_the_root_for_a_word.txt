@@ -1,0 +1,94 @@
+MUTATION: erase: takes the empty key's node (the root) for a word
+--- replaced:
+        if key.is_empty() || self.root.is_null() {
+            return false;
+        }
+
+        // Step 1
+--- with:
+        if self.root.is_null() {
+            return false;
+        }
+
+        // Step 1
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8352 targets configured).
+[1 / 1] no actions running
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 163 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `record {if-not-is_null : record {is : Equal {𝓁} Bool known.is_null-2.result false}; is_empty : record {result : Bool; ensures : record {value : slice-ends-impl-RefSlice-a-T-is_empty-ensures-as-written {𝓁} ℕ record {} known.this-call known.loop-current.remaining result}}; if-not-is_empty : record {is : Equal {𝓁} Bool is_empty.result true}}`
+    --> flash_radix_tree/proofs/Tree.antt:2443:38
+     |
+2443 |           | inr way ↦ grind only (way.is_empty-then-not-is_null.ensures.value, way.if-not-is_empty.is)
+     |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      has no field `is_empty-then-not-is_null`
+      its fields are `if-not-is_null`, `is_empty`, `if-not-is_empty`
+      (to paste this, add: from Rattle.core.contracts use slice-ends-impl-RefSlice-a-T-is_empty-ensures-as-written; from RattleGenerated.Prelude use Bool; from RattleTyping.Proofs.Citations use Equal)
+
+error: `record {if-not-is_null : record {is : Equal {𝓁} Bool known.is_null-2.result false}; is_empty : record {result : Bool; ensures : record {value : slice-ends-impl-RefSlice-a-T-is_empty-ensures-as-written {𝓁} ℕ record {} known.this-call known.loop-current.remaining result}}; if-not-is_empty : record {is : Equal {𝓁} Bool is_empty.result true}}`
+    --> flash_radix_tree/proofs/Tree.antt:2478:38
+     |
+2478 |           | inr way ↦ grind only (way.is_empty-then-not-is_null.ensures.value, way.if-not-is_empty.is)
+     |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      has no field `is_empty-then-not-is_null`
+      its fields are `if-not-is_null`, `is_empty`, `if-not-is_empty`
+      (to paste this, add: from Rattle.core.contracts use slice-ends-impl-RefSlice-a-T-is_empty-ensures-as-written; from RattleGenerated.Prelude use Bool; from RattleTyping.Proofs.Citations use Equal)
+
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-erase-known-1` has no field `after-if-is_empty-2`
+    --> flash_radix_tree/proofs/Tree.antt:2733:23
+     |
+2733 |             elim known.after-if-is_empty-2.branch [
+     |                       ^^^^^^^^^^^^^^^^^^^^
+      the fields that can be named here are `before`, `if-is_null`, `end-self`, `this-call`, `args`, `target`, `target-width`, `wide_words`, `ranges`, `is_null`
+
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-erase-known-1` has no field `after-if-is_empty-2`
+    --> flash_radix_tree/proofs/Tree.antt:2755:23
+     |
+2755 |             elim known.after-if-is_empty-2.branch [
+     |                       ^^^^^^^^^^^^^^^^^^^^
+      the fields that can be named here are `before`, `if-is_null`, `end-self`, `this-call`, `args`, `target`, `target-width`, `wide_words`, `ranges`, `is_null`
+
+error: `record {if-not-is_null : record {is : Equal {𝓁} Bool known.is_null-2.result false}; is_empty : record {result : Bool; ensures : record {value : slice-ends-impl-RefSlice-a-T-is_empty-ensures-as-written {𝓁} ℕ record {} known.this-call known.loop-current.remaining result}}; if-not-is_empty : record {is : Equal {𝓁} Bool is_empty.result true}}`
+    --> flash_radix_tree/proofs/Tree.antt:2953:38
+     |
+2953 |           | inr way ↦ grind only (way.is_empty-then-not-is_null.ensures.value, way.if-not-is_empty.is)
+     |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      has no field `is_empty-then-not-is_null`
+      its fields are `if-not-is_null`, `is_empty`, `if-not-is_empty`
+      (to paste this, add: from Rattle.core.contracts use slice-ends-impl-RefSlice-a-T-is_empty-ensures-as-written; from RattleGenerated.Prelude use Bool; from RattleTyping.Proofs.Citations use Equal)
+
+error: `record {if-not-is_null : record {is : Equal {𝓁} Bool known.is_null-2.result false}; is_empty : record {result : Bool; ensures : record {value : slice-ends-impl-RefSlice-a-T-is_empty-ensures-as-written {𝓁} ℕ record {} known.this-call known.loop-current.remaining result}}; if-not-is_empty : record {is : Equal {𝓁} Bool is_empty.result true}}`
+    --> flash_radix_tree/proofs/Tree.antt:2985:38
+     |
+2985 |           | inr way ↦ grind only (way.is_empty-then-not-is_null.ensures.value, way.if-not-is_empty.is)
+     |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      has no field `is_empty-then-not-is_null`
+      its fields are `if-not-is_null`, `is_empty`, `if-not-is_empty`
+      (to paste this, add: from Rattle.core.contracts use slice-ends-impl-RefSlice-a-T-is_empty-ensures-as-written; from RattleGenerated.Prelude use Bool; from RattleTyping.Proofs.Citations use Equal)
+
+error: `record {if-not-is_null : record {is : Equal {𝓁} Bool known.is_null-2.result false}; is_empty : record {result : Bool; ensures : record {value : slice-ends-impl-RefSlice-a-T-is_empty-ensures-as-written {𝓁} ℕ record {} known.this-call known.loop-current.remaining result}}; if-not-is_empty : record {is : Equal {𝓁} Bool is_empty.result true}}`
+    --> flash_radix_tree/proofs/Tree.antt:3026:38
+     |
+3026 |           | inr way ↦ grind only (way.is_empty-then-not-is_null.ensures.value, way.if-not-is_empty.is)
+     |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      has no field `is_empty-then-not-is_null`
+      its fields are `if-not-is_null`, `is_empty`, `if-not-is_empty`
+      (to paste this, add: from Rattle.core.contracts use slice-ends-impl-RefSlice-a-T-is_empty-ensures-as-written; from RattleGenerated.Prelude use Bool; from RattleTyping.Proofs.Citations use Equal)
+
+found 7 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.731s, Critical Path: 6.65s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

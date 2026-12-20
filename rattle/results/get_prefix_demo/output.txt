@@ -1,0 +1,28 @@
+Prefix tree with { "hello"->1 }
+  get("hello") = 1
+  get("help") = 1
+  get("h") = 1
+  get("hxyzw") = 1
+  get("hello world") = 1
+  get("world") = not found
+Exact  tree with { "hello"->1 }
+  get("hello") = 1
+  get("help") = not found
+  get("h") = not found
+  get("hxyzw") = not found
+  get("hello world") = not found
+  get("world") = not found
+Prefix tree with { "hello"->1 "help"->2 }
+  get("hello") = 1
+  get("help") = 2
+  get("hexp") = 2
+  get("hxxlo") = 1
+  get("hel") = not found
+  get("helpful") = 2
+Exact  tree with { "hello"->1 "help"->2 }
+  get("hello") = 1
+  get("help") = 2
+  get("hexp") = not found
+  get("hxxlo") = not found
+  get("hel") = not found
+  get("helpful") = not found

@@ -1,0 +1,407 @@
+-- The answers for the tree's functions (layer 5).
+from RattleGenerated.Prelude use ThisTarget, ◌+◌, ◌-◌, ◌<◌
+mod Tree ⦃this_target : ThisTarget⦄ where
+from Rattle.flash_radix_tree.crate.needs use
+    impl-FlashRadixTree-V-2-new-invariant_of-result-goal,
+    last_child-get_at-requires-clause-held-goal,
+    last_child-returns-clause-child-goal,
+    last_in_subtree-loop-last-init-goal,
+    last_in_subtree-last_child-last-requires-clause-held-goal,
+    last_in_subtree-returns-then-is_null-clause-below-goal,
+    last_in_subtree-loop-last-preserved-goal,
+    prev_sibling-get_at-requires-clause-held-goal,
+    prev_sibling-returns-clause-sibling-goal,
+    prev_word_node-loop-parent-init-goal,
+    prev_word_node-get_at-parent-requires-clause-held-goal,
+    prev_word_node-get_at-requires-clause-held-goal,
+    prev_word_node-first-requires-goal,
+    prev_word_node-prev_sibling-sibling-requires-clause-held-goal,
+    prev_word_node-get_at-2-requires-clause-held-goal,
+    prev_word_node-last_in_subtree-requires-clause-held-goal,
+    prev_word_node-returns-then-not-is_null-clause-word-goal,
+    prev_word_node-returns-then-is_some-clause-word-goal,
+    prev_word_node-loop-parent-preserved-goal,
+    link_word-prev_word_node-prev-requires-clause-held-goal,
+    link_word-link_after-requires-clause-listed-goal,
+    link_word-returns-clause-linked-goal,
+    impl-FlashRadixTree-V-2-get_prefix-get_at-requires-clause-held-goal,
+    impl-FlashRadixTree-V-2-get_prefix-get_at-node-requires-clause-held-goal,
+    impl-FlashRadixTree-V-2-words-get_at-requires-clause-held-goal,
+    impl-FlashRadixTree-V-2-words-get_at-node-requires-clause-held-goal,
+    impl-Words-a-V-next-get_at-node-requires-clause-held-goal,
+    impl-Words-a-V-next-get_at-requires-clause-held-goal,
+    impl-Words-a-V-next-get_at-at-requires-clause-held-goal,
+    impl-Words-a-V-next-invariant_of-self-goal,
+    impl-Words-a-V-key-loop-at-preserved-goal
+from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+from Rattle.edge.contracts use Edge-read-Hidden
+from Rattle.blocks.specs.Apart use AreReal
+from Rattle.blocks.specs.Linked use entry, with_one
+from Rattle.core.specs.Traits.Cmp use nat_cmp
+from Rattle.flash_radix_tree.crate.proofs.Chain use not_null_of, null_of
+from Rattle.flash_radix_tree.crate.proofs.Grow use tree_new
+from Rattle.flash_radix_tree.crate.proofs.Heap use found_held, held_found, read_at, values_same
+from Rattle.flash_radix_tree.crate.proofs.Whole use cleared, found_tree, held_tree, rooted_tree, whole_list
+from Rattle.flash_radix_tree.crate.proofs.Lists use first_in_list, in_list_held, in_list_next
+from Rattle.flash_radix_tree.crate.proofs.Shape use
+    above_itself, above_parent, after, below_child, below_itself, child_found, got_child, last_below, last_child_is,
+    parent_found, parent_maybe, root_found, sibling_before, word_below_sibling, word_parent
+from Rattle.flash_radix_tree.crate.proofs.Thread use can_link, threaded_linked
+from Rattle.flash_radix_tree.crate.proofs.Order use Climbing, before_step, last_so_far_child, last_so_far_itself, none_before_itself
+from Rattle.flash_radix_tree.crate.proofs.Find use unvalued
+from Rattle.flash_radix_tree.specs.Tree use Held, IsTree, Threaded, find, heap
+from Rattle.std.specs.Collections.BTree use entries
+from RattleLanguage.Value use Pointer
+from native.List use get_elem?, length
+from std.List use [], ◌∷◌
+from std.Logic use inl, inr, ◌≢◌
+from std.Option use some
+from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub last_child-get_at-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → last_child-get_at-requires-clause-held-goal {𝓁}
+last_child-get_at-requires-clause-held generics known =
+    found_held known.args.nodes.now known.args.node known.requires.held
+
+pub last_child-returns-clause-child {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → last_child-returns-clause-child-goal {𝓁}
+last_child-returns-clause-child generics known =
+    let all = entries known.fields_of-value.value.children in
+    last_child_is (heap known.args.nodes.now) known.requires.shaped known.args.node known.match-last_key_value.value
+      known.fields_of-value.value
+      (read_at known.args.nodes.now known.args.node known.requires.held known.get_at.result.now known.get_at.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+      (elim known.match-last_key_value.branch [
+        | inl way ↦
+            inl
+              ( way.in-Some.field-0.0.now
+              , way.in-Some.field-0.1.now
+              , grind only (known.last_key_value.ensures.value, way.in-Some.is)
+              , way.value-is )
+        | inr way ↦
+            inr
+              ( grind only (known.last_key_value.ensures.value, way.in-None.is)
+              , grind only (way.value-is, way.null_mut.ensures.value) )
+      ])
+
+pub last_in_subtree-loop-last-init {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → last_in_subtree-loop-last-init-goal {𝓁}
+last_in_subtree-loop-last-init generics known =
+    ( known.requires.held, below_itself (heap known.args.nodes.now) known.args.node
+    , last_so_far_itself (heap known.args.nodes.now) known.args.node )
+
+pub last_in_subtree-last_child-last-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → last_in_subtree-last_child-last-requires-clause-held-goal {𝓁}
+last_in_subtree-last_child-last-requires-clause-held generics known =
+    known.loop-last.invariant.0
+
+pub last_in_subtree-returns-then-is_null-clause-below {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → last_in_subtree-returns-then-is_null-clause-below-goal {𝓁}
+last_in_subtree-returns-then-is_null-clause-below generics known =
+    last_below (heap known.args.nodes.now) known.args.node known.loop-last.node known.last_child-last.result
+      known.loop-last.invariant.0 known.loop-last.invariant.1 known.last_child-last.ensures.child
+      (null_of known.is_null.result known.last_child-last.result known.is_null.ensures.value known.if-is_null.is)
+
+pub last_in_subtree-loop-last-preserved {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → last_in_subtree-loop-last-preserved-goal {𝓁}
+last_in_subtree-loop-last-preserved generics known =
+    let not_null =
+        not_null_of known.is_null.result known.last_child-last.result known.is_null.ensures.value known.if-is_null.is in
+    let (found, below) =
+        below_child (heap known.args.nodes.now) known.requires.shaped known.args.node known.loop-last.node known.last_child-last.result
+          known.loop-last.invariant.0 known.loop-last.invariant.1 known.last_child-last.ensures.child not_null in
+    ( found, below
+    , last_so_far_child (heap known.args.nodes.now) known.args.node known.loop-last.node known.last_child-last.result
+        known.loop-last.invariant.0 known.loop-last.invariant.2 known.last_child-last.ensures.child
+        known.last_child-last.ensures.greatest not_null )
+
+pub prev_sibling-get_at-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_sibling-get_at-requires-clause-held-goal {𝓁}
+prev_sibling-get_at-requires-clause-held generics known =
+    found_held known.args.nodes.now known.args.parent known.requires.held
+
+pub prev_sibling-returns-clause-sibling {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_sibling-returns-clause-sibling-goal {𝓁}
+prev_sibling-returns-clause-sibling generics known =
+    sibling_before (heap known.args.nodes.now) known.requires.shaped known.args.parent known.match-next_back.value known.args.key
+      known.fields_of-value.value known.requires.held
+      (read_at known.args.nodes.now known.args.parent known.requires.held known.get_at.result.now known.get_at.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+      nat_cmp (after known.args.key) known.range.result known.borrow-next_back.new
+      (elim known.match-next_back.branch [
+        | inl way ↦
+            inl
+              ( way.in-Some.field-0.0.now
+              , way.in-Some.field-0.1.now
+              , known.range.ensures.all
+              , (rw way.in-Some.is at known.next_back.ensures.value).lower
+              , way.value-is )
+        | inr way ↦ inr (grind only (way.value-is, way.null_mut.ensures.value))
+      ])
+
+pub prev_word_node-loop-parent-init {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_word_node-loop-parent-init-goal {𝓁}
+prev_word_node-loop-parent-init generics known =
+    ( known.requires.held, above_itself (heap known.args.nodes.now) known.args.node
+    , none_before_itself (heap known.args.nodes.now) known.args.node known.requires.held )
+
+pub prev_word_node-get_at-parent-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_word_node-get_at-parent-requires-clause-held-goal {𝓁}
+prev_word_node-get_at-parent-requires-clause-held generics known =
+    found_held known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0
+
+pub prev_word_node-get_at-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_word_node-get_at-requires-clause-held-goal {𝓁}
+prev_word_node-get_at-requires-clause-held generics known =
+    found_held known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0
+
+pub prev_word_node-first-requires {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_word_node-first-requires-goal {𝓁}
+prev_word_node-first-requires generics known =
+    let same : known.fields_of-value-2.value ≡ known.fields_of-value.value =
+        let (e, found, _) = known.loop-parent.invariant.0 in
+        sym ((read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at.result.now known.get_at.ensures.value known.fields_of-value-2.links known.fields_of-value-2.value known.fields_of-value-2.is) e found) ∙ (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is) e found in
+    subst (λ (n : _). 0 < length n.prefix) (sym same)
+      (parent_found (heap known.args.nodes.now) known.requires.shaped known.loop-parent.current known.fields_of-value.value known.loop-parent.invariant.0
+      (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+      (not_null_of known.is_null.result known.fields_of-value.value.parent known.is_null.ensures.value known.if-is_null.is)).1
+
+pub prev_word_node-prev_sibling-sibling-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_word_node-prev_sibling-sibling-requires-clause-held-goal {𝓁}
+prev_word_node-prev_sibling-sibling-requires-clause-held generics known =
+    (parent_found (heap known.args.nodes.now) known.requires.shaped known.loop-parent.current known.fields_of-value.value known.loop-parent.invariant.0
+      (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+      (not_null_of known.is_null.result known.fields_of-value.value.parent known.is_null.ensures.value known.if-is_null.is)).0
+
+pub prev_word_node-get_at-2-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_word_node-get_at-2-requires-clause-held-goal {𝓁}
+prev_word_node-get_at-2-requires-clause-held generics known =
+    found_held known.args.nodes.now known.fields_of-value.value.parent
+      (parent_found (heap known.args.nodes.now) known.requires.shaped known.loop-parent.current known.fields_of-value.value known.loop-parent.invariant.0
+      (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+      (not_null_of known.is_null.result known.fields_of-value.value.parent known.is_null.ensures.value known.if-is_null.is)).0
+
+pub prev_word_node-last_in_subtree-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_word_node-last_in_subtree-requires-clause-held-goal {𝓁}
+prev_word_node-last_in_subtree-requires-clause-held generics known =
+    elim known.prev_sibling-sibling.ensures.sibling [
+      | inl null ↦ absurd ((not_null_of known.is_null-2.result known.prev_sibling-sibling.result known.is_null-2.ensures.value known.if-not-is_null.is) null)
+      | inr kid ↦
+          let (k, _, ok) = kid in
+          child_found (heap known.args.nodes.now) known.fields_of-value.value.parent.address k known.prev_sibling-sibling.result ok
+    ]
+
+pub prev_word_node-returns-then-not-is_null-clause-word {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_word_node-returns-then-not-is_null-clause-word-goal {𝓁}
+prev_word_node-returns-then-not-is_null-clause-word generics known =
+    let same : known.fields_of-value-2.value ≡ known.fields_of-value.value =
+        let (e, found, _) = known.loop-parent.invariant.0 in
+        sym ((read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at.result.now known.get_at.ensures.value known.fields_of-value-2.links known.fields_of-value-2.value known.fields_of-value-2.is) e found) ∙ (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is) e found in
+    word_below_sibling (heap known.args.nodes.now) known.requires.full known.args.node known.loop-parent.current known.prev_sibling-sibling.result
+      known.last_in_subtree.result known.fields_of-value.value known.first.result known.loop-parent.invariant.0
+      (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+      (not_null_of known.is_null.result known.fields_of-value.value.parent known.is_null.ensures.value known.if-is_null.is)
+      (subst (λ (n : _). get_elem? n.prefix 0 ≡ some known.first.result) same known.first.ensures.value)
+      known.loop-parent.invariant.1 known.prev_sibling-sibling.ensures.sibling
+      (not_null_of known.is_null-2.result known.prev_sibling-sibling.result known.is_null-2.ensures.value known.if-not-is_null.is)
+      known.last_in_subtree.ensures.below
+
+pub prev_word_node-returns-then-is_some-clause-word {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_word_node-returns-then-is_some-clause-word-goal {𝓁}
+prev_word_node-returns-then-is_some-clause-word generics known =
+    word_parent (heap known.args.nodes.now) known.args.node known.loop-parent.current known.fields_of-value.value known.fields_of-value-3.value known.loop-parent.invariant.0
+      (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+      (not_null_of known.is_null.result known.fields_of-value.value.parent known.is_null.ensures.value known.if-is_null.is)
+      known.loop-parent.invariant.1
+      (read_at known.args.nodes.now known.fields_of-value.value.parent (parent_found (heap known.args.nodes.now) known.requires.shaped known.loop-parent.current known.fields_of-value.value known.loop-parent.invariant.0
+      (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+      (not_null_of known.is_null.result known.fields_of-value.value.parent known.is_null.ensures.value known.if-is_null.is)).0 known.get_at-2.result.now known.get_at-2.ensures.value known.fields_of-value-3.links known.fields_of-value-3.value known.fields_of-value-3.is)
+      (grind only (known.is_some.ensures.value, known.if-is_some.is))
+
+pub prev_word_node-loop-parent-preserved {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → prev_word_node-loop-parent-preserved-goal {𝓁}
+prev_word_node-loop-parent-preserved generics known =
+    let same : known.fields_of-value-2.value ≡ known.fields_of-value.value =
+        let (e, found, _) = known.loop-parent.invariant.0 in
+        sym ((read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at.result.now known.get_at.ensures.value known.fields_of-value-2.links known.fields_of-value-2.value known.fields_of-value-2.is) e found) ∙ (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is) e found in
+    let climbing : Climbing (heap known.args.nodes.now) known.args.node known.loop-parent.current known.fields_of-value.value known.first.result =
+        ( known.loop-parent.invariant.0, (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is), (not_null_of known.is_null.result known.fields_of-value.value.parent known.is_null.ensures.value known.if-is_null.is)
+        , subst (λ (n : _). get_elem? n.prefix 0 ≡ some known.first.result) same known.first.ensures.value
+        , known.loop-parent.invariant.1, known.loop-parent.invariant.2 ) in
+    ( (parent_found (heap known.args.nodes.now) known.requires.shaped known.loop-parent.current known.fields_of-value.value known.loop-parent.invariant.0
+      (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+      (not_null_of known.is_null.result known.fields_of-value.value.parent known.is_null.ensures.value known.if-is_null.is)).0
+    , above_parent (heap known.args.nodes.now) known.args.node known.loop-parent.current known.fields_of-value.value known.loop-parent.invariant.0
+        (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+        (not_null_of known.is_null.result known.fields_of-value.value.parent known.is_null.ensures.value known.if-is_null.is)
+        known.loop-parent.invariant.1
+    , before_step (heap known.args.nodes.now) known.args.node known.loop-parent.current known.prev_sibling-sibling.result
+        known.fields_of-value.value known.fields_of-value-3.value known.first.result climbing
+        known.prev_sibling-sibling.ensures.greatest (null_of known.is_null-2.result known.prev_sibling-sibling.result known.is_null-2.ensures.value known.if-not-is_null.is)
+        (read_at known.args.nodes.now known.fields_of-value.value.parent (parent_found (heap known.args.nodes.now) known.requires.shaped known.loop-parent.current known.fields_of-value.value known.loop-parent.invariant.0 (read_at known.args.nodes.now known.loop-parent.current known.loop-parent.invariant.0 known.get_at-parent.result.now known.get_at-parent.ensures.value known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is) (not_null_of known.is_null.result known.fields_of-value.value.parent known.is_null.ensures.value known.if-is_null.is)).0 known.get_at-2.result.now known.get_at-2.ensures.value known.fields_of-value-3.links known.fields_of-value-3.value known.fields_of-value-3.is)
+        (unvalued known.fields_of-value-3.value.value (grind only (known.is_some.ensures.value, known.if-is_some.is))) )
+
+pub link_word-prev_word_node-prev-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → link_word-prev_word_node-prev-requires-clause-held-goal {𝓁}
+link_word-prev_word_node-prev-requires-clause-held generics known =
+    let (order, _, (_, _, (e, found, is, _))) = known.requires.listed in
+    (e, found, is)
+
+pub link_word-link_after-requires-clause-listed {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → link_word-link_after-requires-clause-listed-goal {𝓁}
+link_word-link_after-requires-clause-listed generics known =
+    let (order, list, can) = known.requires.listed in
+    let (i, link) =
+        can_link known.args.nodes.old order known.args.node known.prev_word_node-prev.result known.requires.shaped can
+          known.prev_word_node-prev.ensures.word in
+    (order, i, list, link)
+
+pub link_word-returns-clause-linked {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → link_word-returns-clause-linked-goal {𝓁}
+link_word-returns-clause-linked generics known =
+    λ order list can.
+      let (i, link) =
+          can_link known.args.nodes.old order known.args.node known.prev_word_node-prev.result known.requires.shaped can
+            known.prev_word_node-prev.ensures.word in
+      ( with_one order i known.args.node
+      , known.link_after.ensures.linked order i list link
+      , subst (λ (vs : _). Threaded (find vs) (with_one order i known.args.node) 0)
+          (sym (values_same known.args.nodes.old known.args.nodes.new known.link_after.ensures.kept))
+          (threaded_linked (heap known.args.nodes.old) order i known.args.node link.0 can) )
+
+pub impl-FlashRadixTree-V-2-get_prefix-get_at-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → impl-FlashRadixTree-V-2-get_prefix-get_at-requires-clause-held-goal {𝓁}
+impl-FlashRadixTree-V-2-get_prefix-get_at-requires-clause-held generics known =
+    found_held known.args.self.now.nodes known.loop-current.current (known.loop-current.invariant.0 (not_null_of known.is_null.result known.loop-current.current known.is_null.ensures.value known.loop-current-test.is))
+
+pub impl-FlashRadixTree-V-2-get_prefix-get_at-node-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → impl-FlashRadixTree-V-2-get_prefix-get_at-node-requires-clause-held-goal {𝓁}
+impl-FlashRadixTree-V-2-get_prefix-get_at-node-requires-clause-held generics known =
+    let found_here = (known.loop-current.invariant.0 (not_null_of known.is_null.result known.loop-current.current known.is_null.ensures.value known.loop-current-test.is)) in
+    let (_, (key, shape), _, _, _) = found_tree known.args.self.now.root known.args.self.now.first_word known.args.self.now.size known.args.self.now.nodes known.ranges.self-invariant.shaped known.loop-current.current found_here in
+    let (k, ok, _) =
+        (got_child (heap known.args.self.now.nodes) (known.args.self.now.root, key, shape) known.loop-current.current known.fields_of-value.value
+        found_here
+        (read_at known.args.self.now.nodes known.loop-current.current found_here known.get_at.result.now known.get_at.ensures.value
+          known.fields_of-value.links known.fields_of-value.value known.fields_of-value.is)
+        _ known.get.result known.in-Some.field-0 known.get.ensures.value known.in-Some.is) in
+    found_held known.args.self.now.nodes known.in-Some.field-0.now
+      (child_found (heap known.args.self.now.nodes) known.loop-current.current.address k known.in-Some.field-0.now ok)
+
+pub impl-FlashRadixTree-V-2-words-get_at-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → impl-FlashRadixTree-V-2-words-get_at-requires-clause-held-goal {𝓁}
+impl-FlashRadixTree-V-2-words-get_at-requires-clause-held generics known =
+    in_list_held known.args.self.now.nodes known.args.self.now.first_word known.loop-node.node known.is_null.result
+      known.loop-node.invariant.0 known.is_null.ensures.value known.if-not-is_null.is
+
+pub impl-FlashRadixTree-V-2-words-get_at-node-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → impl-FlashRadixTree-V-2-words-get_at-node-requires-clause-held-goal {𝓁}
+impl-FlashRadixTree-V-2-words-get_at-node-requires-clause-held generics known =
+    in_list_held known.args.self.now.nodes known.args.self.now.first_word known.loop-node.node known.is_null.result
+      known.loop-node.invariant.0 known.is_null.ensures.value known.if-not-is_null.is
+
+pub impl-Words-a-V-next-get_at-node-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → impl-Words-a-V-next-get_at-node-requires-clause-held-goal {𝓁}
+impl-Words-a-V-next-get_at-node-requires-clause-held generics known =
+    in_list_held known.args.self.old.tree.now.nodes known.args.self.old.tree.now.first_word known.args.self.old.node known.is_null.result
+      known.ranges.self-invariant.at_word.0 known.is_null.ensures.value known.if-is_null.is
+
+pub impl-Words-a-V-next-get_at-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → impl-Words-a-V-next-get_at-requires-clause-held-goal {𝓁}
+impl-Words-a-V-next-get_at-requires-clause-held generics known =
+    in_list_held known.args.self.old.tree.now.nodes known.args.self.old.tree.now.first_word known.loop-at.at known.is_null-2.result
+      known.loop-at.invariant.0 known.is_null-2.ensures.value known.if-not-is_null.is
+
+pub impl-Words-a-V-next-get_at-at-requires-clause-held {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → impl-Words-a-V-next-get_at-at-requires-clause-held-goal {𝓁}
+impl-Words-a-V-next-get_at-at-requires-clause-held generics known =
+    in_list_held known.args.self.old.tree.now.nodes known.args.self.old.tree.now.first_word known.loop-at.at known.is_null-2.result
+      known.loop-at.invariant.0 known.is_null-2.ensures.value known.if-not-is_null.is
+
+pub impl-Words-a-V-next-invariant_of-self {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → impl-Words-a-V-next-invariant_of-self-goal {𝓁}
+impl-Words-a-V-next-invariant_of-self generics known =
+    record {
+      at_word =
+          ( known.loop-at.invariant.0
+          , inr
+              (in_list_held known.args.self.old.tree.now.nodes known.args.self.old.tree.now.first_word known.args.self.old.node known.is_null.result
+                known.ranges.self-invariant.at_word.0 known.is_null.ensures.value known.if-is_null.is) );
+    }
+
+pub impl-FlashRadixTree-V-2-new-invariant_of-result {𝓁} :
+    ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄
+    ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄
+    → impl-FlashRadixTree-V-2-new-invariant_of-result-goal {𝓁}
+impl-FlashRadixTree-V-2-new-invariant_of-result generics known =
+    let root = known.insert-root.result in
+    let first = known.null_mut-2.result in
+    let is : known.borrow-apart.new ≡ [ entry root known.tree_node.result ] =
+        grind only
+          (known.apart.ensures.same, known.insert-root.ensures.value, known.new-nodes.ensures.value) in
+    let real : root.address ≢ 0 =
+        (subst (λ (ms : _). AreReal ms) (sym known.apart.ensures.same ∙ is) known.apart.ensures.real).0 in
+    record {
+      shaped =
+          inr
+            (subst (λ (ms : _). IsTree root first 0 ms) (sym is)
+              (tree_new root first known.tree_node.result known.new.result known.null_mut.result real
+                (grind only (known.tree_node.ensures.value, known.new.ensures.value)) known.null_mut.ensures.value
+                known.null_mut-2.ensures.value));
+    }

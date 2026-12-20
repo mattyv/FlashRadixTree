@@ -1,0 +1,99 @@
+MUTATION: absorb_only_child: the merged node does not take the child's place in the list
+--- replaced:
+    if nodes.get_at(child).value.value.is_some() {
+        words::take_place(nodes, first_word, node, child);
+--- with:
+    if false {
+        words::take_place(nodes, first_word, node, child);
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (165 packages loaded, 6863 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8352 targets configured).
+[45 / 86] [Prepa] Running the object step of //flash_radix_tree:flash_radix_tree
+[83 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 163 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: module `Rattle.flash_radix_tree.crate.needs` has no `absorb_only_child-get_at-2-requires-clause-held-goal` that can be named from here (did you mean `absorb_only_child-get_at-requires-clause-held-goal`?)
+  --> flash_radix_tree/proofs/Tree.antt:78:5
+   |
+78 |     absorb_only_child-get_at-2-requires-clause-held-goal,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: record `Rattle.flash_radix_tree.crate.needs.absorb_only_child-known-4` has no field `get_at-2` (did you mean `get_at`?) (an operator that touches a label is read as a part of it)
+    --> flash_radix_tree/proofs/Tree.antt:2034:154
+     |
+2034 |         read_at known.args.nodes.old known.in-Some.field-0.1.now (held_found known.args.nodes.old apart0 known.in-Some.field-0.1.now held.0 held.1) known.get_at-2.result.now
+     |                                                                                                                                                          ^^^^^^^^^
+      the fields that can be named here are `before`, `if`, `borrow-take_place-then`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `first_key_value`, `this-call`, `args`, `requires`, `ranges`
+
+error: record `Rattle.flash_radix_tree.crate.needs.absorb_only_child-known-6` has no field `if-is_some` (an operator that touches a label is read as a part of it)
+    --> flash_radix_tree/proofs/Tree.antt:2056:30
+     |
+2056 |     let stage : (values known.if-is_some.nodes ≡ values known.args.nodes.old) × AreApart known.if-is_some.nodes =
+     |                              ^^^^^^^^^^^
+      the fields that can be named here are `before`, `borrow-remove_at`, `if`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `first_key_value`, `this-call`, `args`, `requires`, `ranges`
+
+error: record `Rattle.flash_radix_tree.crate.needs.absorb_only_child-known-8` has no field `if-is_some` (an operator that touches a label is read as a part of it)
+    --> flash_radix_tree/proofs/Tree.antt:2086:30
+     |
+2086 |     let stage : (values known.if-is_some.nodes ≡ values known.args.nodes.old) × AreApart known.if-is_some.nodes =
+     |                              ^^^^^^^^^^^
+      the fields that can be named here are `before`, `iter`, `at-remove_at-value-requires-clause-held`, `remove_at-value`, `fields_of-value-2`, `borrow-remove_at`, `if`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `first_key_value`, `this-call`, `args`, `requires`, `ranges`
+
+error: record `Rattle.flash_radix_tree.crate.needs.absorb_only_child-known-11` has no field `fields_of-value-3` (did you mean `fields_of-value-2`?) (an operator that touches a label is read as a part of it)
+    --> flash_radix_tree/proofs/Tree.antt:2123:83
+     |
+2123 |         reparent_held known.borrow-remove_at.new known.loop-grandchild.nodes known.fields_of-value-3.value.children known.loop-grandchild.grandchild-iterator.left known.borrow-next.new.left
+     |                                                                                   ^^^^^^^^^^^^^^^^^^
+      the fields that can be named here are `before`, `in-Some-next`, `borrow-get_mut_at`, `borrow-next`, `next`, `at-loop-grandchild-init`, `loop-grandchild`, `iter`, `at-remove_at-value-requires-clause-held`, `remove_at-value`, `fields_of-value-2`, `borrow-remove_at`, `if`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `first_key_value`, `this-call`, `args`, `requires`,
+        `ranges`
+
+error: computed as far as they go, the two types differ only where one has `known.fields_of-value-3` (expected) and the other has `known.fields_of-value-2` (found), in 4 places
+    --> flash_radix_tree/proofs/Tree.antt:2137:62
+     |
+2137 |           known.args.node g known.in-Some-next.field-0.0.now inv step.0 in
+     |                                                              ^^^
+      as printed, the two types differ only where one has `known.fields_of-value-3.value.children` (expected), right after `Reparenting known.borrow-remove_at.new known.loop-grandchild.nodes`
+      and the other has `known.fields_of-value-2.value.children` (found)
+      expected type `Reparenting known.borrow-remove_at.new known.loop-grandchild.nodes known.fields_of-value-3.value.children known.loop-grandchild.grandchild-iterator.left known.args.node`
+      but this has type `Reparenting known.borrow-remove_at.new known.loop-grandchild.nodes known.fields_of-value-2.value.children known.loop-grandchild.grandchild-iterator.left known.args.node`
+
+error: record `Rattle.flash_radix_tree.crate.needs.absorb_only_child-known-14` has no field `if-is_some` (an operator that touches a label is read as a part of it)
+    --> flash_radix_tree/proofs/Tree.antt:2164:30
+     |
+2164 |     let stage : (values known.if-is_some.nodes ≡ values known.args.nodes.old) × AreApart known.if-is_some.nodes =
+     |                              ^^^^^^^^^^^
+      the fields that can be named here are `before`, `drop-grandchild-iterator`, `in-None-next`, `borrow-next`, `next`, `at-loop-grandchild-init`, `loop-grandchild`, `iter`, `at-remove_at-value-requires-clause-held`, `remove_at-value`, `fields_of-value-2`, `borrow-remove_at`, `if`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `first_key_value`, `this-call`, `args`,
+        `requires`, `ranges`
+
+error: record `Rattle.flash_radix_tree.crate.needs.absorb_only_child-known-16` has no field `if-is_some` (an operator that touches a label is read as a part of it)
+    --> flash_radix_tree/proofs/Tree.antt:2203:30
+     |
+2203 |     let stage : (values known.if-is_some.nodes ≡ values known.args.nodes.old) × AreApart known.if-is_some.nodes =
+     |                              ^^^^^^^^^^^
+      the fields that can be named here are `before`, `drop-merged-value`, `drop-merged-children`, `end-merged`, `end-value`, `drop-prefix`, `at-get_mut_at-merged-requires-clause-held`, `get_mut_at-merged`, `fields_of-value-3`, `borrow-merged`, `borrow-append`, `append`, `drop-grandchild-iterator`, `in-None-next`, `borrow-next`, `next`, `at-loop-grandchild-init`, `loop-grandchild`, `iter`,
+        `at-remove_at-value-requires-clause-held`, `remove_at-value`, `fields_of-value-2`, `borrow-remove_at`, `if`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `first_key_value`, `this-call`, `args`, `requires`, `ranges`
+
+error: record `Rattle.flash_radix_tree.crate.needs.absorb_only_child-known-16` has no field `if-is_some` (an operator that touches a label is read as a part of it)
+    --> flash_radix_tree/proofs/Tree.antt:2288:30
+     |
+2288 |     let stage : (values known.if-is_some.nodes ≡ values known.args.nodes.old) × AreApart known.if-is_some.nodes =
+     |                              ^^^^^^^^^^^
+      the fields that can be named here are `before`, `drop-merged-value`, `drop-merged-children`, `end-merged`, `end-value`, `drop-prefix`, `at-get_mut_at-merged-requires-clause-held`, `get_mut_at-merged`, `fields_of-value-3`, `borrow-merged`, `borrow-append`, `append`, `drop-grandchild-iterator`, `in-None-next`, `borrow-next`, `next`, `at-loop-grandchild-init`, `loop-grandchild`, `iter`,
+        `at-remove_at-value-requires-clause-held`, `remove_at-value`, `fields_of-value-2`, `borrow-remove_at`, `if`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `first_key_value`, `this-call`, `args`, `requires`, `ranges`
+
+found 9 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.932s, Critical Path: 6.67s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

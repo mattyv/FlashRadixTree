@@ -1,0 +1,26 @@
+-- NOT from std: the addresses of a `Blocks` list's entries are pairwise distinct.
+from Prim.Native.Nat use ℕ, ◌<◌
+from Rattle.blocks.specs.Linked use Entry
+from std.List use List, [], ◌∷◌
+from RattleGenerated.Prelude use ⊤
+from std.Logic use ◌≢◌
+
+mod _ {A : Type 0} where
+  -- No entry is at the address `a`.
+  abbrev pub IsNew : ℕ → List (Entry A) → Type 0
+  IsNew _ [] = ⊤
+  IsNew a (it ∷ rest) = (a ≢ it.address.address) × IsNew a rest
+
+  abbrev pub AreApart : List (Entry A) → Type 0
+  AreApart [] = ⊤
+  AreApart (it ∷ rest) = IsNew it.address.address rest × AreApart rest
+
+  -- No entry is at the null address.
+  abbrev pub AreReal : List (Entry A) → Type 0
+  AreReal [] = ⊤
+  AreReal (it ∷ rest) = (it.address.address ≢ 0) × AreReal rest
+
+  -- Every entry's address is below `bound`.
+  abbrev pub AreBelow : ℕ → List (Entry A) → Type 0
+  AreBelow _ [] = ⊤
+  AreBelow bound (it ∷ rest) = (it.address.address < bound) × AreBelow bound rest

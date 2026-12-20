@@ -1,0 +1,7 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "flash_radix_tree_walk",
+    deps = ["@rattle//library/std"],
+    visibility = ["//visibility:public"],
+)

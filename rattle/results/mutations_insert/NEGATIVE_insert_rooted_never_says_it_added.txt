@@ -1,0 +1,529 @@
+MUTATION: NEGATIVE insert_rooted never says it added
+--- replaced:
+            (es : specs.model.Entries V) → specs.tree.Stands self.old.root self.old.first_word self.old.nodes es
+            → result ≡ specs.model.adds key.now es
+
+--- with:
+            (es : specs.model.Entries V) → specs.tree.Stands self.old.root self.old.first_word self.old.nodes es
+            → result ≡ false
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8029 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8351 targets configured).
+[69 / 86] checking cached actions
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 161 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `known.insert_rooted.result ≡ adds known.args.key.now es`, but this has type `known.insert_rooted.result ≡ false`
+    --> flash_radix_tree/proofs/Tree.antt:1942:5
+     |
+1942 |     known.insert_rooted.ensures.told es stands'
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types differ only where one has `(cond (is_empty known.args.key.now) false (cond (is_some (Rattle.flash_radix_tree.specs.Model.lookup known.args.key.now es)) false true))`
+      (expected) and the other has `false` (found)
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Model use adds, is_empty, is_some; from RattleGenerated.Prelude use cond)
+
+error: `impl-FlashRadixTree-V-2-insert_rooted` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:321:5
+    |
+321 |     fn insert_rooted(&mut self, key: &[u8], value: V) -> bool
+    |     ^
+    given loop-remaining : (impl-FlashRadixTree-V-2-insert_rooted-loop-remaining generics) → Type κ
+    given loop-common : (impl-FlashRadixTree-V-2-insert_rooted-loop-common generics) → Type κ
+      -- impl-FlashRadixTree-V-2-insert_rooted-loop-remaining generics is { this-call : ThisCall; args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : generics.V.Value; }; self : MutValue (FlashRadixTree-Value generics.V.Value); self-initial : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : option-Option-Value generics.V.Value; value-initial : option-Option-Value generics.V.Value; current : PointerValue; current-initial : PointerValue; inserted : PointerValue; inserted-initial : PointerValue; remaining : slice-RefSlice-Value ℕ; remaining-initial : slice-RefSlice-Value ℕ; target : Target; }
+      -- impl-FlashRadixTree-V-2-insert_rooted-loop-common generics is { this-call : ThisCall; args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : generics.V.Value; }; self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : option-Option-Value generics.V.Value; current : PointerValue; inserted : PointerValue; remaining : slice-RefSlice-Value ℕ; first : ℕ; found : option-Option-Value PointerValue; child : PointerValue; edge_len : ℕ; common : ℕ; common-initial : ℕ; edge : slice-RefSlice-Value ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : generics.V.Value; }
+      requires : ⟦rooted : self.old.root.address ≢ 0⟧ where self = args.self
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.old; self-size : args.self.old.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+      null_mut-inserted : { result : PointerValue; ensures : { value : ⟦result.address ≡ 0⟧ where result = null_mut-inserted.result; }; }
+      loop-remaining : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); value : option-Option-Value generics.V.Value; current : PointerValue; inserted : PointerValue; remaining : slice-RefSlice-Value ℕ; invariant : (impl-FlashRadixTree-V-2-insert_rooted generics).loop-remaining { this-call = this-call; args = args; self = { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = loop-remaining.self-nodes; }; new = args.self.new; }; key = args.key; value = loop-remaining.value; current = loop-remaining.current; inserted = loop-remaining.inserted; remaining = loop-remaining.remaining; self-initial = args.self; value-initial = option-Option-make-Some generics.V.Value args.value; current-initial = args.self.old.root; inserted-initial = null_mut-inserted.result; remaining-initial = args.key; target = target; }; }
+      ranges-loop-remaining : { remaining-length : (2 * (length loop-remaining.remaining.now)) < (address_space target); remaining-items : EachItem ℕ (λ item. item < (2 ^ 8)) loop-remaining.remaining.now; }
+      is_empty : { result : Bool; ensures : { value : ⟦result ≡ eqb (length self.now) 0⟧ where self = loop-remaining.remaining, result = is_empty.result; }; }
+      loop-remaining-test : { is : is_empty.result ≡ false; }
+      element-remaining : { value : ℕ; is : get_elem? loop-remaining.remaining.now 0 ≡ Some element-remaining.value; }
+      ranges-remaining : { first : element-remaining.value < (2 ^ 8); }
+      get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = loop-remaining.current, result = get_at.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      get : { result : option-Option-Value (RefValue PointerValue); ensures : { value : ⟦specs.btree.seen result ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)⟧ where self = { now = fields_of-value.value.children; }, key = { now = element-remaining.value; }, result = get.result; }; }
+      copied-found : { result : option-Option-Value PointerValue; ensures : { value : ⟦result ≡ elim self [ Some value ↦ Some value.now | None ↦ None ]⟧ where self = get.result, result = copied-found.result; }; }
+      in-Some : { field-0 : PointerValue; is : copied-found.result ≡ option-Option-make-Some PointerValue in-Some.field-0; }
+      get_at-in-Some : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = in-Some.field-0, result = get_at-in-Some.result; }; }
+      fields_of-value-2 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-in-Some.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links fields_of-value-2.value; }
+      len-edge_len : { result : ℕ; ensures : ⟦value : result ≡ length self.now; fits : 2 * result < 2 ^ 64⟧ where self = { now = fields_of-value-2.value.prefix; }, result = len-edge_len.result; range : len-edge_len.result < (address_space target); }
+      get_at-in-Some-2 : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = in-Some.field-0, result = get_at-in-Some-2.result; }; }
+      fields_of-value-3 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-in-Some-2.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-3.links fields_of-value-3.value; }
+      as_slice-edge : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦result.now ≡ self.now⟧ where self = { now = fields_of-value-3.value.prefix; }, result = as_slice-edge.result; }; range-length : (2 * (length as_slice-edge.result.now)) < (address_space target); range-items : EachItem ℕ (λ item. item < (2 ^ 8)) as_slice-edge.result.now; }
+      loop-common : { common : ℕ; invariant : (impl-FlashRadixTree-V-2-insert_rooted generics).loop-common { this-call = this-call; args = args; self = { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = loop-remaining.self-nodes; }; new = args.self.new; }; key = args.key; value = loop-remaining.value; current = loop-remaining.current; inserted = loop-remaining.inserted; remaining = loop-remaining.remaining; first = element-remaining.value; found = copied-found.result; child = in-Some.field-0; edge_len = len-edge_len.result; common = loop-common.common; edge = as_slice-edge.result; common-initial = 0; target = target; }; }
+      ranges-loop-common : { common : loop-common.common < (address_space target); }
+      len : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = loop-remaining.remaining, result = len.result; }; range : len.result < (address_space target); }
+      if-common-len : { is : loop-common.common < len.result; }
+      if-common-edge_len : { is : loop-common.common < len-edge_len.result; }
+      element-remaining-2 : { value : ℕ; is : get_elem? loop-remaining.remaining.now loop-common.common ≡ Some element-remaining-2.value; }
+      ranges-remaining-2 : { value : element-remaining-2.value < (2 ^ 8); }
+      element-edge : { value : ℕ; is : get_elem? as_slice-edge.result.now loop-common.common ≡ Some element-edge.value; }
+      ranges-edge : { value : element-edge.value < (2 ^ 8); }
+      if-remaining-edge : { is : element-remaining-2.value ≡ element-edge.value; }
+      common : { result : ℕ; is : common.result ≡ loop-common.common + 1; range : common.result < (address_space target); }
+      -- no longer known: if-common-len, if-common-edge_len, element-remaining-2, ranges-remaining-2, element-edge, ranges-edge, if-remaining-edge, common
+      not-then-common-len : { branch :
+      | inl way
+        if-common-len : { is : len.result ≤ loop-common.common; }
+      | inr (inl way)
+        if-common-len : { is : loop-common.common < len.result; }
+        if-common-edge_len : { is : len-edge_len.result ≤ loop-common.common; }
+      | inr (inr way)
+        -- as in the way before, through if-common-len
+        if-common-edge_len : { is : loop-common.common < len-edge_len.result; }
+        element-remaining-2 : { value : ℕ; is : get_elem? loop-remaining.remaining.now loop-common.common ≡ Some element-remaining-2.value; }
+        ranges-remaining-2 : { value : element-remaining-2.value < (2 ^ 8); }
+        element-edge : { value : ℕ; is : get_elem? as_slice-edge.result.now loop-common.common ≡ Some element-edge.value; }
+        ranges-edge : { value : element-edge.value < (2 ^ 8); }
+        if-remaining-edge : { is : ¬ (element-remaining-2.value ≡ element-edge.value); }
+      }
+      len-in-Some : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = loop-remaining.remaining, result = len-in-Some.result; }; range : len-in-Some.result < (address_space target); }
+      whole : { result : Bool; is : whole.result ≡ eqb loop-common.common len-in-Some.result; }
+      if-common-edge_len-in-Some : { is : loop-common.common < len-edge_len.result; }
+      get_at-then-common-edge_len : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = in-Some.field-0, result = get_at-then-common-edge_len.result; }; }
+      fields_of-value-4 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-then-common-edge_len.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-4.links fields_of-value-4.value; }
+      as_slice-edge-then-common-edge_len : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦result.now ≡ self.now⟧ where self = { now = fields_of-value-4.value.prefix; }, result = as_slice-edge-then-common-edge_len.result; }; range-length; range-items; }
+      index : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { end = loop-common.common; }, slice = as_slice-edge-then-common-edge_len.result, result = index.result; }; range-length; range-items; }
+      from : { result : Edge-Value; ensures : { value : ⟦result ≡ bytes.now⟧ where bytes = index.result, result = from.result; }; }
+      index-then-common-edge_len : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { start = loop-common.common; }, slice = as_slice-edge-then-common-edge_len.result, result = index-then-common-edge_len.result; }; range-length; range-items; }
+      from-then-common-edge_len : { result : Edge-Value; ensures : { value : ⟦result ≡ bytes.now⟧ where bytes = index-then-common-edge_len.result, result = from-then-common-edge_len.result; }; }
+      first-adopted : { result : ℕ; ensures : { value : ⟦item_at self.now 0 ≡ Some result⟧ where self = { now = from-then-common-edge_len.result; }, result = first-adopted.result; }; range : first-adopted.result < (2 ^ 8); }
+      if-whole : { value : option-Option-Value generics.V.Value; upper_value : option-Option-Value generics.V.Value; branch :
+      | inl way
+        if-whole : { is : whole.result ≡ true; }
+        borrow-take : { new : option-Option-Value generics.V.Value; }
+        take-upper_value : { result : option-Option-Value generics.V.Value; ensures : ⟦value : result ≡ self.old; self.new ≡ None⟧ where self = { old = loop-remaining.value; new = borrow-take.new; }, result = take-upper_value.result; }
+        value-is : if-whole.value ≡ borrow-take.new
+        upper_value-is : if-whole.upper_value ≡ take-upper_value.result
+      | inr way
+        if-whole : { is : whole.result ≡ false; }
+        value-is : if-whole.value ≡ loop-remaining.value
+        upper_value-is : if-whole.upper_value ≡ option-Option-make-None generics.V.Value
+      }
+      tree_node : { result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : { value : ⟦result.value ≡ specs.tree.fresh value prefix parent⟧ where value = if-whole.upper_value, prefix = from.result, parent = loop-remaining.current, result = tree_node.result; }; }
+      borrow-insert : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      insert-upper : { result : PointerValue; ensures : { value : ⟦self.new ≡ specs.linked.with_one self.old index (specs.linked.entry result node)⟧ where self = { old = loop-remaining.self-nodes; new = borrow-insert.new; }, index = 0, node = tree_node.result, result = insert-upper.result; }; }
+      borrow-apart : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      apart : { result : ⊤; ensures : ⟦same : self.new ≡ self.old; apart : specs.apart.AreApart self.old; real : specs.apart.AreReal self.old; in_space : specs.apart.AreBelow (2 ^ 64) self.old⟧ where self = { old = borrow-insert.new; new = borrow-apart.new; }; }
+      borrow-get_mut_at : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      get_mut_at : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-apart.new; new = borrow-get_mut_at.new; }, at = insert-upper.result, result = get_mut_at.result; }
+      fields_of-value-5 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links fields_of-value-5.value; }
+      borrow-insert-then-common-edge_len : { new : collections-btree_map-BTreeMap-Value ℕ PointerValue; }
+      insert : { result : option-Option-Value PointerValue; ensures : ⟦value : (result ≡ specs.btree.lookup (K-Ord.cmp key) (specs.btree.entries self.old)) × specs.btree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value); drops : (old : V) → result ≡ Some old → K-Drop.dropped key⟧ where self = { old = fields_of-value-5.value.children; new = borrow-insert-then-common-edge_len.new; }, key = first-adopted.result, value = in-Some.field-0, result = insert.result; }
+      end-value : get_mut_at.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links { value = fields_of-value-5.value.value; prefix = fields_of-value-5.value.prefix; parent = fields_of-value-5.value.parent; children = borrow-insert-then-common-edge_len.new; }
+      borrow-get_mut_at-then-common-edge_len : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      get_mut_at-then-common-edge_len : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at.new; new = borrow-get_mut_at-then-common-edge_len.new; }, at = in-Some.field-0, result = get_mut_at-then-common-edge_len.result; }
+      fields_of-value-6 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-common-edge_len.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-6.links fields_of-value-6.value; }
+      drop-value-value-prefix : ⟦dropped self⟧ where self = fields_of-value-6.value.prefix
+      end-value-2 : get_mut_at-then-common-edge_len.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-6.links { value = fields_of-value-6.value.value; prefix = from-then-common-edge_len.result; parent = fields_of-value-6.value.parent; children = fields_of-value-6.value.children; }
+      borrow-get_mut_at-then-common-edge_len-2 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      get_mut_at-then-common-edge_len-2 : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at-then-common-edge_len.new; new = borrow-get_mut_at-then-common-edge_len-2.new; }, at = in-Some.field-0, result = get_mut_at-then-common-edge_len-2.result; }
+      fields_of-value-7 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-common-edge_len-2.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-7.links fields_of-value-7.value; }
+      end-value-3 : get_mut_at-then-common-edge_len-2.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-7.links { value = fields_of-value-7.value.value; prefix = fields_of-value-7.value.prefix; parent = insert-upper.result; children = fields_of-value-7.value.children; }
+      borrow-get_mut_at-then-common-edge_len-3 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      get_mut_at-then-common-edge_len-3 : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at-then-common-edge_len-2.new; new = borrow-get_mut_at-then-common-edge_len-3.new; }, at = loop-remaining.current, result = get_mut_at-then-common-edge_len-3.result; }
+      fields_of-value-8 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-common-edge_len-3.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-8.links fields_of-value-8.value; }
+      borrow-insert-then-common-edge_len-2 : { new : collections-btree_map-BTreeMap-Value ℕ PointerValue; }
+      insert-then-common-edge_len : { result : option-Option-Value PointerValue; ensures : ⟦value : (result ≡ specs.btree.lookup (K-Ord.cmp key) (specs.btree.entries self.old)) × specs.btree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value); drops : (old : V) → result ≡ Some old → K-Drop.dropped key⟧ where self = { old = fields_of-value-8.value.children; new = borrow-insert-then-common-edge_len-2.new; }, key = element-remaining.value, value = insert-upper.result, result = insert-then-common-edge_len.result; }
+      end-value-4 : get_mut_at-then-common-edge_len-3.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-8.links { value = fields_of-value-8.value.value; prefix = fields_of-value-8.value.prefix; parent = fields_of-value-8.value.parent; children = borrow-insert-then-common-edge_len-2.new; }
+      prove : impl-FlashRadixTree-V-2-insert_rooted-claim-0 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-common-edge_len-3.new; }; new = args.self.new; } args.key if-whole.value loop-remaining.current insert-upper.result loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result from-then-common-edge_len.result first-adopted.result insert-upper.result
+      prove-then-common-edge_len : impl-FlashRadixTree-V-2-insert_rooted-claim-1 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-common-edge_len-3.new; }; new = args.self.new; } args.key if-whole.value loop-remaining.current insert-upper.result loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result from-then-common-edge_len.result first-adopted.result insert-upper.result
+      if-whole-then-common-edge_len : { is : whole.result ≡ true; }
+      borrow-link_word : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      borrow-link_word-then-whole : { new : PointerValue; }
+      -- no longer known: if-common-edge_len-in-Some, get_at-then-common-edge_len, fields_of-value-4, as_slice-edge-then-common-edge_len, index, from, index-then-common-edge_len, from-then-common-edge_len, first-adopted, if-whole, tree_node, borrow-insert, insert-upper, borrow-apart, apart, borrow-get_mut_at, get_mut_at, fields_of-value-5, borrow-insert-then-common-edge_len, insert, end-value, borrow-get_mut_at-then-common-edge_len, get_mut_at-then-common-edge_len, fields_of-value-6, drop-value-value-prefix, end-value-2, borrow-get_mut_at-then-common-edge_len-2, get_mut_at-then-common-edge_len-2, fields_of-value-7, end-value-3, borrow-get_mut_at-then-common-edge_len-3, get_mut_at-then-common-edge_len-3, fields_of-value-8, borrow-insert-then-common-edge_len-2, insert-then-common-edge_len, end-value-4, prove, prove-then-common-edge_len, if-whole-then-common-edge_len, borrow-link_word, borrow-link_word-then-whole
+      if-common-edge_len-in-Some : { is : len-edge_len.result ≤ loop-common.common; }
+      if-whole-else-common-edge_len : { is : whole.result ≡ true; }
+      get_at-then-whole : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = in-Some.field-0, result = get_at-then-whole.result; }; }
+      fields_of-value-4 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-then-whole.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-4.links fields_of-value-4.value; }
+      is_none : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ false | None ↦ true ]⟧ where self = { now = fields_of-value-4.value.value; }, result = is_none.result; }; }
+      if-is_none : { is : is_none.result ≡ true; }
+      borrow-take-then-is_none : { new : option-Option-Value generics.V.Value; }
+      take-value : { result : option-Option-Value generics.V.Value; ensures : ⟦value : result ≡ self.old; self.new ≡ None⟧ where self = { old = loop-remaining.value; new = borrow-take-then-is_none.new; }, result = take-value.result; }
+      borrow-get_mut_at-then-is_none : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      get_mut_at-then-is_none : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = loop-remaining.self-nodes; new = borrow-get_mut_at-then-is_none.new; }, at = in-Some.field-0, result = get_mut_at-then-is_none.result; }
+      fields_of-value-5 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-is_none.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links fields_of-value-5.value; }
+      drop-value-value-value : ⟦dropped self⟧ where self = fields_of-value-5.value.value
+      end-value : get_mut_at-then-is_none.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links { value = take-value.result; prefix = fields_of-value-5.value.prefix; parent = fields_of-value-5.value.parent; children = fields_of-value-5.value.children; }
+      prove-then-is_none : impl-FlashRadixTree-V-2-insert_rooted-claim-2 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-is_none.new; }; new = args.self.new; } args.key borrow-take-then-is_none.new in-Some.field-0 loop-remaining.inserted loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result
+      prove-then-is_none-2 : impl-FlashRadixTree-V-2-insert_rooted-claim-3 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-is_none.new; }; new = args.self.new; } args.key borrow-take-then-is_none.new in-Some.field-0 loop-remaining.inserted loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result
+      borrow-link_word-then-is_none : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      borrow-link_word-then-is_none-2 : { new : PointerValue; }
+      -- no longer known: if-common-edge_len-in-Some, if-whole-else-common-edge_len, get_at-then-whole, fields_of-value-4, is_none, if-is_none, borrow-take-then-is_none, take-value, borrow-get_mut_at-then-is_none, get_mut_at-then-is_none, fields_of-value-5, drop-value-value-value, end-value, prove-then-is_none, prove-then-is_none-2, borrow-link_word-then-is_none, borrow-link_word-then-is_none-2
+      if-common-edge_len-in-Some : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); value : option-Option-Value generics.V.Value; inserted : PointerValue; current : PointerValue; branch :
+      | inl way
+        if-common-edge_len-in-Some : { is : loop-common.common < len-edge_len.result; }
+        get_at-then-common-edge_len : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = in-Some.field-0, result = get_at-then-common-edge_len.result; }; }
+        fields_of-value-4 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-then-common-edge_len.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-4.links fields_of-value-4.value; }
+        as_slice-edge-then-common-edge_len : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦result.now ≡ self.now⟧ where self = { now = fields_of-value-4.value.prefix; }, result = as_slice-edge-then-common-edge_len.result; }; range-length; range-items; }
+        index : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { end = loop-common.common; }, slice = as_slice-edge-then-common-edge_len.result, result = index.result; }; range-length; range-items; }
+        from : { result : Edge-Value; ensures : { value : ⟦result ≡ bytes.now⟧ where bytes = index.result, result = from.result; }; }
+        index-then-common-edge_len : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { start = loop-common.common; }, slice = as_slice-edge-then-common-edge_len.result, result = index-then-common-edge_len.result; }; range-length; range-items; }
+        from-then-common-edge_len : { result : Edge-Value; ensures : { value : ⟦result ≡ bytes.now⟧ where bytes = index-then-common-edge_len.result, result = from-then-common-edge_len.result; }; }
+        first-adopted : { result : ℕ; ensures : { value : ⟦item_at self.now 0 ≡ Some result⟧ where self = { now = from-then-common-edge_len.result; }, result = first-adopted.result; }; range : first-adopted.result < (2 ^ 8); }
+        if-whole : { value : option-Option-Value generics.V.Value; upper_value : option-Option-Value generics.V.Value; branch :
+        | inl way
+          if-whole : { is : whole.result ≡ true; }
+          borrow-take : { new : option-Option-Value generics.V.Value; }
+          take-upper_value : { result : option-Option-Value generics.V.Value; ensures : ⟦value : result ≡ self.old; self.new ≡ None⟧ where self = { old = loop-remaining.value; new = borrow-take.new; }, result = take-upper_value.result; }
+          value-is : if-whole.value ≡ borrow-take.new
+          upper_value-is : if-whole.upper_value ≡ take-upper_value.result
+        | inr way
+          if-whole : { is : whole.result ≡ false; }
+          value-is : if-whole.value ≡ loop-remaining.value
+          upper_value-is : if-whole.upper_value ≡ option-Option-make-None generics.V.Value
+        }
+        tree_node : { result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : { value : ⟦result.value ≡ specs.tree.fresh value prefix parent⟧ where value = if-whole.upper_value, prefix = from.result, parent = loop-remaining.current, result = tree_node.result; }; }
+        borrow-insert : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        insert-upper : { result : PointerValue; ensures : { value : ⟦self.new ≡ specs.linked.with_one self.old index (specs.linked.entry result node)⟧ where self = { old = loop-remaining.self-nodes; new = borrow-insert.new; }, index = 0, node = tree_node.result, result = insert-upper.result; }; }
+        borrow-apart : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        apart : { result : ⊤; ensures : ⟦same : self.new ≡ self.old; apart : specs.apart.AreApart self.old; real : specs.apart.AreReal self.old; in_space : specs.apart.AreBelow (2 ^ 64) self.old⟧ where self = { old = borrow-insert.new; new = borrow-apart.new; }; }
+        borrow-get_mut_at : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        get_mut_at : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-apart.new; new = borrow-get_mut_at.new; }, at = insert-upper.result, result = get_mut_at.result; }
+        fields_of-value-5 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links fields_of-value-5.value; }
+        borrow-insert-then-common-edge_len : { new : collections-btree_map-BTreeMap-Value ℕ PointerValue; }
+        insert : { result : option-Option-Value PointerValue; ensures : ⟦value : (result ≡ specs.btree.lookup (K-Ord.cmp key) (specs.btree.entries self.old)) × specs.btree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value); drops : (old : V) → result ≡ Some old → K-Drop.dropped key⟧ where self = { old = fields_of-value-5.value.children; new = borrow-insert-then-common-edge_len.new; }, key = first-adopted.result, value = in-Some.field-0, result = insert.result; }
+        end-value : get_mut_at.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links { value = fields_of-value-5.value.value; prefix = fields_of-value-5.value.prefix; parent = fields_of-value-5.value.parent; children = borrow-insert-then-common-edge_len.new; }
+        borrow-get_mut_at-then-common-edge_len : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        get_mut_at-then-common-edge_len : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at.new; new = borrow-get_mut_at-then-common-edge_len.new; }, at = in-Some.field-0, result = get_mut_at-then-common-edge_len.result; }
+        fields_of-value-6 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-common-edge_len.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-6.links fields_of-value-6.value; }
+        drop-value-value-prefix : ⟦dropped self⟧ where self = fields_of-value-6.value.prefix
+        end-value-2 : get_mut_at-then-common-edge_len.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-6.links { value = fields_of-value-6.value.value; prefix = from-then-common-edge_len.result; parent = fields_of-value-6.value.parent; children = fields_of-value-6.value.children; }
+        borrow-get_mut_at-then-common-edge_len-2 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        get_mut_at-then-common-edge_len-2 : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at-then-common-edge_len.new; new = borrow-get_mut_at-then-common-edge_len-2.new; }, at = in-Some.field-0, result = get_mut_at-then-common-edge_len-2.result; }
+        fields_of-value-7 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-common-edge_len-2.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-7.links fields_of-value-7.value; }
+        end-value-3 : get_mut_at-then-common-edge_len-2.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-7.links { value = fields_of-value-7.value.value; prefix = fields_of-value-7.value.prefix; parent = insert-upper.result; children = fields_of-value-7.value.children; }
+        borrow-get_mut_at-then-common-edge_len-3 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        get_mut_at-then-common-edge_len-3 : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at-then-common-edge_len-2.new; new = borrow-get_mut_at-then-common-edge_len-3.new; }, at = loop-remaining.current, result = get_mut_at-then-common-edge_len-3.result; }
+        fields_of-value-8 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-common-edge_len-3.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-8.links fields_of-value-8.value; }
+        borrow-insert-then-common-edge_len-2 : { new : collections-btree_map-BTreeMap-Value ℕ PointerValue; }
+        insert-then-common-edge_len : { result : option-Option-Value PointerValue; ensures : ⟦value : (result ≡ specs.btree.lookup (K-Ord.cmp key) (specs.btree.entries self.old)) × specs.btree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value); drops : (old : V) → result ≡ Some old → K-Drop.dropped key⟧ where self = { old = fields_of-value-8.value.children; new = borrow-insert-then-common-edge_len-2.new; }, key = element-remaining.value, value = insert-upper.result, result = insert-then-common-edge_len.result; }
+        end-value-4 : get_mut_at-then-common-edge_len-3.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-8.links { value = fields_of-value-8.value.value; prefix = fields_of-value-8.value.prefix; parent = fields_of-value-8.value.parent; children = borrow-insert-then-common-edge_len-2.new; }
+        prove : impl-FlashRadixTree-V-2-insert_rooted-claim-0 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-common-edge_len-3.new; }; new = args.self.new; } args.key if-whole.value loop-remaining.current insert-upper.result loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result from-then-common-edge_len.result first-adopted.result insert-upper.result
+        prove-then-common-edge_len : impl-FlashRadixTree-V-2-insert_rooted-claim-1 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-common-edge_len-3.new; }; new = args.self.new; } args.key if-whole.value loop-remaining.current insert-upper.result loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result from-then-common-edge_len.result first-adopted.result insert-upper.result
+        if-whole-then-common-edge_len : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); branch :
+        | inl way
+          if-whole-then-common-edge_len : { is : whole.result ≡ true; }
+          borrow-link_word : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+          borrow-link_word-then-whole : { new : PointerValue; }
+          link_word : { result : ⊤; ensures : ⟦apart : specs.apart.AreApart nodes.new; kept : specs.words.SameValues nodes.old nodes.new; linked : (order : List specs.words.Pointer) → specs.words.WordList nodes.old first_word.old order → specs.tree.CanThread (specs.tree.heap nodes.old) order node → (order' : List specs.words.Pointer) × specs.words.WordList nodes.new first_word.new order' × specs.tree.Threaded (specs.tree.heap nodes.new) order' 0; placed : (root : specs.words.Pointer) (es : specs.model.Entries V) (word : List ℕ) (v : V) → specs.tree.Awaits root first_word.old nodes.old node es word v → specs.tree.Stands root first_word.new nodes.new (specs.model.put word v es)⟧ where nodes = { old = borrow-get_mut_at-then-common-edge_len-3.new; new = borrow-link_word.new; }, first_word = { old = loop-remaining.self-first_word; new = borrow-link_word-then-whole.new; }, node = insert-upper.result; }
+          self-first_word-is : if-whole-then-common-edge_len.self-first_word ≡ borrow-link_word-then-whole.new
+          self-nodes-is : if-whole-then-common-edge_len.self-nodes ≡ borrow-link_word.new
+        | inr way
+          if-whole-then-common-edge_len : { is : whole.result ≡ false; }
+          self-first_word-is : if-whole-then-common-edge_len.self-first_word ≡ loop-remaining.self-first_word
+          self-nodes-is : if-whole-then-common-edge_len.self-nodes ≡ borrow-get_mut_at-then-common-edge_len-3.new
+        }
+        self-first_word-is : if-common-edge_len-in-Some.self-first_word ≡ if-whole-then-common-edge_len.self-first_word
+        self-nodes-is : if-common-edge_len-in-Some.self-nodes ≡ if-whole-then-common-edge_len.self-nodes
+        value-is : if-common-edge_len-in-Some.value ≡ if-whole.value
+        inserted-is : if-common-edge_len-in-Some.inserted ≡ insert-upper.result
+        current-is : if-common-edge_len-in-Some.current ≡ insert-upper.result
+      | inr way
+        if-common-edge_len-in-Some : { is : len-edge_len.result ≤ loop-common.common; }
+        if-whole-else-common-edge_len : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); value : option-Option-Value generics.V.Value; inserted : PointerValue; branch :
+        | inl way
+          if-whole-else-common-edge_len : { is : whole.result ≡ true; }
+          get_at-then-whole : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = in-Some.field-0, result = get_at-then-whole.result; }; }
+          fields_of-value-4 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-then-whole.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-4.links fields_of-value-4.value; }
+          is_none : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ false | None ↦ true ]⟧ where self = { now = fields_of-value-4.value.value; }, result = is_none.result; }; }
+          if-is_none : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); value : option-Option-Value generics.V.Value; inserted : PointerValue; branch :
+          | inl way
+            if-is_none : { is : is_none.result ≡ true; }
+            borrow-take-then-is_none : { new : option-Option-Value generics.V.Value; }
+            take-value : { result : option-Option-Value generics.V.Value; ensures : ⟦value : result ≡ self.old; self.new ≡ None⟧ where self = { old = loop-remaining.value; new = borrow-take-then-is_none.new; }, result = take-value.result; }
+            borrow-get_mut_at-then-is_none : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+            get_mut_at-then-is_none : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = loop-remaining.self-nodes; new = borrow-get_mut_at-then-is_none.new; }, at = in-Some.field-0, result = get_mut_at-then-is_none.result; }
+            fields_of-value-5 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-is_none.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links fields_of-value-5.value; }
+            drop-value-value-value : ⟦dropped self⟧ where self = fields_of-value-5.value.value
+            end-value : get_mut_at-then-is_none.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links { value = take-value.result; prefix = fields_of-value-5.value.prefix; parent = fields_of-value-5.value.parent; children = fields_of-value-5.value.children; }
+            prove-then-is_none : impl-FlashRadixTree-V-2-insert_rooted-claim-2 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-is_none.new; }; new = args.self.new; } args.key borrow-take-then-is_none.new in-Some.field-0 loop-remaining.inserted loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result
+            prove-then-is_none-2 : impl-FlashRadixTree-V-2-insert_rooted-claim-3 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-is_none.new; }; new = args.self.new; } args.key borrow-take-then-is_none.new in-Some.field-0 loop-remaining.inserted loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result
+            borrow-link_word-then-is_none : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+            borrow-link_word-then-is_none-2 : { new : PointerValue; }
+            link_word-then-is_none : { result : ⊤; ensures : ⟦apart : specs.apart.AreApart nodes.new; kept : specs.words.SameValues nodes.old nodes.new; linked : (order : List specs.words.Pointer) → specs.words.WordList nodes.old first_word.old order → specs.tree.CanThread (specs.tree.heap nodes.old) order node → (order' : List specs.words.Pointer) × specs.words.WordList nodes.new first_word.new order' × specs.tree.Threaded (specs.tree.heap nodes.new) order' 0; placed : (root : specs.words.Pointer) (es : specs.model.Entries V) (word : List ℕ) (v : V) → specs.tree.Awaits root first_word.old nodes.old node es word v → specs.tree.Stands root first_word.new nodes.new (specs.model.put word v es)⟧ where nodes = { old = borrow-get_mut_at-then-is_none.new; new = borrow-link_word-then-is_none.new; }, first_word = { old = loop-remaining.self-first_word; new = borrow-link_word-then-is_none-2.new; }, node = in-Some.field-0; }
+            self-first_word-is : if-is_none.self-first_word ≡ borrow-link_word-then-is_none-2.new
+            self-nodes-is : if-is_none.self-nodes ≡ borrow-link_word-then-is_none.new
+            value-is : if-is_none.value ≡ borrow-take-then-is_none.new
+            inserted-is : if-is_none.inserted ≡ in-Some.field-0
+          | inr way
+            if-is_none : { is : is_none.result ≡ false; }
+            self-first_word-is : if-is_none.self-first_word ≡ loop-remaining.self-first_word
+            self-nodes-is : if-is_none.self-nodes ≡ loop-remaining.self-nodes
+            value-is : if-is_none.value ≡ loop-remaining.value
+            inserted-is : if-is_none.inserted ≡ loop-remaining.inserted
+          }
+          self-first_word-is : if-whole-else-common-edge_len.self-first_word ≡ if-is_none.self-first_word
+          self-nodes-is : if-whole-else-common-edge_len.self-nodes ≡ if-is_none.self-nodes
+          value-is : if-whole-else-common-edge_len.value ≡ if-is_none.value
+          inserted-is : if-whole-else-common-edge_len.inserted ≡ if-is_none.inserted
+        | inr way
+          if-whole-else-common-edge_len : { is : whole.result ≡ false; }
+          self-first_word-is : if-whole-else-common-edge_len.self-first_word ≡ loop-remaining.self-first_word
+          self-nodes-is : if-whole-else-common-edge_len.self-nodes ≡ loop-remaining.self-nodes
+          value-is : if-whole-else-common-edge_len.value ≡ loop-remaining.value
+          inserted-is : if-whole-else-common-edge_len.inserted ≡ loop-remaining.inserted
+        }
+        self-first_word-is : if-common-edge_len-in-Some.self-first_word ≡ if-whole-else-common-edge_len.self-first_word
+        self-nodes-is : if-common-edge_len-in-Some.self-nodes ≡ if-whole-else-common-edge_len.self-nodes
+        value-is : if-common-edge_len-in-Some.value ≡ if-whole-else-common-edge_len.value
+        inserted-is : if-common-edge_len-in-Some.inserted ≡ if-whole-else-common-edge_len.inserted
+        current-is : if-common-edge_len-in-Some.current ≡ in-Some.field-0
+      }
+      -- no longer known: in-Some, get_at-in-Some, fields_of-value-2, len-edge_len, get_at-in-Some-2, fields_of-value-3, as_slice-edge, loop-common, ranges-loop-common, len, not-then-common-len, len-in-Some, whole, if-common-edge_len-in-Some
+      in-None : { is : copied-found.result ≡ option-Option-make-None PointerValue; }
+      borrow-take-in-None : { new : option-Option-Value generics.V.Value; }
+      take : { result : option-Option-Value generics.V.Value; ensures : ⟦value : result ≡ self.old; self.new ≡ None⟧ where self = { old = loop-remaining.value; new = borrow-take-in-None.new; }, result = take.result; }
+      from-in-None : { result : Edge-Value; ensures : { value : ⟦result ≡ bytes.now⟧ where bytes = loop-remaining.remaining, result = from-in-None.result; }; }
+      tree_node-in-None : { result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : { value : ⟦result.value ≡ specs.tree.fresh value prefix parent⟧ where value = take.result, prefix = from-in-None.result, parent = loop-remaining.current, result = tree_node-in-None.result; }; }
+      borrow-insert-in-None : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      insert-leaf : { result : PointerValue; ensures : { value : ⟦self.new ≡ specs.linked.with_one self.old index (specs.linked.entry result node)⟧ where self = { old = loop-remaining.self-nodes; new = borrow-insert-in-None.new; }, index = 0, node = tree_node-in-None.result, result = insert-leaf.result; }; }
+      borrow-apart-in-None : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      apart-in-None : { result : ⊤; ensures : ⟦same : self.new ≡ self.old; apart : specs.apart.AreApart self.old; real : specs.apart.AreReal self.old; in_space : specs.apart.AreBelow (2 ^ 64) self.old⟧ where self = { old = borrow-insert-in-None.new; new = borrow-apart-in-None.new; }; }
+      borrow-get_mut_at-in-None : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      get_mut_at-in-None : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-apart-in-None.new; new = borrow-get_mut_at-in-None.new; }, at = loop-remaining.current, result = get_mut_at-in-None.result; }
+      fields_of-value-2 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-in-None.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links fields_of-value-2.value; }
+      borrow-insert-in-None-2 : { new : collections-btree_map-BTreeMap-Value ℕ PointerValue; }
+      insert-in-None : { result : option-Option-Value PointerValue; ensures : ⟦value : (result ≡ specs.btree.lookup (K-Ord.cmp key) (specs.btree.entries self.old)) × specs.btree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value); drops : (old : V) → result ≡ Some old → K-Drop.dropped key⟧ where self = { old = fields_of-value-2.value.children; new = borrow-insert-in-None-2.new; }, key = element-remaining.value, value = insert-leaf.result, result = insert-in-None.result; }
+      end-value : get_mut_at-in-None.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links { value = fields_of-value-2.value.value; prefix = fields_of-value-2.value.prefix; parent = fields_of-value-2.value.parent; children = borrow-insert-in-None-2.new; }
+      prove-in-None : impl-FlashRadixTree-V-2-insert_rooted-claim-4 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-in-None.new; }; new = args.self.new; } args.key borrow-take-in-None.new loop-remaining.current insert-leaf.result loop-remaining.remaining element-remaining.value copied-found.result insert-leaf.result
+      prove-in-None-2 : impl-FlashRadixTree-V-2-insert_rooted-claim-5 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-in-None.new; }; new = args.self.new; } args.key borrow-take-in-None.new loop-remaining.current insert-leaf.result loop-remaining.remaining element-remaining.value copied-found.result insert-leaf.result
+      borrow-link_word-in-None : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      borrow-link_word-in-None-2 : { new : PointerValue; }
+      link_word-in-None : { result : ⊤; ensures : ⟦apart : specs.apart.AreApart nodes.new; kept : specs.words.SameValues nodes.old nodes.new; linked : (order : List specs.words.Pointer) → specs.words.WordList nodes.old first_word.old order → specs.tree.CanThread (specs.tree.heap nodes.old) order node → (order' : List specs.words.Pointer) × specs.words.WordList nodes.new first_word.new order' × specs.tree.Threaded (specs.tree.heap nodes.new) order' 0; placed : (root : specs.words.Pointer) (es : specs.model.Entries V) (word : List ℕ) (v : V) → specs.tree.Awaits root first_word.old nodes.old node es word v → specs.tree.Stands root first_word.new nodes.new (specs.model.put word v es)⟧ where nodes = { old = borrow-get_mut_at-in-None.new; new = borrow-link_word-in-None.new; }, first_word = { old = loop-remaining.self-first_word; new = borrow-link_word-in-None-2.new; }, node = insert-leaf.result; }
+      len-in-None : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = loop-remaining.remaining, result = len-in-None.result; }; range : len-in-None.result < (address_space target); }
+      -- no longer known: in-None, borrow-take-in-None, take, from-in-None, tree_node-in-None, borrow-insert-in-None, insert-leaf, borrow-apart-in-None, apart-in-None, borrow-get_mut_at-in-None, get_mut_at-in-None, fields_of-value-2, borrow-insert-in-None-2, insert-in-None, end-value, prove-in-None, prove-in-None-2, borrow-link_word-in-None, borrow-link_word-in-None-2, link_word-in-None, len-in-None
+      match-found : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); value : option-Option-Value generics.V.Value; inserted : PointerValue; current : PointerValue; remaining : slice-RefSlice-Value ℕ; branch :
+      | inl way
+        in-Some : { field-0 : PointerValue; is : copied-found.result ≡ option-Option-make-Some PointerValue in-Some.field-0; }
+        get_at-in-Some : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = in-Some.field-0, result = get_at-in-Some.result; }; }
+        fields_of-value-2 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-in-Some.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links fields_of-value-2.value; }
+        len-edge_len : { result : ℕ; ensures : ⟦value : result ≡ length self.now; fits : 2 * result < 2 ^ 64⟧ where self = { now = fields_of-value-2.value.prefix; }, result = len-edge_len.result; range : len-edge_len.result < (address_space target); }
+        get_at-in-Some-2 : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = in-Some.field-0, result = get_at-in-Some-2.result; }; }
+        fields_of-value-3 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-in-Some-2.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-3.links fields_of-value-3.value; }
+        as_slice-edge : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦result.now ≡ self.now⟧ where self = { now = fields_of-value-3.value.prefix; }, result = as_slice-edge.result; }; range-length; range-items; }
+        loop-common : { common : ℕ; invariant : (impl-FlashRadixTree-V-2-insert_rooted generics).loop-common { this-call = this-call; args = args; self = { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = loop-remaining.self-nodes; }; new = args.self.new; }; key = args.key; value = loop-remaining.value; current = loop-remaining.current; inserted = loop-remaining.inserted; remaining = loop-remaining.remaining; first = element-remaining.value; found = copied-found.result; child = in-Some.field-0; edge_len = len-edge_len.result; common = loop-common.common; edge = as_slice-edge.result; common-initial = 0; target = target; }; }
+        ranges-loop-common : { common : loop-common.common < (address_space target); }
+        len : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = loop-remaining.remaining, result = len.result; }; range : len.result < (address_space target); }
+        not-then-common-len : { branch :
+        | inl way
+          if-common-len : { is : len.result ≤ loop-common.common; }
+        | inr (inl way)
+          if-common-len : { is : loop-common.common < len.result; }
+          if-common-edge_len : { is : len-edge_len.result ≤ loop-common.common; }
+        | inr (inr way)
+          -- as in the way before, through if-common-len
+          if-common-edge_len : { is : loop-common.common < len-edge_len.result; }
+          element-remaining-2 : { value : ℕ; is : get_elem? loop-remaining.remaining.now loop-common.common ≡ Some element-remaining-2.value; }
+          ranges-remaining-2 : { value : element-remaining-2.value < (2 ^ 8); }
+          element-edge : { value : ℕ; is : get_elem? as_slice-edge.result.now loop-common.common ≡ Some element-edge.value; }
+          ranges-edge : { value : element-edge.value < (2 ^ 8); }
+          if-remaining-edge : { is : ¬ (element-remaining-2.value ≡ element-edge.value); }
+        }
+        len-in-Some : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = loop-remaining.remaining, result = len-in-Some.result; }; range : len-in-Some.result < (address_space target); }
+        whole : { result : Bool; is : whole.result ≡ eqb loop-common.common len-in-Some.result; }
+        if-common-edge_len-in-Some : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); value : option-Option-Value generics.V.Value; inserted : PointerValue; current : PointerValue; branch :
+        | inl way
+          if-common-edge_len-in-Some : { is : loop-common.common < len-edge_len.result; }
+          get_at-then-common-edge_len : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = in-Some.field-0, result = get_at-then-common-edge_len.result; }; }
+          fields_of-value-4 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-then-common-edge_len.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-4.links fields_of-value-4.value; }
+          as_slice-edge-then-common-edge_len : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦result.now ≡ self.now⟧ where self = { now = fields_of-value-4.value.prefix; }, result = as_slice-edge-then-common-edge_len.result; }; range-length; range-items; }
+          index : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { end = loop-common.common; }, slice = as_slice-edge-then-common-edge_len.result, result = index.result; }; range-length; range-items; }
+          from : { result : Edge-Value; ensures : { value : ⟦result ≡ bytes.now⟧ where bytes = index.result, result = from.result; }; }
+          index-then-common-edge_len : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { start = loop-common.common; }, slice = as_slice-edge-then-common-edge_len.result, result = index-then-common-edge_len.result; }; range-length; range-items; }
+          from-then-common-edge_len : { result : Edge-Value; ensures : { value : ⟦result ≡ bytes.now⟧ where bytes = index-then-common-edge_len.result, result = from-then-common-edge_len.result; }; }
+          first-adopted : { result : ℕ; ensures : { value : ⟦item_at self.now 0 ≡ Some result⟧ where self = { now = from-then-common-edge_len.result; }, result = first-adopted.result; }; range : first-adopted.result < (2 ^ 8); }
+          if-whole : { value : option-Option-Value generics.V.Value; upper_value : option-Option-Value generics.V.Value; branch :
+          | inl way
+            if-whole : { is : whole.result ≡ true; }
+            borrow-take : { new : option-Option-Value generics.V.Value; }
+            take-upper_value : { result : option-Option-Value generics.V.Value; ensures : ⟦value : result ≡ self.old; self.new ≡ None⟧ where self = { old = loop-remaining.value; new = borrow-take.new; }, result = take-upper_value.result; }
+            value-is : if-whole.value ≡ borrow-take.new
+            upper_value-is : if-whole.upper_value ≡ take-upper_value.result
+          | inr way
+            if-whole : { is : whole.result ≡ false; }
+            value-is : if-whole.value ≡ loop-remaining.value
+            upper_value-is : if-whole.upper_value ≡ option-Option-make-None generics.V.Value
+          }
+          tree_node : { result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : { value : ⟦result.value ≡ specs.tree.fresh value prefix parent⟧ where value = if-whole.upper_value, prefix = from.result, parent = loop-remaining.current, result = tree_node.result; }; }
+          borrow-insert : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+          insert-upper : { result : PointerValue; ensures : { value : ⟦self.new ≡ specs.linked.with_one self.old index (specs.linked.entry result node)⟧ where self = { old = loop-remaining.self-nodes; new = borrow-insert.new; }, index = 0, node = tree_node.result, result = insert-upper.result; }; }
+          borrow-apart : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+          apart : { result : ⊤; ensures : ⟦same : self.new ≡ self.old; apart : specs.apart.AreApart self.old; real : specs.apart.AreReal self.old; in_space : specs.apart.AreBelow (2 ^ 64) self.old⟧ where self = { old = borrow-insert.new; new = borrow-apart.new; }; }
+          borrow-get_mut_at : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+          get_mut_at : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-apart.new; new = borrow-get_mut_at.new; }, at = insert-upper.result, result = get_mut_at.result; }
+          fields_of-value-5 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links fields_of-value-5.value; }
+          borrow-insert-then-common-edge_len : { new : collections-btree_map-BTreeMap-Value ℕ PointerValue; }
+          insert : { result : option-Option-Value PointerValue; ensures : ⟦value : (result ≡ specs.btree.lookup (K-Ord.cmp key) (specs.btree.entries self.old)) × specs.btree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value); drops : (old : V) → result ≡ Some old → K-Drop.dropped key⟧ where self = { old = fields_of-value-5.value.children; new = borrow-insert-then-common-edge_len.new; }, key = first-adopted.result, value = in-Some.field-0, result = insert.result; }
+          end-value : get_mut_at.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links { value = fields_of-value-5.value.value; prefix = fields_of-value-5.value.prefix; parent = fields_of-value-5.value.parent; children = borrow-insert-then-common-edge_len.new; }
+          borrow-get_mut_at-then-common-edge_len : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+          get_mut_at-then-common-edge_len : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at.new; new = borrow-get_mut_at-then-common-edge_len.new; }, at = in-Some.field-0, result = get_mut_at-then-common-edge_len.result; }
+          fields_of-value-6 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-common-edge_len.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-6.links fields_of-value-6.value; }
+          drop-value-value-prefix : ⟦dropped self⟧ where self = fields_of-value-6.value.prefix
+          end-value-2 : get_mut_at-then-common-edge_len.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-6.links { value = fields_of-value-6.value.value; prefix = from-then-common-edge_len.result; parent = fields_of-value-6.value.parent; children = fields_of-value-6.value.children; }
+          borrow-get_mut_at-then-common-edge_len-2 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+          get_mut_at-then-common-edge_len-2 : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at-then-common-edge_len.new; new = borrow-get_mut_at-then-common-edge_len-2.new; }, at = in-Some.field-0, result = get_mut_at-then-common-edge_len-2.result; }
+          fields_of-value-7 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-common-edge_len-2.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-7.links fields_of-value-7.value; }
+          end-value-3 : get_mut_at-then-common-edge_len-2.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-7.links { value = fields_of-value-7.value.value; prefix = fields_of-value-7.value.prefix; parent = insert-upper.result; children = fields_of-value-7.value.children; }
+          borrow-get_mut_at-then-common-edge_len-3 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+          get_mut_at-then-common-edge_len-3 : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-get_mut_at-then-common-edge_len-2.new; new = borrow-get_mut_at-then-common-edge_len-3.new; }, at = loop-remaining.current, result = get_mut_at-then-common-edge_len-3.result; }
+          fields_of-value-8 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-common-edge_len-3.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-8.links fields_of-value-8.value; }
+          borrow-insert-then-common-edge_len-2 : { new : collections-btree_map-BTreeMap-Value ℕ PointerValue; }
+          insert-then-common-edge_len : { result : option-Option-Value PointerValue; ensures : ⟦value : (result ≡ specs.btree.lookup (K-Ord.cmp key) (specs.btree.entries self.old)) × specs.btree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value); drops : (old : V) → result ≡ Some old → K-Drop.dropped key⟧ where self = { old = fields_of-value-8.value.children; new = borrow-insert-then-common-edge_len-2.new; }, key = element-remaining.value, value = insert-upper.result, result = insert-then-common-edge_len.result; }
+          end-value-4 : get_mut_at-then-common-edge_len-3.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-8.links { value = fields_of-value-8.value.value; prefix = fields_of-value-8.value.prefix; parent = fields_of-value-8.value.parent; children = borrow-insert-then-common-edge_len-2.new; }
+          prove : impl-FlashRadixTree-V-2-insert_rooted-claim-0 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-common-edge_len-3.new; }; new = args.self.new; } args.key if-whole.value loop-remaining.current insert-upper.result loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result from-then-common-edge_len.result first-adopted.result insert-upper.result
+          prove-then-common-edge_len : impl-FlashRadixTree-V-2-insert_rooted-claim-1 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-common-edge_len-3.new; }; new = args.self.new; } args.key if-whole.value loop-remaining.current insert-upper.result loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result from-then-common-edge_len.result first-adopted.result insert-upper.result
+          if-whole-then-common-edge_len : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); branch :
+          | inl way
+            if-whole-then-common-edge_len : { is : whole.result ≡ true; }
+            borrow-link_word : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+            borrow-link_word-then-whole : { new : PointerValue; }
+            link_word : { result : ⊤; ensures : ⟦apart : specs.apart.AreApart nodes.new; kept : specs.words.SameValues nodes.old nodes.new; linked : (order : List specs.words.Pointer) → specs.words.WordList nodes.old first_word.old order → specs.tree.CanThread (specs.tree.heap nodes.old) order node → (order' : List specs.words.Pointer) × specs.words.WordList nodes.new first_word.new order' × specs.tree.Threaded (specs.tree.heap nodes.new) order' 0; placed : (root : specs.words.Pointer) (es : specs.model.Entries V) (word : List ℕ) (v : V) → specs.tree.Awaits root first_word.old nodes.old node es word v → specs.tree.Stands root first_word.new nodes.new (specs.model.put word v es)⟧ where nodes = { old = borrow-get_mut_at-then-common-edge_len-3.new; new = borrow-link_word.new; }, first_word = { old = loop-remaining.self-first_word; new = borrow-link_word-then-whole.new; }, node = insert-upper.result; }
+            self-first_word-is : if-whole-then-common-edge_len.self-first_word ≡ borrow-link_word-then-whole.new
+            self-nodes-is : if-whole-then-common-edge_len.self-nodes ≡ borrow-link_word.new
+          | inr way
+            if-whole-then-common-edge_len : { is : whole.result ≡ false; }
+            self-first_word-is : if-whole-then-common-edge_len.self-first_word ≡ loop-remaining.self-first_word
+            self-nodes-is : if-whole-then-common-edge_len.self-nodes ≡ borrow-get_mut_at-then-common-edge_len-3.new
+          }
+          self-first_word-is : if-common-edge_len-in-Some.self-first_word ≡ if-whole-then-common-edge_len.self-first_word
+          self-nodes-is : if-common-edge_len-in-Some.self-nodes ≡ if-whole-then-common-edge_len.self-nodes
+          value-is : if-common-edge_len-in-Some.value ≡ if-whole.value
+          inserted-is : if-common-edge_len-in-Some.inserted ≡ insert-upper.result
+          current-is : if-common-edge_len-in-Some.current ≡ insert-upper.result
+        | inr way
+          if-common-edge_len-in-Some : { is : len-edge_len.result ≤ loop-common.common; }
+          if-whole-else-common-edge_len : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); value : option-Option-Value generics.V.Value; inserted : PointerValue; branch :
+          | inl way
+            if-whole-else-common-edge_len : { is : whole.result ≡ true; }
+            get_at-then-whole : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = loop-remaining.self-nodes; }, at = in-Some.field-0, result = get_at-then-whole.result; }; }
+            fields_of-value-4 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-then-whole.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-4.links fields_of-value-4.value; }
+            is_none : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ false | None ↦ true ]⟧ where self = { now = fields_of-value-4.value.value; }, result = is_none.result; }; }
+            if-is_none : { self-first_word : PointerValue; self-nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); value : option-Option-Value generics.V.Value; inserted : PointerValue; branch :
+            | inl way
+              if-is_none : { is : is_none.result ≡ true; }
+              borrow-take-then-is_none : { new : option-Option-Value generics.V.Value; }
+              take-value : { result : option-Option-Value generics.V.Value; ensures : ⟦value : result ≡ self.old; self.new ≡ None⟧ where self = { old = loop-remaining.value; new = borrow-take-then-is_none.new; }, result = take-value.result; }
+              borrow-get_mut_at-then-is_none : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+              get_mut_at-then-is_none : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = loop-remaining.self-nodes; new = borrow-get_mut_at-then-is_none.new; }, at = in-Some.field-0, result = get_mut_at-then-is_none.result; }
+              fields_of-value-5 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-then-is_none.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links fields_of-value-5.value; }
+              drop-value-value-value : ⟦dropped self⟧ where self = fields_of-value-5.value.value
+              end-value : get_mut_at-then-is_none.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-5.links { value = take-value.result; prefix = fields_of-value-5.value.prefix; parent = fields_of-value-5.value.parent; children = fields_of-value-5.value.children; }
+              prove-then-is_none : impl-FlashRadixTree-V-2-insert_rooted-claim-2 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-is_none.new; }; new = args.self.new; } args.key borrow-take-then-is_none.new in-Some.field-0 loop-remaining.inserted loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result
+              prove-then-is_none-2 : impl-FlashRadixTree-V-2-insert_rooted-claim-3 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-then-is_none.new; }; new = args.self.new; } args.key borrow-take-then-is_none.new in-Some.field-0 loop-remaining.inserted loop-remaining.remaining element-remaining.value copied-found.result in-Some.field-0 len-edge_len.result loop-common.common whole.result
+              borrow-link_word-then-is_none : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+              borrow-link_word-then-is_none-2 : { new : PointerValue; }
+              link_word-then-is_none : { result : ⊤; ensures : ⟦apart : specs.apart.AreApart nodes.new; kept : specs.words.SameValues nodes.old nodes.new; linked : (order : List specs.words.Pointer) → specs.words.WordList nodes.old first_word.old order → specs.tree.CanThread (specs.tree.heap nodes.old) order node → (order' : List specs.words.Pointer) × specs.words.WordList nodes.new first_word.new order' × specs.tree.Threaded (specs.tree.heap nodes.new) order' 0; placed : (root : specs.words.Pointer) (es : specs.model.Entries V) (word : List ℕ) (v : V) → specs.tree.Awaits root first_word.old nodes.old node es word v → specs.tree.Stands root first_word.new nodes.new (specs.model.put word v es)⟧ where nodes = { old = borrow-get_mut_at-then-is_none.new; new = borrow-link_word-then-is_none.new; }, first_word = { old = loop-remaining.self-first_word; new = borrow-link_word-then-is_none-2.new; }, node = in-Some.field-0; }
+              self-first_word-is : if-is_none.self-first_word ≡ borrow-link_word-then-is_none-2.new
+              self-nodes-is : if-is_none.self-nodes ≡ borrow-link_word-then-is_none.new
+              value-is : if-is_none.value ≡ borrow-take-then-is_none.new
+              inserted-is : if-is_none.inserted ≡ in-Some.field-0
+            | inr way
+              if-is_none : { is : is_none.result ≡ false; }
+              self-first_word-is : if-is_none.self-first_word ≡ loop-remaining.self-first_word
+              self-nodes-is : if-is_none.self-nodes ≡ loop-remaining.self-nodes
+              value-is : if-is_none.value ≡ loop-remaining.value
+              inserted-is : if-is_none.inserted ≡ loop-remaining.inserted
+            }
+            self-first_word-is : if-whole-else-common-edge_len.self-first_word ≡ if-is_none.self-first_word
+            self-nodes-is : if-whole-else-common-edge_len.self-nodes ≡ if-is_none.self-nodes
+            value-is : if-whole-else-common-edge_len.value ≡ if-is_none.value
+            inserted-is : if-whole-else-common-edge_len.inserted ≡ if-is_none.inserted
+          | inr way
+            if-whole-else-common-edge_len : { is : whole.result ≡ false; }
+            self-first_word-is : if-whole-else-common-edge_len.self-first_word ≡ loop-remaining.self-first_word
+            self-nodes-is : if-whole-else-common-edge_len.self-nodes ≡ loop-remaining.self-nodes
+            value-is : if-whole-else-common-edge_len.value ≡ loop-remaining.value
+            inserted-is : if-whole-else-common-edge_len.inserted ≡ loop-remaining.inserted
+          }
+          self-first_word-is : if-common-edge_len-in-Some.self-first_word ≡ if-whole-else-common-edge_len.self-first_word
+          self-nodes-is : if-common-edge_len-in-Some.self-nodes ≡ if-whole-else-common-edge_len.self-nodes
+          value-is : if-common-edge_len-in-Some.value ≡ if-whole-else-common-edge_len.value
+          inserted-is : if-common-edge_len-in-Some.inserted ≡ if-whole-else-common-edge_len.inserted
+          current-is : if-common-edge_len-in-Some.current ≡ in-Some.field-0
+        }
+        index-remaining : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { start = loop-common.common; }, slice = loop-remaining.remaining, result = index-remaining.result; }; range-length; range-items; }
+        self-first_word-is : match-found.self-first_word ≡ if-common-edge_len-in-Some.self-first_word
+        self-nodes-is : match-found.self-nodes ≡ if-common-edge_len-in-Some.self-nodes
+        value-is : match-found.value ≡ if-common-edge_len-in-Some.value
+        inserted-is : match-found.inserted ≡ if-common-edge_len-in-Some.inserted
+        current-is : match-found.current ≡ if-common-edge_len-in-Some.current
+        remaining-is : match-found.remaining ≡ index-remaining.result
+      | inr way
+        in-None : { is : copied-found.result ≡ option-Option-make-None PointerValue; }
+        borrow-take-in-None : { new : option-Option-Value generics.V.Value; }
+        take : { result : option-Option-Value generics.V.Value; ensures : ⟦value : result ≡ self.old; self.new ≡ None⟧ where self = { old = loop-remaining.value; new = borrow-take-in-None.new; }, result = take.result; }
+        from-in-None : { result : Edge-Value; ensures : { value : ⟦result ≡ bytes.now⟧ where bytes = loop-remaining.remaining, result = from-in-None.result; }; }
+        tree_node-in-None : { result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : { value : ⟦result.value ≡ specs.tree.fresh value prefix parent⟧ where value = take.result, prefix = from-in-None.result, parent = loop-remaining.current, result = tree_node-in-None.result; }; }
+        borrow-insert-in-None : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        insert-leaf : { result : PointerValue; ensures : { value : ⟦self.new ≡ specs.linked.with_one self.old index (specs.linked.entry result node)⟧ where self = { old = loop-remaining.self-nodes; new = borrow-insert-in-None.new; }, index = 0, node = tree_node-in-None.result, result = insert-leaf.result; }; }
+        borrow-apart-in-None : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        apart-in-None : { result : ⊤; ensures : ⟦same : self.new ≡ self.old; apart : specs.apart.AreApart self.old; real : specs.apart.AreReal self.old; in_space : specs.apart.AreBelow (2 ^ 64) self.old⟧ where self = { old = borrow-insert-in-None.new; new = borrow-apart-in-None.new; }; }
+        borrow-get_mut_at-in-None : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        get_mut_at-in-None : { result : MutValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result.old; writes_back : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.vec.set self.old index (specs.linked.entry at result.new)⟧ where self = { old = borrow-apart-in-None.new; new = borrow-get_mut_at-in-None.new; }, at = loop-remaining.current, result = get_mut_at-in-None.result; }
+        fields_of-value-2 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_mut_at-in-None.result.old ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links fields_of-value-2.value; }
+        borrow-insert-in-None-2 : { new : collections-btree_map-BTreeMap-Value ℕ PointerValue; }
+        insert-in-None : { result : option-Option-Value PointerValue; ensures : ⟦value : (result ≡ specs.btree.lookup (K-Ord.cmp key) (specs.btree.entries self.old)) × specs.btree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value); drops : (old : V) → result ≡ Some old → K-Drop.dropped key⟧ where self = { old = fields_of-value-2.value.children; new = borrow-insert-in-None-2.new; }, key = element-remaining.value, value = insert-leaf.result, result = insert-in-None.result; }
+        end-value : get_mut_at-in-None.result.new ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links { value = fields_of-value-2.value.value; prefix = fields_of-value-2.value.prefix; parent = fields_of-value-2.value.parent; children = borrow-insert-in-None-2.new; }
+        prove-in-None : impl-FlashRadixTree-V-2-insert_rooted-claim-4 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-in-None.new; }; new = args.self.new; } args.key borrow-take-in-None.new loop-remaining.current insert-leaf.result loop-remaining.remaining element-remaining.value copied-found.result insert-leaf.result
+        prove-in-None-2 : impl-FlashRadixTree-V-2-insert_rooted-claim-5 generics args { old = { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = borrow-get_mut_at-in-None.new; }; new = args.self.new; } args.key borrow-take-in-None.new loop-remaining.current insert-leaf.result loop-remaining.remaining element-remaining.value copied-found.result insert-leaf.result
+        borrow-link_word-in-None : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+        borrow-link_word-in-None-2 : { new : PointerValue; }
+        link_word-in-None : { result : ⊤; ensures : ⟦apart : specs.apart.AreApart nodes.new; kept : specs.words.SameValues nodes.old nodes.new; linked : (order : List specs.words.Pointer) → specs.words.WordList nodes.old first_word.old order → specs.tree.CanThread (specs.tree.heap nodes.old) order node → (order' : List specs.words.Pointer) × specs.words.WordList nodes.new first_word.new order' × specs.tree.Threaded (specs.tree.heap nodes.new) order' 0; placed : (root : specs.words.Pointer) (es : specs.model.Entries V) (word : List ℕ) (v : V) → specs.tree.Awaits root first_word.old nodes.old node es word v → specs.tree.Stands root first_word.new nodes.new (specs.model.put word v es)⟧ where nodes = { old = borrow-get_mut_at-in-None.new; new = borrow-link_word-in-None.new; }, first_word = { old = loop-remaining.self-first_word; new = borrow-link_word-in-None-2.new; }, node = insert-leaf.result; }
+        len-in-None : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = loop-remaining.remaining, result = len-in-None.result; }; range : len-in-None.result < (address_space target); }
+        index-remaining-in-None : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { start = len-in-None.result; }, slice = loop-remaining.remaining, result = index-remaining-in-None.result; }; range-length; range-items; }
+        self-first_word-is : match-found.self-first_word ≡ borrow-link_word-in-None-2.new
+        self-nodes-is : match-found.self-nodes ≡ borrow-link_word-in-None.new
+        value-is : match-found.value ≡ borrow-take-in-None.new
+        inserted-is : match-found.inserted ≡ insert-leaf.result
+        current-is : match-found.current ≡ loop-remaining.current
+        remaining-is : match-found.remaining ≡ index-remaining-in-None.result
+      }
+      ranges-match-found : { remaining-length; remaining-items; }
+      -- no longer known: loop-remaining-test, element-remaining, ranges-remaining, get_at, fields_of-value, get, copied-found, match-found, ranges-match-found
+      loop-remaining-test : { is : is_empty.result ≡ true; }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-remaining.inserted, result = is_null.result; }; }
+      if-is_null : { is : is_null.result ≡ true; }
+      drop-value : ⟦dropped self⟧ where self = loop-remaining.value
+      end-self : args.self.new ≡ { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size; nodes = loop-remaining.self-nodes; }
+      -- no longer known: if-is_null, drop-value, end-self
+      if-is_null : { is : is_null.result ≡ false; }
+      borrow-apart-2 : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      apart-2 : { result : ⊤; ensures : ⟦same : self.new ≡ self.old; apart : specs.apart.AreApart self.old; real : specs.apart.AreReal self.old; in_space : specs.apart.AreBelow (2 ^ 64) self.old⟧ where self = { old = loop-remaining.self-nodes; new = borrow-apart-2.new; }; }
+      drop-value : ⟦dropped self⟧ where self = loop-remaining.value
+      end-self : args.self.new ≡ { root = args.self.old.root; first_word = loop-remaining.self-first_word; size = args.self.old.size + 1; nodes = borrow-apart-2.new; }
+    goal returns-clause-told, line 429 : ⟦(es : specs.model.Entries V) → specs.tree.Stands self.old.root self.old.first_word self.old.nodes es → result ≡ false⟧ where self = args.self, result = true
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-insert_rooted-returns-clause-told-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-insert_rooted-returns-clause-told {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-insert_rooted-returns-clause-told-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-insert_rooted-returns-clause-told generics known = grind_qf
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.997s, Critical Path: 6.69s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

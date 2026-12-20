@@ -1,0 +1,65 @@
+MUTATION: insert: does not make a root again
+--- replaced:
+        if self.root.is_null() {
+            // If the root doesn't exist, create it.
+            self.root = self.nodes.insert(0, tree_node(None, Edge::new(), ptr::null_mut()));
+            // Does nothing when run: it tells the proof that the root's block is not at null.
+            self.nodes.apart();
+        }
+        self.insert_rooted
+--- with:
+        self.insert_rooted
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[47 / 86] checking cached actions
+[79 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: module `Rattle.flash_radix_tree.crate.needs` has no `impl-FlashRadixTree-V-2-insert-invariant_of-self-goal` that can be named from here (names in it that begin alike: `impl-FlashRadixTree-V-2-insert-insert_rooted-requires-clause-rooted-goal`
+   --> flash_radix_tree/proofs/Tree.antt:106:5
+    |
+106 |     impl-FlashRadixTree-V-2-insert-invariant_of-self-goal
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `impl-FlashRadixTree-V-2-insert-at-insert_rooted-requires-clause-rooted`, `impl-FlashRadixTree-V-2-insert-generic-invariant-4`, `impl-FlashRadixTree-V-2-insert-known-0`
+      `impl-FlashRadixTree-V-2-insert-lemma`, `impl-FlashRadixTree-V-2-insert-needs`, `impl-FlashRadixTree-V-2-insert-subject`, `impl-FlashRadixTree-V-2-insert_rooted-at-first-adopted-requires`)
+
+error: `impl-FlashRadixTree-V-2-insert` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:285:5
+    |
+285 |     pub fn insert(&mut self, key: &[u8], value: V) -> bool
+    |     ^
+      this-call : ThisCall
+      args : { self : MutValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; value : generics.V.Value; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.old; self-size : args.self.old.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+    goal insert_rooted-requires-clause-rooted, line 287 : ⟦self.old.root.address ≢ 0⟧ where self = args.self
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-insert-insert_rooted-requires-clause-rooted-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-insert-insert_rooted-requires-clause-rooted {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-insert-insert_rooted-requires-clause-rooted-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-insert-insert_rooted-requires-clause-rooted generics known = grind_qf
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.069s, Critical Path: 6.12s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

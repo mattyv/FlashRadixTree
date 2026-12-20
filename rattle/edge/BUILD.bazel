@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# An edge's bytes (layer 3). Proved: memory safety, and each function against the bytes as a list.
+rattle_library(
+    name = "edge",
+    deps = ["@rattle//library/std"],
+    visibility = ["//visibility:public"],
+)

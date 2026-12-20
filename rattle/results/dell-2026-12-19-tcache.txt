@@ -1,0 +1,26 @@
+1 base default m1 insert=66.74 find=22.97 iterate=3.01 erase=59.84 
+1 base default m17 insert=90.42 find=23.97 iterate=3.41 erase=75.07 
+1 base big m1 insert=57.56 find=22.63 iterate=2.95 erase=55.45 
+1 base big m17 insert=71.25 find=23.78 iterate=3.20 erase=66.95 
+1 both default m1 insert=75.00 find=22.64 iterate=2.44 erase=52.27 
+1 both default m17 insert=83.99 find=25.48 iterate=3.20 erase=62.27 
+1 both big m1 insert=36.77 find=22.57 iterate=2.41 erase=29.25 
+1 both big m17 insert=47.78 find=25.70 iterate=3.09 erase=43.47 
+2 base default m1 insert=69.50 find=22.99 iterate=2.99 erase=60.28 
+2 base default m17 insert=88.66 find=23.94 iterate=3.43 erase=74.59 
+2 base big m1 insert=57.30 find=22.44 iterate=2.95 erase=55.40 
+2 base big m17 insert=73.00 find=23.90 iterate=3.21 erase=67.46 
+2 both default m1 insert=75.92 find=22.63 iterate=2.47 erase=52.48 
+2 both default m17 insert=85.85 find=25.15 iterate=3.21 erase=62.43 
+2 both big m1 insert=37.44 find=22.82 iterate=2.40 erase=29.21 
+2 both big m17 insert=49.60 find=25.40 iterate=3.12 erase=44.42 
+3 base default m1 insert=66.58 find=22.82 iterate=2.97 erase=59.56 
+3 base default m17 insert=87.75 find=24.13 iterate=3.40 erase=73.96 
+3 base big m1 insert=56.97 find=22.38 iterate=2.94 erase=55.36 
+3 base big m17 insert=71.30 find=23.95 iterate=3.21 erase=67.53 
+3 both default m1 insert=74.75 find=22.66 iterate=2.44 erase=52.25 
+3 both default m17 insert=86.73 find=25.34 iterate=3.20 erase=63.55 
+3 both big m1 insert=36.61 find=22.48 iterate=2.38 erase=29.09 
+3 both big m17 insert=49.38 find=25.77 iterate=3.12 erase=43.99 
+5669
+19979

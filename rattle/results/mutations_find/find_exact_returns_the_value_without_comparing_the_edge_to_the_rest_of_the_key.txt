@@ -1,0 +1,104 @@
+MUTATION: find_exact: returns the value without comparing the edge to the rest of the key
+--- replaced:
+            } else if node.value.is_some() && remaining == edge {
+                return node.value.as_ref();
+            } else if key.len() > seen + edge.len() {
+                // Look below, for the next possible edge.
+--- with:
+            } else if node.value.is_some() {
+                return node.value.as_ref();
+            } else if key.len() > seen + edge.len() {
+                // Look below, for the next possible edge.
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[47 / 86] checking cached actions
+[79 / 86] Checking the contracts of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: module `Rattle.flash_radix_tree.crate.needs` has no `impl-FlashRadixTree-V-2-find_exact-returns-then-eq-clause-found-goal`
+   --> flash_radix_tree/proofs/Tree.antt:109:5
+    |
+109 |     impl-FlashRadixTree-V-2-find_exact-returns-then-eq-clause-found-goal,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      that can be named from here (names in it that begin alike: `impl-FlashRadixTree-V-2-find_exact-returns-then-is_empty-clause-found-goal`
+      `impl-FlashRadixTree-V-2-find_exact-returns-then-is_some-clause-found-goal`, `impl-FlashRadixTree-V-2-find_exact-returns-then-not-starts_with-clause-found-goal`
+      `impl-FlashRadixTree-V-2-find_exact-returns-clause-found-goal`, `impl-FlashRadixTree-V-2-find_exact-returns-else-len-seen-clause-found-goal`
+      `impl-FlashRadixTree-V-2-find_exact-returns-in-None-clause-found-goal`, `impl-FlashRadixTree-V-2-find_exact-at-get_at-node-requires-clause-apart`
+      `impl-FlashRadixTree-V-2-find_exact-at-get_at-node-requires-clause-held`)
+
+error: record `Rattle.flash_radix_tree.crate.needs.impl-FlashRadixTree-V-2-find_exact-known-20` has no field `not-then-is_some`
+    --> flash_radix_tree/proofs/Tree.antt:2424:21
+     |
+2424 |           elim known.not-then-is_some.branch [
+     |                     ^^^^^^^^^^^^^^^^^
+      the fields that can be named here are `at-overflow_add-seen`, `if-len-seen`, `before`, `if-is_some`, `len`, `len-else-is_some`, `is_some`, `if-not-starts_with`, `at-get_at-node-requires-clause-held`, `get_at-node`, `fields_of-value-2`, `as_slice-edge`, `starts_with`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `get`, `loop-current-test`, `ranges-loop-current`,
+        `is_null`, `at-loop-current-init`, `loop-current`, `at-in_bounds-key`, `element-key`, `ranges-key`, `if-is_empty`, `is_empty`, `this-call`, `args`, `target`, `target-width`, `wide_words`, `ranges`
+
+error: `impl-FlashRadixTree-V-2-find_exact` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:462:5
+    |
+462 |     pub fn find_exact(&self, key: &[u8]) -> Option<&V>
+    |     ^
+    given loop-current : (impl-FlashRadixTree-V-2-find_exact-loop-current generics) → Type κ
+      -- impl-FlashRadixTree-V-2-find_exact-loop-current generics is { this-call : ThisCall; args : { self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }; self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; current : PointerValue; current-initial : PointerValue; key_prefix : ℕ; key_prefix-initial : ℕ; remaining : slice-RefSlice-Value ℕ; remaining-initial : slice-RefSlice-Value ℕ; seen : ℕ; seen-initial : ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : RefValue (FlashRadixTree-Value generics.V.Value); key : slice-RefSlice-Value ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.now; self-size : args.self.now.size < (address_space target); key-length : (2 * (length args.key.now)) < (address_space target); key-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.key.now; }
+      is_empty : { result : Bool; ensures : { value : ⟦result ≡ eqb (length self.now) 0⟧ where self = args.key, result = is_empty.result; }; }
+      if-is_empty : { is : is_empty.result ≡ true; }
+      -- no longer known: if-is_empty
+      if-is_empty : { is : is_empty.result ≡ false; }
+      element-key : { value : ℕ; is : get_elem? args.key.now 0 ≡ Some element-key.value; }
+      ranges-key : { key_prefix : element-key.value < (2 ^ 8); }
+      loop-current : { current : PointerValue; key_prefix : ℕ; remaining : slice-RefSlice-Value ℕ; seen : ℕ; invariant : (impl-FlashRadixTree-V-2-find_exact generics).loop-current { this-call = this-call; args = args; self = args.self; key = args.key; current = loop-current.current; key_prefix = loop-current.key_prefix; remaining = loop-current.remaining; seen = loop-current.seen; current-initial = args.self.now.root; key_prefix-initial = element-key.value; remaining-initial = args.key; seen-initial = 0; target = target; }; }
+      ranges-loop-current : { key_prefix : loop-current.key_prefix < (2 ^ 8); remaining-length : (2 * (length loop-current.remaining.now)) < (address_space target); remaining-items : EachItem ℕ (λ item. item < (2 ^ 8)) loop-current.remaining.now; seen : loop-current.seen < (address_space target); }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-current.current, result = is_null.result; }; }
+      loop-current-test : { is : is_null.result ≡ false; }
+      get_at : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.now.nodes; }, at = loop-current.current, result = get_at.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      get : { result : option-Option-Value (RefValue PointerValue); ensures : { value : ⟦specs.btree.seen result ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)⟧ where self = { now = fields_of-value.value.children; }, key = { now = loop-current.key_prefix; }, result = get.result; }; }
+      in-None : { is : get.result ≡ option-Option-make-None (RefValue PointerValue); }
+      -- no longer known: in-None
+      in-Some : { field-0 : RefValue PointerValue; is : get.result ≡ option-Option-make-Some (RefValue PointerValue) in-Some.field-0; }
+      get_at-node : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.now.nodes; }, at = in-Some.field-0.now, result = get_at-node.result; }; }
+      fields_of-value-2 : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-node.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value-2.links fields_of-value-2.value; }
+      as_slice-edge : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦result.now ≡ self.now⟧ where self = { now = fields_of-value-2.value.prefix; }, result = as_slice-edge.result; }; range-length : (2 * (length as_slice-edge.result.now)) < (address_space target); range-items : EachItem ℕ (λ item. item < (2 ^ 8)) as_slice-edge.result.now; }
+      starts_with : { result : Bool; ensures : ⟦fits : result ≡ true → length needle.now ≤ length self.now; value : result ≡ specs.search.starts_with T-PartialEq.eq self.now needle.now⟧ where self = loop-current.remaining, needle = as_slice-edge.result, result = starts_with.result; }
+      if-not-starts_with : { is : starts_with.result ≡ false; }
+      -- no longer known: if-not-starts_with
+      if-not-starts_with : { is : starts_with.result ≡ true; }
+      is_some : { result : Bool; ensures : { value : ⟦result ≡ elim self.now [ Some _ ↦ true | None ↦ false ]⟧ where self = { now = fields_of-value-2.value.value; }, result = is_some.result; }; }
+      if-is_some : { is : is_some.result ≡ true; }
+      as_ref : { result : option-Option-Value (RefValue generics.V.Value); ensures : { value : ⟦self.now ≡ elim result [ Some value ↦ Some value.now | None ↦ None ]⟧ where self = { now = fields_of-value-2.value.value; }, result = as_ref.result; }; }
+    goal returns-then-is_some-clause-found, line 486 : ⟦(es : specs.model.Entries V) → specs.tree.Represents self.now.root self.now.first_word self.now.nodes es → elim result [ Some it ↦ Some it.now | None ↦ None ] ≡ specs.model.lookup key.now es⟧ where self = args.self, key = args.key, result = as_ref.result
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-FlashRadixTree-V-2-find_exact-returns-then-is_some-clause-found-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-FlashRadixTree-V-2-find_exact-returns-then-is_some-clause-found {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-FlashRadixTree-V-2-find_exact-returns-then-is_some-clause-found-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-FlashRadixTree-V-2-find_exact-returns-then-is_some-clause-found generics known = grind_qf
+
+found 3 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.754s, Critical Path: 6.72s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

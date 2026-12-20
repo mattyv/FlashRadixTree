@@ -1,0 +1,99 @@
+MUTATION: key: joins the edges leaf first
+--- replaced:
+        let mut i = edges.len();
+        while i > 0 {
+            i -= 1;
+            key.extend_from_copies(edges[i]);
+        }
+--- with:
+        let mut i = 0;
+        while i < edges.len() {
+            key.extend_from_copies(edges[i]);
+            i += 1;
+        }
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (174 packages loaded, 8173 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[47 / 86] checking cached actions
+[78 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests; 0s processwrapper-sandbox ... (2 actions running)
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: list a lemma about the terms that it did not look into; list the hypothesis that the call needs, or take `only` out — under `only` the hypotheses are just those that the goal binds
+    --> flash_radix_tree/proofs/Tree.antt:4015:9
+     |
+4015 |         grind only (known.element-value.is, known.deref.ensures.value) in
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` found no proof. It did not look into `get_elem? known.loop-at.edges known.i.result`, `get_elem? known.deref.result.now known.loop-i.i`, so these may not break the goal: the goal fails, where it asks for `get_elem? known.loop-at.edges known.i.result ≡ some known.element-value.value`
+      at `get_elem? known.loop-at.edges known.i.result` = `none`, `get_elem? known.deref.result.now known.loop-i.i` = `some known.element-value.value`
+
+error: under `only` the hypotheses are just those that the goal binds: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `known.i.result` = 1, `known.loop-i.i` = 0, `known.len.result` = 1. It read 2 hypotheses about numbers. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+    --> flash_radix_tree/proofs/Tree.antt:4017:54
+     |
+4017 |     let down : suc known.i.result ≡ known.loop-i.i = omega only (known.i.is, known.loop-i-test.is) in
+     |                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors; list the hypothesis that the call needs, or take `only` out
+
+error: under `only` the hypotheses are just those that the goal binds: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `known.loop-i.i` = 1, `known.len.result` = 0. It read 1 hypothesis about numbers. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+    --> flash_radix_tree/proofs/Tree.antt:4032:39
+     |
+4032 |       let done : known.loop-i.i ≡ 0 = omega only known.loop-i-test.is in
+     |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors; list the hypothesis that the call needs, or take `only` out
+
+error: `impl-Words-a-V-key` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:675:5
+    |
+675 |     pub fn key(&self) -> Vec<u8>
+    |     ^
+    given loop-at : (impl-Words-a-V-key-loop-at generics) → Type κ
+    given loop-i : (impl-Words-a-V-key-loop-i generics) → Type κ
+      -- impl-Words-a-V-key-loop-at generics is { this-call : ThisCall; args : { self : RefValue (Words-Value generics.V.Value); }; self : RefValue (Words-Value generics.V.Value); tree : RefValue (FlashRadixTree-Value generics.V.Value); edges : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; edges-initial : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; at : PointerValue; at-initial : PointerValue; target : Target; }
+      -- impl-Words-a-V-key-loop-i generics is { this-call : ThisCall; args : { self : RefValue (Words-Value generics.V.Value); }; self : RefValue (Words-Value generics.V.Value); tree : RefValue (FlashRadixTree-Value generics.V.Value); edges : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; at : PointerValue; key : vec-Vec-Value ℕ alloc-Global-Value; key-initial : vec-Vec-Value ℕ alloc-Global-Value; i : ℕ; i-initial : ℕ; target : Target; }
+      this-call : ThisCall
+      args : { self : RefValue (Words-Value generics.V.Value); }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      ranges : { self-invariant : Words-invariant-as-written generics.V.Value { } args.self.now; self-tree-invariant : FlashRadixTree-invariant-as-written generics.V.Value { } args.self.now.tree.now; self-tree-size : args.self.now.tree.now.size < (address_space target); }
+      new-edges : { result : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; ensures : { value : ⟦result ≡ []⟧ where result = new-edges.result; }; range-facts : vec-Vec-facts (slice-RefSlice-Value ℕ) alloc-Global-Value target (λ item. BothFacts ((2 * (length item.now)) < (address_space target)) (EachItem ℕ (λ item. item < (2 ^ 8)) item.now)) (λ item. NoFact) new-edges.result; }
+      loop-at : { edges : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; at : PointerValue; invariant : (impl-Words-a-V-key generics).loop-at { this-call = this-call; args = args; self = args.self; tree = args.self.now.tree; edges = loop-at.edges; at = loop-at.at; edges-initial = new-edges.result; at-initial = args.self.now.last; target = target; }; }
+      ranges-loop-at : { edges-facts : vec-Vec-facts (slice-RefSlice-Value ℕ) alloc-Global-Value target (λ item. BothFacts ((2 * (length item.now)) < (address_space target)) (EachItem ℕ (λ item. item < (2 ^ 8)) item.now)) (λ item. NoFact) loop-at.edges; }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = loop-at.at, result = is_null.result; }; }
+      loop-at-test : { is : is_null.result ≡ false; }
+      get_at-node : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = { now = args.self.now.tree.now.nodes; }, at = loop-at.at, result = get_at-node.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-node.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      as_slice : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦result.now ≡ self.now⟧ where self = { now = fields_of-value.value.prefix; }, result = as_slice.result; }; range-length : (2 * (length as_slice.result.now)) < (address_space target); range-items : EachItem ℕ (λ item. item < (2 ^ 8)) as_slice.result.now; }
+      borrow-push : { new : vec-Vec-Value (slice-RefSlice-Value ℕ) alloc-Global-Value; }
+      push : { result : ⊤; ensures : { value : ⟦self.new ≡ self.old ++ [ value ]⟧ where self = { old = loop-at.edges; new = borrow-push.new; }, value = as_slice.result; }; }
+      ranges-returned-edges : { edges-facts; }
+      -- no longer known: loop-at-test, get_at-node, fields_of-value, as_slice, borrow-push, push, ranges-returned-edges
+      loop-at-test : { is : is_null.result ≡ true; }
+      new-key : { result : vec-Vec-Value ℕ alloc-Global-Value; ensures : { value : ⟦result ≡ []⟧ where result = new-key.result; }; range-facts; }
+    goal loop-i-init, line 693 : (impl-Words-a-V-key generics).loop-i { this-call = this-call; args = args; self = args.self; tree = args.self.now.tree; edges = loop-at.edges; at = loop-at.at; key = new-key.result; i = 0; key-initial = new-key.result; i-initial = 0; target = target; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use impl-Words-a-V-key-loop-i-init-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub impl-Words-a-V-key-loop-i-init {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → impl-Words-a-V-key-loop-i-init-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-Words-a-V-key-loop-i-init generics known = grind_qf
+
+found 4 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.619s, Critical Path: 6.50s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

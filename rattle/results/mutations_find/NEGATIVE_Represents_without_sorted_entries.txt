@@ -1,0 +1,40 @@
+MUTATION: NEGATIVE Represents without sorted entries
+--- replaced:
+      × Listed (heap ms) key order es × Ascending es
+
+  -- What a caller sees
+--- with:
+      × Listed (heap ms) key order es × (es ≡ es)
+
+  -- What a caller sees
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[1 / 1] no actions running
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `Ascending es`, but this has type `es ≡ es`
+    --> flash_radix_tree/proofs/Tree.antt:2385:60
+     |
+2385 |             let hit = lookup_hit es j known.args.key.now v ascending (grind only (at_j, is_key)) in
+     |                                                            ^^^^^^^^^
+      computed as far as they go, the two types are `Ascending es` (expected) and `Path (List (List ℕ × generics.V.Value)) es es` (found)
+      `Ascending es` computes no further: `Ascending` matches on `es`
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Model use Ascending)
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.423s, Critical Path: 6.23s
+INFO: 4 processes: 81 action cache hit, 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

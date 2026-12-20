@@ -1,0 +1,72 @@
+MUTATION: free_all: reads the block it has just freed
+--- replaced:
+        let Node { links: _, value: node } = nodes.remove_at(at);
+
+--- with:
+        let Node { links: _, value: node } = nodes.remove_at(at);
+        let _stale = nodes.get_at(at).links.next;
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8204 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8345 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:7:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 151 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `free_all` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:246:1
+    |
+246 | pub(crate) fn free_all<V: Drop>(nodes: &mut Blocks<Node<Links, TreeNode<V>>>, root: Address)
+    | ^
+    given loop-pending : (free_all-loop-pending generics) → Type κ
+    given loop-child : (free_all-loop-child generics) → Type κ
+      -- free_all-loop-pending generics is { this-call : ThisCall; args : { nodes : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); root : PointerValue; }; nodes : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); nodes-initial : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); root : PointerValue; pending : vec-Vec-Value PointerValue alloc-Global-Value; pending-initial : vec-Vec-Value PointerValue alloc-Global-Value; target : Target; }
+      -- free_all-loop-child generics is { this-call : ThisCall; args : { nodes : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); root : PointerValue; }; nodes : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); root : PointerValue; pending : vec-Vec-Value PointerValue alloc-Global-Value; pending-initial : vec-Vec-Value PointerValue alloc-Global-Value; at : PointerValue; node : TreeNode-Value generics.V.Value; _stale : PointerValue; child-iterator : collections-btree_map-iter-Iter-Value ℕ PointerValue; child-iterator-initial : collections-btree_map-iter-Iter-Value ℕ PointerValue; target : Target; }
+      this-call : ThisCall
+      args : { nodes : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); root : PointerValue; }
+      requires : ⟦whole : (first : specs.words.Pointer) × (size : ℕ) × specs.tree.IsTree root first size nodes.old⟧ where nodes = args.nodes, root = args.root
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      wide_words : { pointer_size : target.pointer_size ≡ bits64; address_space : address_space target ≡ 2 ^ 64; }
+      new-pending : { result : vec-Vec-Value PointerValue alloc-Global-Value; ensures : { value : ⟦result ≡ []⟧ where result = new-pending.result; }; range-facts : vec-Vec-facts PointerValue alloc-Global-Value target (λ item. NoFact) (λ item. NoFact) new-pending.result; }
+      borrow-push : { new : vec-Vec-Value PointerValue alloc-Global-Value; }
+      push : { result : ⊤; ensures : { value : ⟦self.new ≡ self.old ++ [ value ]⟧ where self = { old = new-pending.result; new = borrow-push.new; }, value = args.root; }; }
+      ranges-returned-pending : { pending-facts : vec-Vec-facts PointerValue alloc-Global-Value target (λ item. NoFact) (λ item. NoFact) borrow-push.new; }
+      loop-pending : { nodes : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); pending : vec-Vec-Value PointerValue alloc-Global-Value; invariant : (free_all generics).loop-pending { this-call = this-call; args = args; nodes = { old = loop-pending.nodes; new = args.nodes.new; }; root = args.root; pending = loop-pending.pending; nodes-initial = args.nodes; pending-initial = borrow-push.new; target = target; }; }
+      ranges-loop-pending : { pending-facts; }
+      borrow-pop : { new : vec-Vec-Value PointerValue alloc-Global-Value; }
+      pop : { result : option-Option-Value PointerValue; ensures : ⟦last : result ≡ specs.vec.get_elem? self.old (length self.old - 1); rest : self.new ≡ take (length self.old - 1) self.old; some : result ≡ None → length self.old ≡ 0⟧ where self = { old = loop-pending.pending; new = borrow-pop.new; }, result = pop.result; }
+      ranges-returned-pending-2 : { pending-facts; }
+      in-Some : { field-0 : PointerValue; is : pop.result ≡ option-Option-make-Some PointerValue in-Some.field-0; }
+      borrow-remove_at : { new : Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value)); }
+      remove_at-node : { result : Node-Value Links-Value (TreeNode-Value generics.V.Value); ensures : ⟦value : (index : ℕ) → specs.linked.IsAt self.old index at → specs.linked.Has self.old index at result; rest : (index : ℕ) → specs.linked.IsAt self.old index at → self.new ≡ specs.linked.without self.old index⟧ where self = { old = loop-pending.nodes; new = borrow-remove_at.new; }, at = in-Some.field-0, result = remove_at-node.result; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : remove_at-node.result ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+    goal get_at-_stale-requires-clause-held, line 255 : ⟦(index : ℕ) × specs.linked.IsAt self.now index at⟧ where self = { now = borrow-remove_at.new; }, at = in-Some.field-0
+    goal get_at-_stale-requires-clause-apart, line 255 : ⟦specs.apart.AreApart self.now⟧ where self = { now = borrow-remove_at.new; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use free_all-get_at-_stale-requires-clause-held-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub free_all-get_at-_stale-requires-clause-held {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → free_all-get_at-_stale-requires-clause-held-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      free_all-get_at-_stale-requires-clause-held generics known = grind_qf
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.147s, Critical Path: 6.12s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

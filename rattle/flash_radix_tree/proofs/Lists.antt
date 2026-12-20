@@ -1,0 +1,39 @@
+-- Lemmas on walking the list of words (layer 5). No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
+from Rattle.blocks.specs.Linked use Entry, IsAt, Links, Node, entry
+from Rattle.flash_radix_tree.crate.proofs.Chain use held_pointed, links_point, not_null_of, points_some
+from Rattle.flash_radix_tree.specs.Tree use Held, IsInList
+from Rattle.flash_radix_tree.specs.Words use PointsTo, WordList
+from Rattle.flash_radix_tree.types use TreeNode
+from RattleGenerated.Prelude use Bool, false, true, ◌↔◌
+from RattleLanguage.Value use Pointer
+from native.List use get_elem?
+from std.List use List
+from std.Option use some
+from std.Path use ◌≡◌
+
+-- ---- Walking the list of words
+
+mod _ {V : Type 0} where
+  pub first_in_list : (ms : List (Entry (Node Links (TreeNode V)))) (first : Pointer)
+      → (order : List Pointer) × WordList ms first order → IsInList ms first first
+  first_in_list ms first (order, (starts, distinct, words)) = (order, (starts, distinct, words), (0, starts))
+
+  pub in_list_held : (ms : List (Entry (Node Links (TreeNode V)))) (first node : Pointer) (b : Bool)
+      → IsInList ms first node → (b ≡ true ↔ node.address ≡ 0) → b ≡ false → Held ms node
+  in_list_held ms first node b (order, list, (j, to)) iff is =
+      held_pointed ms first order j node list to (not_null_of b node iff is)
+
+  pub in_list_next : (ms : List (Entry (Node Links (TreeNode V)))) (first node : Pointer) (b : Bool)
+      (seen_node : Node Links (TreeNode V)) (links : Links) (value : TreeNode V) (p n : Pointer)
+      → IsInList ms first node → (b ≡ true ↔ node.address ≡ 0) → b ≡ false
+      → ((index : ℕ) → IsAt ms index node → get_elem? ms index ≡ some (entry node seen_node))
+      → seen_node ≡ record { links = links; value = value }
+      → links ≡ record { previous = p; next = n }
+      → IsInList ms first n
+  in_list_next ms first node b seen_node links value p n (order, list, (j, to)) iff is has is_node is_links =
+      let at_j = points_some node (get_elem? order j) to (not_null_of b node iff is) in
+      ( order
+      , list
+      , (j + 1, (links_point ms first order j node seen_node links value p n list at_j has is_node is_links).1) )
+

@@ -1,0 +1,30 @@
+-- The entries of std's proofs/Lib.antt for `Blocks`, with the module paths of this crate.
+mod proofs {𝓁} where
+pub mod Lists
+pub mod Retyping
+pub mod Linked
+pub mod Threads
+pub mod ByAddress
+
+pub from Rattle.blocks.crate.proofs.Threads {𝓁} use
+    Blocks-threads-by_hand,
+    Lent-threads-by_hand
+pub from Rattle.blocks.crate.proofs.Linked.Functions {𝓁} use
+    Blocks-agrees-by_hand,
+    impl-Blocks-Node-L-T-lend-by_hand,
+    impl-Blocks-Node-Links-T-insert-by_hand,
+    impl-Blocks-T-get-by_hand,
+    impl-Blocks-T-get_mut-by_hand,
+    impl-Blocks-T-new-by_hand,
+    impl-Blocks-T-2-remove-by_hand,
+    impl-Blocks-T-take_from-by_hand,
+    impl-Drop-for-Blocks-T-drop-by_hand,
+    impl-Lent-a-L-T-take-by_hand
+pub from Rattle.blocks.crate.proofs.Linked.Dropping use
+    impl-Drop-for-Lent-a-L-T-drop-by_hand
+pub from Rattle.blocks.crate.proofs.ByAddress {𝓁} use
+    by_address-impl-Blocks-Node-Links-T-apart-by_hand,
+    by_address-impl-Blocks-T-get_at-by_hand,
+    by_address-impl-Blocks-T-get_mut_at-by_hand,
+    by_address-impl-Blocks-T-2-remove_at-by_hand,
+    by_address-impl-Lent-a-L-T-take_at-by_hand

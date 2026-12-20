@@ -1,0 +1,50 @@
+MUTATION: NEGATIVE IsAtEntry with last at the same index as node
+--- replaced:
+PointsTo node (get_elem? order i) × PointsTo last (before order i))
+--- with:
+PointsTo node (get_elem? order i) × PointsTo last (get_elem? order i))
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8064 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[47 / 86] checking cached actions
+[78 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests; 0s processwrapper-sandbox ... (2 actions running)
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `PointsTo last (get_elem? order 0)`, but this has type `last.address ≡ 0`
+  --> flash_radix_tree/proofs/Walk.antt:55:105
+   |
+55 |       inr (key, order, shape, root_key, bare, sorted, list, threaded, listed, ascending, omega, list.0, null)
+   |                                                                                                         ^^^^
+      computed as far as they go, the two types are `PointsTo last (get_elem? order 0)` (expected) and `Path ℕ last.address 0` (found)
+      `get_elem? order 0` computes no further: `get_elem?` matches on `order`
+
+error: expected type `PointsTo node (get_elem? order (suc i))`, but this has type `PointsTo node (get_elem? order i)` — `get_elem? order (suc i)` computes no further: `get_elem?` matches on `order`
+  --> flash_radix_tree/proofs/Walk.antt:97:11
+   |
+97 |         , subst (λ (o : Option Pointer). PointsTo node o) (sym at_i) refl )
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: expected type `PointsTo last (before order (i + 1))`, but this has type `PointsTo last (get_elem? order (i + 1))`
+   --> flash_radix_tree/proofs/Walk.antt:166:112
+    |
+166 |       let to_last : PointsTo last (get_elem? order i) = subst (λ (j : ℕ). PointsTo last (before order j)) step to in
+    |                                                                                                                ^^
+      computed as far as they go, the two types are `PointsTo last (before order (i + 1))` (expected) and `PointsTo last (get_elem? order (i + 1))` (found)
+      `before order (i + 1)` computes no further: `before` matches on `i + 1`
+
+found 3 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.621s, Critical Path: 6.49s
+INFO: 4 processes: 81 action cache hit, 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

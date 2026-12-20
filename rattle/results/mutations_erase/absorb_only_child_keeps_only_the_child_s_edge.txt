@@ -1,0 +1,47 @@
+MUTATION: absorb_only_child: keeps only the child's edge
+--- replaced:
+    merged.prefix.append(&prefix);
+
+--- with:
+    merged.prefix = prefix;
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (166 packages loaded, 6973 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8352 targets configured).
+[45 / 86] [Prepa] Running the object step of //flash_radix_tree:flash_radix_tree
+[74 / 86] [Sched] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 163 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: record `Rattle.flash_radix_tree.crate.needs.absorb_only_child-known-16` has no field `append`
+    --> flash_radix_tree/proofs/Tree.antt:2252:56
+     |
+2252 |               (known.end-value, known.end-merged, known.append.ensures.value, known.fields_of-value-3.is)) in
+     |                                                        ^^^^^^^
+      the fields that can be named here are `at-get_mut_at-merged-requires-clause-held`, `get_mut_at-merged`, `fields_of-value-4`, `borrow-merged`, `drop-merged-prefix`, `drop-merged-value`, `drop-merged-children`, `end-merged`, `end-value`, `before`, `drop-grandchild-iterator`, `in-None-next`, `borrow-next`, `next`, `at-loop-grandchild-init`, `loop-grandchild`, `iter`,
+        `at-remove_at-value-requires-clause-held`, `remove_at-value`, `fields_of-value-3`, `borrow-remove_at`, `if-is_some`, `at-get_at-2-requires-clause-held`, `get_at-2`, `fields_of-value-2`, `is_some`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `first_key_value`, `this-call`, `args`, `requires`, `ranges`
+
+error: record `Rattle.flash_radix_tree.crate.needs.absorb_only_child-known-16` has no field `append`
+    --> flash_radix_tree/proofs/Tree.antt:2337:56
+     |
+2337 |               (known.end-value, known.end-merged, known.append.ensures.value, known.fields_of-value-3.is))
+     |                                                        ^^^^^^^
+      the fields that can be named here are `at-get_mut_at-merged-requires-clause-held`, `get_mut_at-merged`, `fields_of-value-4`, `borrow-merged`, `drop-merged-prefix`, `drop-merged-value`, `drop-merged-children`, `end-merged`, `end-value`, `before`, `drop-grandchild-iterator`, `in-None-next`, `borrow-next`, `next`, `at-loop-grandchild-init`, `loop-grandchild`, `iter`,
+        `at-remove_at-value-requires-clause-held`, `remove_at-value`, `fields_of-value-3`, `borrow-remove_at`, `if-is_some`, `at-get_at-2-requires-clause-held`, `get_at-2`, `fields_of-value-2`, `is_some`, `in-Some`, `at-get_at-requires-clause-held`, `get_at`, `fields_of-value`, `first_key_value`, `this-call`, `args`, `requires`, `ranges`
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.877s, Critical Path: 6.58s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

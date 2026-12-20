@@ -41,3 +41,6 @@ FlashRadixTree
 *.DS_Store
 build-linux/
 build-asan/
+
+# Bazel output links of the Rattle port
+rattle/bazel-*

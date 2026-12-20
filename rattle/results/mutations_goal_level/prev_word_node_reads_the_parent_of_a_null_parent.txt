@@ -1,0 +1,58 @@
+MUTATION: prev_word_node: reads the parent of a null parent
+--- replaced:
+        if parent.is_null() {
+            return ptr::null_mut();
+--- with:
+        if parent.is_null() {
+            let _up = nodes.get_at(parent).links.next;
+            return ptr::null_mut();
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8204 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8345 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:7:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 151 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `prev_word_node` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:140:1
+    |
+140 | fn prev_word_node<V>(nodes: &Blocks<Node<Links, TreeNode<V>>>, node: Address) -> Address
+    | ^
+    given loop-parent : (prev_word_node-loop-parent generics) → Type κ
+      -- prev_word_node-loop-parent generics is { this-call : ThisCall; args : { nodes : RefValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); node : PointerValue; }; nodes : RefValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); node : PointerValue; current : PointerValue; current-initial : PointerValue; }
+      this-call : ThisCall
+      args : { nodes : RefValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); node : PointerValue; }
+      requires : ⟦apart : specs.apart.AreApart nodes.now; shaped : specs.tree.Shaped (specs.tree.heap nodes.now); full : specs.tree.AreFull (specs.tree.heap nodes.now) 0; held : specs.tree.Found (specs.tree.heap nodes.now) node⟧ where nodes = args.nodes, node = args.node
+      loop-parent : { current : PointerValue; invariant : (prev_word_node generics).loop-parent { this-call = this-call; args = args; nodes = args.nodes; node = args.node; current = loop-parent.current; current-initial = args.node; }; }
+      get_at-parent : { result : RefValue (Node-Value Links-Value (TreeNode-Value generics.V.Value)); ensures : { value : ⟦(index : ℕ) → specs.linked.IsAt self.now index at → specs.linked.Has self.now index at result.now⟧ where self = args.nodes, at = loop-parent.current, result = get_at-parent.result; }; }
+      fields_of-value : { links : Links-Value; value : TreeNode-Value generics.V.Value; is : get_at-parent.result.now ≡ Node-make-Node Links-Value (TreeNode-Value generics.V.Value) fields_of-value.links fields_of-value.value; }
+      is_null : { result : Bool; ensures : { value : ⟦result ≡ true ↔ self.address ≡ 0⟧ where self = fields_of-value.value.parent, result = is_null.result; }; }
+      if-is_null : { is : is_null.result ≡ true; }
+    goal get_at-_up-requires-clause-held, line 151 : ⟦(index : ℕ) × specs.linked.IsAt self.now index at⟧ where self = args.nodes, at = fields_of-value.value.parent
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use prev_word_node-get_at-_up-requires-clause-held-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub prev_word_node-get_at-_up-requires-clause-held {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → prev_word_node-get_at-_up-requires-clause-held-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      prev_word_node-get_at-_up-requires-clause-held generics known = grind_qf
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.140s, Critical Path: 6.14s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

@@ -1,0 +1,48 @@
+MUTATION: NEGATIVE next gives the value of the entry after
+--- replaced:
+≡ specs.model.value_at es i)
+
+--- with:
+≡ specs.model.value_at es (i + 1))
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (171 packages loaded, 8074 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8355 targets configured).
+[47 / 86] checking cached actions
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 169 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: expected type `none ≡ value_at es (i + 1)`, but this has type `none ≡ value_at es i` — one side (expected) is shown computed, as a hole's goal is
+    --> flash_radix_tree/proofs/Tree.antt:3943:8
+     |
+3943 |       (sym no_value, grind only (known.end-self, there))
+     |        ^^^^^^^^^^^^
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Model use value_at)
+
+error: list a lemma about the terms that it did not look into; list the hypothesis that the call needs, or take `only` out — under `only` the hypotheses are just those that the goal binds
+    --> flash_radix_tree/proofs/Tree.antt:3958:8
+     |
+3958 |       (grind only (known.as_ref-value.ensures.value, valued, value_is), grind only (known.end-self, there))
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` found no proof. It did not look into `get_elem? es (i + 1)`, `at_valued`, `not_null_of`, so these may not break the goal: the goal fails, where it asks for `(elim known.as_ref-value.result as (λ x. Option generics.V.Value) [ none ↦ none | some it ↦ some it.now ]) ≡ value_at es (i + 1)`
+      at `elim known.as_ref-value.result as (λ x. Option generics.V.Value) [ none ↦ none | some it ↦ some it.now ]`
+      = `some (at_valued known.args.self.old.tree.now.root known.args.self.old.tree.now.first_word known.args.self.old.tree.now.nodes known.args.self.old.node known.args.self.old.last es i known.get_at-node.result.now known.fields_of-node.links known.fields_of-node.value at (not_null_of known.is_null.result …`
+      `value_at es (i + 1)` = `none`, `known.as_ref-value.result` = `some x''`, `get_elem? es (i + 1)` = `none`, `get_elem? es i` = `some x4`, and 3 more terms
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Model use value_at)
+
+found 2 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.659s, Critical Path: 6.53s
+INFO: 7 processes: 78 action cache hit, 2 internal, 5 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

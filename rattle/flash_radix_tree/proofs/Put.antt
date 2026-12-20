@@ -1,0 +1,696 @@
+-- Lemmas for `insert` (layer 6): the walk down keeps the entries that the tree stands for, and each of the three
+-- changes leaves the new word awaiting its place in the list. No goal of the crate is cited here.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.blocks.specs.Apart use AreApart
+from Rattle.blocks.specs.Linked use Entry, Links, Node, entry
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_front
+from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering, nat_cmp
+from Rattle.flash_radix_tree.crate.proofs.Find use
+    child_key, listed, rooted, seek_child, seek_ends, seek_none, unlisted
+from Rattle.flash_radix_tree.crate.proofs.Grow use
+    LeafIn, SplitIn, take_drop, leaf_shape, leaf_thread, marked_shape, no_self_parent, split_shape, split_threaded
+from Rattle.flash_radix_tree.crate.proofs.Maps use PutIn, put_in
+from Rattle.flash_radix_tree.crate.proofs.Model use lookup_hit, lookup_miss
+from Rattle.flash_radix_tree.crate.proofs.Place use added_new, added_same
+from Rattle.flash_radix_tree.crate.proofs.Shape use Reads, child_ok, found_entry, found_real
+from Rattle.flash_radix_tree.crate.proofs.Writes use
+    Added, Wrote, added_heap, added_list, wrote_apart, wrote_heap, wrote_list, wrote_old
+from Rattle.flash_radix_tree.specs.Model use Ascending, Entries, Lacks, added, adds, has, put
+from Rattle.flash_radix_tree.specs.Tree use
+    AreSorted, AtOrBelow, Awaits, CanThread, ChildOk, Found, Heap, IsPutting, IsBare, IsShape, Listed, Member, Seeks, Stands,
+    Threaded, find, fresh, heap, values
+from Rattle.flash_radix_tree.specs.Words use WordList
+from Rattle.flash_radix_tree.types use TreeNode
+from Rattle.std.specs.Collections.BTree use Alters, Ascends, entries, lookup
+from RattleGenerated.Prelude use Bool, cond, eqb, false, true
+from RattleLanguage.Value use Pointer
+from native.List use drop, get_elem?, length, lengths, take
+from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub both : {A B : Type 0} → A → B → A × B
+both a b = (a, b)
+
+mod _ {X : Type 0} where
+  some_of : (o : Option X) → o ≢ none → (x : X) × (o ≡ some x)
+  some_of none has = absurd (has refl)
+  some_of (some x) _ = (x, refl)
+
+mod _ {A : Type 0} where
+  pub take_whole : (l : List A) → take (length l) l ≡ l
+  take_whole [] = refl
+  take_whole (x ∷ l) = ap (λ (t : List A). x ∷ t) (take_whole l)
+
+  -- The key and the edge are the same, if they are the same as far as both go.
+  pub whole_edge : (rem edge : List A) (common : ℕ) → common ≡ length rem → common ≡ length edge
+      → take common rem ≡ take common edge → rem ≡ edge
+  whole_edge rem edge common all_rem all_edge same =
+      grind only (take_whole rem, take_whole edge, all_rem, all_edge, same)
+
+  -- The key starts with the edge, if they are the same as far as the edge goes.
+  pub starts_edge : (rem edge : List A) (common : ℕ) → common ≡ length edge
+      → take common rem ≡ take common edge → rem ≡ edge ++ drop common rem
+  starts_edge rem edge common all_edge same =
+      grind only (take_drop rem common, take_whole edge, all_edge, same)
+
+  -- The key does not start with the edge, if it is shorter, or if they differ somewhere.
+  pub not_start_short : (rem edge rest : List A) → length rem < length edge → rem ≡ edge ++ rest → ⊥
+  not_start_short rem edge rest short starts = absurd (grind only (lengths, short, starts))
+
+  pub not_start_differs : (rem edge rest : List A) (c : ℕ) (x y : A)
+      → get_elem? rem c ≡ some x → get_elem? edge c ≡ some y → x ≢ y → rem ≡ edge ++ rest → ⊥
+  not_start_differs rem edge rest c x y at_rem at_edge differ starts =
+      let front = at_front edge rest c (at_bound edge c at_edge) in
+      differ (grind only (front, at_rem, at_edge, starts))
+
+mod _ {V : Type 0} where
+  -- ---- The loop's start, and what it has while some of the key is left
+
+  pub putting_start : (root first : Pointer) (ms : List (Entry (Node Links (TreeNode V)))) (current : Pointer)
+      (value : Option V) (inserted : Pointer) (word : List ℕ) (v : V)
+      → current ≡ root → value ≡ some v → inserted.address ≡ 0
+      → IsPutting root first first ms ms current value inserted word word v
+  putting_start root first ms current value inserted word v at_root value_is null es
+      (key, order, shape, root_key, bare, sorted, list, threaded, listed, ascending) =
+      inl
+        ( value_is
+        , ( key, order, shape, root_key, bare, sorted, list, threaded, listed, ascending
+          , grind only (root_key, at_root)
+          , inr
+              (λ a e found _.
+                let (n, at) = rooted (heap ms) root key shape a e found in
+                (n, grind only (at, at_root))) )
+        , λ empty. (null, inl empty) )
+
+  pub putting_seeks : (root first0 first : Pointer) (ms0 ms : List (Entry (Node Links (TreeNode V))))
+      (current : Pointer) (value : Option V) (inserted : Pointer) (word remaining : List ℕ) (v : V) (b : ℕ)
+      → IsPutting root first0 first ms0 ms current value inserted word remaining v
+      → get_elem? remaining 0 ≡ some b
+      → (es : Entries V) → Stands root first0 ms0 es
+      → (value ≡ some v) × Seeks root first ms es current word remaining
+  putting_seeks root first0 first ms0 ms current value inserted word remaining v b putting at_first es stands =
+      elim (putting es stands) [
+        | inl looking ↦ (looking.0, looking.1)
+        | inr done ↦ absurd (grind only (done.1, at_first))
+      ]
+
+  -- ---- A step down to a child whose whole edge the key has
+
+  pub seeks_child : (root first : Pointer) (ms : List (Entry (Node Links (TreeNode V)))) (es : Entries V)
+      (current child : Pointer) (word remaining left : List ℕ) (b : ℕ)
+      → Seeks root first ms es current word remaining
+      → Found (heap ms) current → get_elem? remaining 0 ≡ some b
+      → (value : TreeNode V) → Reads (heap ms) current value
+      → lookup (nat_cmp b) (entries value.children) ≡ some child
+      → ChildOk (heap ms) current.address b child
+      → (below : TreeNode V) → Reads (heap ms) child below → remaining ≡ below.prefix ++ left
+      → Seeks root first ms es child word left
+        × (left ≡ [] → below.value ≢ none → has word es ≡ true)
+  seeks_child root first ms es current child word remaining left b
+      (key, order, shape, root_key, bare, sorted, list, threaded, listed_es, ascending, is_word, place)
+      c_found at_first value read got kid below read_child starts =
+      let h = heap ms in
+      let (che, at_child, child_keys) = child_key h root key shape current child b c_found kid in
+      let same : che.value ≡ below = read_child che at_child in
+      let word_child : word ≡ key child.address ++ left =
+          grind only
+            (is_word, starts, child_keys, same, append_assoc (key current.address) below.prefix left) in
+      ( ( key, order, shape, root_key, bare, sorted, list, threaded, listed_es, ascending, word_child
+        , elim place [
+            | inl lacks ↦ inl lacks
+            | inr below_current ↦
+                inr
+                  (λ a e found has_key.
+                    let (n, at) = below_current a e found has_key in
+                    let (m, _, _, _, at_m, _, _) =
+                        seek_child h root key shape sorted current word remaining b c_found is_word at_first value
+                          read child got a e found has_key n at in
+                    (m, at_m))
+          ] )
+      , λ ended has_value.
+          let (v', value_is) = some_of che.value.value (grind only (same, has_value)) in
+          let (j, at_j) = listed h root key shape order es threaded listed_es child.address che v' at_child value_is in
+          let key_is : key child.address ≡ word = grind only (word_child, ended, append-nil (key child.address)) in
+          let hit = lookup_hit es j word v' ascending (grind only (at_j, key_is)) in
+          grind only hit )
+
+  -- If no block with a value has the word's key, no entry has the word.
+  lacks_if : (h : Heap {V = V}) (key : ℕ → List ℕ) (order : List Pointer) (es : Entries V) (word : List ℕ)
+      → Listed h key order es
+      → ((a : ℕ) (e : Entry (TreeNode V)) → h a ≡ some e → key a ≡ word → e.value.value ≢ none → ⊥)
+      → Lacks word es
+  lacks_if h key order es word listed_es unheld =
+      lookup_miss es word (unlisted h key order es word listed_es unheld)
+
+  -- ---- The key ends at a node that had no value: it gets one
+
+  pub mark_put : (root first : Pointer) (ms ms' : List (Entry (Node Links (TreeNode V)))) (current child : Pointer)
+      (ro rn : Node Links (TreeNode V)) (links : Links) (tv : TreeNode V) (new_value : Option V) (v : V)
+      (es : Entries V) (word remaining : List ℕ) (b : ℕ)
+      → AreApart ms → Seeks root first ms es current word remaining
+      → Found (heap ms) current → get_elem? remaining 0 ≡ some b
+      → (value : TreeNode V) → Reads (heap ms) current value
+      → lookup (nat_cmp b) (entries value.children) ≡ some child
+      → ChildOk (heap ms) current.address b child
+      → Wrote ms ms' child ro rn
+      → ro ≡ record { links = links; value = tv }
+      → rn ≡ record {
+          links = links;
+          value = record { value = new_value; prefix = tv.prefix; parent = tv.parent; children = tv.children };
+        }
+      → tv.value ≡ none → new_value ≡ some v → remaining ≡ tv.prefix
+      → Awaits root first ms' child es word v
+  mark_put root first ms ms' current child ro rn links tv new_value v es word remaining b apart
+      (key, order, shape, root_key, bare, sorted, list, (members, words), (same_length, each), ascending, is_word, place)
+      c_found at_first value read got kid w ro_is rn_is no_value value_is ends =
+      let h = heap ms in
+      let h' = heap ms' in
+      let old : h child.address ≡ some (entry child ro.value) = wrote_old ms ms' child ro rn apart w in
+      let new = wrote_heap ms ms' child ro rn apart w in
+      let here : h' child.address ≡ some (entry child rn.value) = grind only (new child.address) in
+      let others : (a : ℕ) → a ≢ child.address → h' a ≡ h a = λ a other. grind only (new a, other) in
+      let was_none : ro.value.value ≡ none = grind only (ro_is, no_value) in
+      let now_some : rn.value.value ≢ none = grind only (rn_is, value_is) in
+      let che = entry child ro.value in
+      let (che2, at_child2, child_keys) = child_key h root key shape current child b c_found kid in
+      let same_che : che2 ≡ che = grind only (at_child2, old) in
+      let key_is : key child.address ≡ word = grind only (child_keys, same_che, ro_is, ends, is_word) in
+      let (_, (re, r_found, _, r_parent), _) = shape in
+      let c_real = found_real h root key shape current.address c_found.0 c_found.1 in
+      let (ke, k_found, _, k_parent, _) = kid in
+      let not_root : root.address ≢ child.address =
+          λ same_place. c_real (grind only (same_place, r_found, k_found, r_parent, k_parent)) in
+      ( key
+      , order
+      , marked_shape h h' root key child che (entry child rn.value) shape old here refl
+          (grind only (ro_is, rn_is)) (grind only (ro_is, rn_is)) (grind only (ro_is, rn_is)) others
+      , root_key
+      , (λ re' found'. bare re' (sym (others root.address not_root) ∙ found'))
+      , (λ a e' found'.
+          let split : (a ≡ child.address) ⊎ (a ≢ child.address) = omega in
+          elim split [
+            | inl same ↦
+                let kids : e'.value.children ≡ che.value.children =
+                    grind only (same, found', here, ro_is, rn_is) in
+                subst (λ (m : _). Ascends nat_cmp (entries m)) (sym kids) (sorted child.address che old)
+            | inr other ↦ sorted a e' (sym (others a other) ∙ found')
+          ])
+      , wrote_list ms ms' child ro rn w (grind only (ro_is, rn_is)) first order list
+      , ( ( λ j p at_j.
+              let (e, found, is, word_p) = members j p at_j in
+              let other : p.address ≢ child.address = λ same. word_p (grind only (same, found, old, was_none)) in
+              (e, others p.address other ∙ found, is, word_p)
+          , λ a e' found' word_a other.
+              words a e' (sym (others a other) ∙ found') word_a
+                (found_real h root key shape a e' (sym (others a other) ∙ found')) )
+        , ( λ j p at_j same.
+              let (e, found, is, word_p) = members j p at_j in
+              word_p (grind only (same, found, old, was_none)) )
+        , (entry child rn.value, here, refl, now_some) )
+      , ( same_length
+        , λ j p at_j.
+            let (e, v', found, has_value, entry_j) = each j p at_j in
+            let other : p.address ≢ child.address =
+                λ same. absurd (grind only (same, found, old, was_none, has_value)) in
+            (e, v', others p.address other ∙ found, has_value, entry_j) )
+      , ascending
+      , key_is
+      , (λ e found'. grind only (found', here, rn_is, value_is))
+      , elim place [
+          | inl lacks ↦ lacks
+          | inr below_current ↦
+              lacks_if h key order es word (same_length, each)
+                (λ a e found has_key has_value.
+                  let (n, at) = below_current a e found has_key in
+                  seek_ends h root key shape sorted current word remaining b c_found is_word at_first value read
+                    child got tv (λ e2 found2. grind only (found2, old, ro_is))
+                    (grind only (lengths, ends)) (λ _. no_value) a e found has_key n at has_value)
+        ] )
+
+  -- ---- No child has the key's next byte: a new leaf
+
+  pub leaf_put : (root first : Pointer) (ms ms1 ms2 : List (Entry (Node Links (TreeNode V))))
+      (current leaf : Pointer) (b : ℕ) (n ro rn : Node Links (TreeNode V)) (links : Links) (tv : TreeNode V)
+      (kids : List (ℕ × Pointer)) (new_value : Option V) (prefix : List ℕ) (v : V)
+      (es : Entries V) (word remaining : List ℕ)
+      → AreApart ms → Seeks root first ms es current word remaining → Found (heap ms) current
+      → Added ms ms1 leaf n → n.value ≡ fresh new_value prefix current → new_value ≡ some v
+      → get_elem? prefix 0 ≡ some b → prefix ≡ remaining
+      → Wrote ms1 ms2 current ro rn
+      → ro ≡ record { links = links; value = tv }
+      → rn ≡ record {
+          links = links;
+          value = record { value = tv.value; prefix = tv.prefix; parent = tv.parent; children = kids };
+        }
+      → Alters nat_cmp tv.children kids (nat_cmp b) (some (b, leaf)) (some leaf)
+      → ((e : Entry (TreeNode V)) → heap ms current.address ≡ some e
+        → lookup (nat_cmp b) (entries e.value.children) ≡ none)
+      → Awaits root first ms2 leaf es word v
+  leaf_put root first ms ms1 ms2 current leaf b n ro rn links tv kids new_value prefix v es word remaining apart
+      (key, order, shape, root_key, bare, sorted, list, threaded, (same_length, each), ascending, is_word, place)
+      (ce, at_cur, c_is) a n_is value_is at_first prefix_is w ro_is rn_is alters missed_at =
+      let h = heap ms in
+      let h1 = heap ms1 in
+      let h2 = heap ms2 in
+      let (_, apart1, real_leaf, fresh_leaf) = a in
+      let one = added_heap ms ms1 leaf n a in
+      let two = wrote_heap ms1 ms2 current ro rn apart1 w in
+      let other : leaf.address ≢ current.address = grind only (fresh_leaf, at_cur) in
+      let old : h1 current.address ≡ some (entry current ro.value) = wrote_old ms1 ms2 current ro rn apart1 w in
+      let ce_is : ce ≡ entry current ro.value = grind only (old, one current.address, other, at_cur) in
+      let ce' = entry current rn.value in
+      let le = entry leaf n.value in
+      let missed : lookup (nat_cmp b) (entries ce.value.children) ≡ none = missed_at ce at_cur in
+      let put = put_in tv.children kids b leaf alters in
+      let old_kids : entries tv.children ≡ entries ce.value.children = grind only (ce_is, ro_is) in
+      let new_kids : entries kids ≡ entries ce'.value.children = grind only rn_is in
+      let at_leaf2 : h2 leaf.address ≡ some le = grind only (two leaf.address, one leaf.address, other) in
+      let at_cur2 : h2 current.address ≡ some ce' = grind only (two current.address) in
+      let others : (x : ℕ) → x ≢ leaf.address → x ≢ current.address → h2 x ≡ h x =
+          λ x not_leaf not_cur. grind only (two x, one x, not_leaf, not_cur) in
+      let leaf_in : LeafIn h h2 current leaf ce ce' le b =
+          ( at_cur
+          , c_is
+          , fresh_leaf
+          , real_leaf
+          , at_leaf2
+          , refl
+          , grind only n_is
+          , grind only n_is
+          , grind only (n_is, at_first)
+          , at_cur2
+          , refl
+          , grind only (ce_is, ro_is, rn_is)
+          , grind only (ce_is, ro_is, rn_is)
+          , grind only (ce_is, ro_is, rn_is)
+          , subst (λ (x : List (ℕ × Pointer)). PutIn x (entries ce'.value.children) b leaf) old_kids
+              (subst (λ (x : List (ℕ × Pointer)). PutIn (entries tv.children) x b leaf) new_kids put)
+          , missed
+          , others ) in
+      let word_leaf : le.value.value ≢ none = grind only (n_is, value_is) in
+      let key' : ℕ → List ℕ = λ x. cond (eqb x leaf.address) (key current.address ++ le.value.prefix) (key x) in
+      let kept : (x : ℕ) (e : Entry (TreeNode V)) → h x ≡ some e
+          → (e' : Entry (TreeNode V)) × (h2 x ≡ some e') × (e'.value.value ≡ e.value.value) × (key' x ≡ key x) =
+          λ x e found.
+            let not_leaf : x ≢ leaf.address = λ same. absurd (grind only (same, found, fresh_leaf)) in
+            let split : (x ≡ current.address) ⊎ (x ≢ current.address) = omega in
+            elim split [
+              | inl same ↦
+                  ( ce'
+                  , grind only (same, at_cur2)
+                  , grind only (same, found, at_cur, ce_is, ro_is, rn_is)
+                  , grind only not_leaf )
+              | inr not_cur ↦ (e, others x not_leaf not_cur ∙ found, refl, grind only not_leaf)
+            ] in
+      let (_, (re, r_found, _, _), _) = shape in
+      let (re2, r_found2, r_value, r_key) = kept root.address re r_found in
+      let c_found : Found h current = (ce, at_cur, c_is) in
+      let rem_first : get_elem? remaining 0 ≡ some b = grind only (at_first, prefix_is) in
+      ( key'
+      , order
+      , leaf_shape h h2 root key current leaf ce ce' le b shape leaf_in
+      , r_key ∙ root_key
+      , (λ re' found'.
+          let not_leaf : root.address ≢ leaf.address = λ same. absurd (grind only (same, r_found, fresh_leaf)) in
+          let split : (root.address ≡ current.address) ⊎ (root.address ≢ current.address) = omega in
+          elim split [
+            | inl same ↦
+                let was = bare ce (ap (λ (x : ℕ). h x) same ∙ at_cur) in
+                ( grind only (same, found', at_cur2, ce_is, ro_is, rn_is, was.0)
+                , grind only (same, found', at_cur2, ce_is, ro_is, rn_is, was.1) )
+            | inr other ↦ bare re' (sym (others root.address not_leaf other) ∙ found')
+          ])
+      , (λ x e' found'.
+          let at_leaf : (x ≡ leaf.address) ⊎ (x ≢ leaf.address) = omega in
+          elim at_leaf [
+            | inl same ↦
+                let empty : entries e'.value.children ≡ [] = grind only (same, found', at_leaf2, n_is) in
+                subst (λ (l : List (ℕ × Pointer)). Ascends nat_cmp l) (sym empty) tt
+            | inr not_leaf ↦
+                let split : (x ≡ current.address) ⊎ (x ≢ current.address) = omega in
+                elim split [
+                  | inl same ↦
+                      let is_kids : entries e'.value.children ≡ entries kids =
+                          grind only (same, found', at_cur2, rn_is) in
+                      subst (λ (l : List (ℕ × Pointer)). Ascends nat_cmp l) (sym is_kids) alters.0.1.ascends
+                  | inr not_cur ↦ sorted x e' (sym (others x not_leaf not_cur) ∙ found')
+                ]
+          ])
+      , wrote_list ms1 ms2 current ro rn w (grind only (ro_is, rn_is)) first order
+          (added_list ms ms1 leaf n a first order list)
+      , leaf_thread h h2 current leaf ce ce' le b leaf_in word_leaf shape.0 order threaded
+      , ( same_length
+        , λ j p at_j.
+            let (e, v', found, has_value, entry_j) = each j p at_j in
+            let (e', found', same_value, same_key) = kept p.address e found in
+            (e', v', found', same_value ∙ has_value, grind only (entry_j, same_key)) )
+      , ascending
+      , grind only (is_word, prefix_is, n_is)
+      , (λ e found'. grind only (found', at_leaf2, n_is, value_is))
+      , elim place [
+          | inl lacks ↦ lacks
+          | inr below_current ↦
+              lacks_if h key order es word (same_length, each)
+                (λ x e found has_key _.
+                  let (m, at) = below_current x e found has_key in
+                  seek_none h root key shape sorted current word remaining b c_found is_word rem_first ce.value
+                    (λ e2 found2. grind only (found2, at_cur)) missed x e found has_key m at)
+        ] )
+
+  -- ---- The key leaves an edge part of the way along: a split
+
+  pub split_put : (root first : Pointer) (ms ms1 ms2 ms3 ms4 ms5 : List (Entry (Node Links (TreeNode V))))
+      (current child upper : Pointer) (b adopted common : ℕ) (whole : Bool) (word remaining : List ℕ)
+      (n ro2 rn2 ro3 rn3 ro4 rn4 ro5 rn5 : Node Links (TreeNode V)) (l2 l3 l4 l5 : Links) (v2 v3 v4 v5 : TreeNode V)
+      (kids2 kids5 : List (ℕ × Pointer)) (upper_value : Option V) (common_prefix suffix : List ℕ) (v : V)
+      (es : Entries V)
+      → AreApart ms → Seeks root first ms es current word remaining
+      → Found (heap ms) current → ChildOk (heap ms) current.address b child
+      → ((e : Entry (TreeNode V)) → heap ms current.address ≡ some e → Member (entries e.value.children) (b, child))
+      → Added ms ms1 upper n → n.value ≡ fresh upper_value common_prefix current
+      → Wrote ms1 ms2 upper ro2 rn2 → ro2 ≡ record { links = l2; value = v2 }
+      → rn2 ≡ record {
+          links = l2;
+          value = record { value = v2.value; prefix = v2.prefix; parent = v2.parent; children = kids2 };
+        }
+      → Alters nat_cmp v2.children kids2 (nat_cmp adopted) (some (adopted, child)) (some child)
+      → Wrote ms2 ms3 child ro3 rn3 → ro3 ≡ record { links = l3; value = v3 }
+      → rn3 ≡ record {
+          links = l3;
+          value = record { value = v3.value; prefix = suffix; parent = v3.parent; children = v3.children };
+        }
+      → Wrote ms3 ms4 child ro4 rn4 → ro4 ≡ record { links = l4; value = v4 }
+      → rn4 ≡ record {
+          links = l4;
+          value = record { value = v4.value; prefix = v4.prefix; parent = upper; children = v4.children };
+        }
+      → Wrote ms4 ms5 current ro5 rn5 → ro5 ≡ record { links = l5; value = v5 }
+      → rn5 ≡ record {
+          links = l5;
+          value = record { value = v5.value; prefix = v5.prefix; parent = v5.parent; children = kids5 };
+        }
+      → Alters nat_cmp v5.children kids5 (nat_cmp b) (some (b, upper)) (some upper)
+      → ((e : Entry (TreeNode V)) → heap ms child.address ≡ some e
+        → (common_prefix ≡ take common e.value.prefix) × (suffix ≡ drop common e.value.prefix)
+          × (get_elem? e.value.prefix common ≡ some adopted))
+      → 0 < common
+      → get_elem? remaining 0 ≡ some b
+      → (value : TreeNode V) → Reads (heap ms) current value
+      → lookup (nat_cmp b) (entries value.children) ≡ some child
+      → ((e : Entry (TreeNode V)) → heap ms child.address ≡ some e
+        → take common remaining ≡ take common e.value.prefix)
+      → ((e : Entry (TreeNode V)) → heap ms child.address ≡ some e
+        → (rest : List ℕ) → remaining ≡ e.value.prefix ++ rest → ⊥)
+      → (whole ≡ true → (upper_value ≡ some v) × (common ≡ length remaining))
+      → (whole ≡ false → upper_value ≡ none)
+      → (whole ≡ true → Awaits root first ms5 upper es word v)
+        × (whole ≡ false → Seeks root first ms5 es upper word (drop common remaining) × Lacks word es)
+  split_put root first ms ms1 ms2 ms3 ms4 ms5 current child upper b adopted common whole word remaining
+      n ro2 rn2 ro3 rn3 ro4 rn4 ro5 rn5 l2 l3 l4 l5 v2 v3 v4 v5 kids2 kids5 upper_value common_prefix suffix v es
+      apart
+      (key, order, shape, root_key, bare, sorted, list, threaded, (same_length, each), ascending, is_word, place)
+      (ce, at_cur, c_is) (che, at_child, ch_is, ch_parent, ch_first) member a n_is w2 ro2_is rn2_is alters2 w3 ro3_is
+      rn3_is w4 ro4_is rn4_is w5 ro5_is rn5_is alters5 edges some_common at_first value read got same_start
+      not_start if_whole if_not =
+      let h = heap ms in
+      let h5 = heap ms5 in
+      let (_, apart1, real_upper, fresh_upper) = a in
+      let apart2 = wrote_apart ms1 ms2 upper ro2 rn2 apart1 w2 in
+      let apart3 = wrote_apart ms2 ms3 child ro3 rn3 apart2 w3 in
+      let apart4 = wrote_apart ms3 ms4 child ro4 rn4 apart3 w4 in
+      let one = added_heap ms ms1 upper n a in
+      let two = wrote_heap ms1 ms2 upper ro2 rn2 apart1 w2 in
+      let three = wrote_heap ms2 ms3 child ro3 rn3 apart2 w3 in
+      let four = wrote_heap ms3 ms4 child ro4 rn4 apart3 w4 in
+      let five = wrote_heap ms4 ms5 current ro5 rn5 apart4 w5 in
+      let upper_child : upper.address ≢ child.address = grind only (fresh_upper, at_child) in
+      let upper_cur : upper.address ≢ current.address = grind only (fresh_upper, at_cur) in
+      let child_cur : child.address ≢ current.address =
+          λ same. no_self_parent h root key shape child.address che at_child (grind only (ch_parent, same)) in
+      let old2 = wrote_old ms1 ms2 upper ro2 rn2 apart1 w2 in
+      let old3 = wrote_old ms2 ms3 child ro3 rn3 apart2 w3 in
+      let old4 = wrote_old ms3 ms4 child ro4 rn4 apart3 w4 in
+      let old5 = wrote_old ms4 ms5 current ro5 rn5 apart4 w5 in
+      let v2_is : v2 ≡ fresh upper_value common_prefix current =
+          grind only (old2, one upper.address, ro2_is, n_is) in
+      let che_is : che ≡ entry child v3 =
+          grind only (old3, two child.address, one child.address, upper_child, at_child, ro3_is) in
+      let v4_is : v4 ≡ record { value = v3.value; prefix = suffix; parent = v3.parent; children = v3.children } =
+          grind only (old4, three child.address, ro4_is, rn3_is) in
+      let ce_is : ce ≡ entry current v5 =
+          grind only
+            ( old5, four current.address, three current.address, two current.address, one current.address
+            , upper_cur, child_cur, at_cur, ro5_is ) in
+      let ue = entry upper rn2.value in
+      let che' = entry child rn4.value in
+      let ce' = entry current rn5.value in
+      let (prefix_is, suffix_is, at_common) = edges che at_child in
+      let lone : entries kids2 ≡ [ (adopted, child) ] = grind only (alters2.1, v2_is) in
+      let put = put_in v5.children kids5 b upper alters5 in
+      let old_kids : entries v5.children ≡ entries ce.value.children = grind only ce_is in
+      let new_kids : entries kids5 ≡ entries ce'.value.children = grind only rn5_is in
+      let at_upper5 : h5 upper.address ≡ some ue =
+          grind only
+            ( five upper.address, four upper.address, three upper.address, two upper.address, upper_child
+            , upper_cur ) in
+      let at_child5 : h5 child.address ≡ some che' = grind only (five child.address, four child.address, child_cur) in
+      let at_cur5 : h5 current.address ≡ some ce' = grind only (five current.address) in
+      let others : (x : ℕ) → x ≢ upper.address → x ≢ child.address → x ≢ current.address → h5 x ≡ h x =
+          λ x not_upper not_child not_cur.
+            grind only (five x, four x, three x, two x, one x, not_upper, not_child, not_cur) in
+      let split_in : SplitIn h h5 current child upper ce ce' che che' ue b adopted common =
+          ( (at_cur, c_is)
+          , (at_child, ch_is, ch_parent, ch_first, member ce at_cur)
+          , (fresh_upper, real_upper)
+          , ( at_upper5
+            , refl
+            , grind only (rn2_is, v2_is)
+            , grind only (rn2_is, v2_is, prefix_is)
+            , grind only (rn2_is, lone) )
+          , ( at_child5
+            , refl
+            , grind only (rn4_is, v4_is, che_is)
+            , grind only (rn4_is, v4_is, suffix_is)
+            , grind only rn4_is
+            , grind only (rn4_is, v4_is, che_is) )
+          , ( at_cur5
+            , refl
+            , grind only (rn5_is, ce_is)
+            , grind only (rn5_is, ce_is)
+            , grind only (rn5_is, ce_is)
+            , subst (λ (x : List (ℕ × Pointer)). PutIn x (entries ce'.value.children) b upper) old_kids
+                (subst (λ (x : List (ℕ × Pointer)). PutIn (entries v5.children) x b upper) new_kids put) )
+          , (some_common, at_common)
+          , others ) in
+      let key' : ℕ → List ℕ = λ x. cond (eqb x upper.address) (key current.address ++ ue.value.prefix) (key x) in
+      let shape5 : IsShape h5 root key' =
+          split_shape h h5 root key current child upper ce ce' che che' ue b adopted common shape split_in in
+      let (threaded5, out5) =
+          split_threaded h h5 current child upper ce ce' che che' ue b adopted common split_in shape.0 order
+            threaded in
+      let list5 =
+          wrote_list ms4 ms5 current ro5 rn5 w5 (grind only (ro5_is, rn5_is)) first order
+            (wrote_list ms3 ms4 child ro4 rn4 w4 (grind only (ro4_is, rn4_is)) first order
+              (wrote_list ms2 ms3 child ro3 rn3 w3 (grind only (ro3_is, rn3_is)) first order
+                (wrote_list ms1 ms2 upper ro2 rn2 w2 (grind only (ro2_is, rn2_is)) first order
+                  (added_list ms ms1 upper n a first order list)))) in
+      let upper_has : ue.value.value ≡ upper_value = grind only (rn2_is, v2_is) in
+      let upper_kids : entries ue.value.children ≡ [ (adopted, child) ] = grind only (rn2_is, lone) in
+      let kept : (x : ℕ) (e : Entry (TreeNode V)) → h x ≡ some e
+          → (e' : Entry (TreeNode V)) × (h5 x ≡ some e') × (e'.value.value ≡ e.value.value) × (key' x ≡ key x) =
+          λ x e found.
+            let not_upper : x ≢ upper.address = λ same. absurd (grind only (same, found, fresh_upper)) in
+            let at_child_split : (x ≡ child.address) ⊎ (x ≢ child.address) = omega in
+            elim at_child_split [
+              | inl same ↦
+                  ( che'
+                  , grind only (same, at_child5)
+                  , grind only (same, found, at_child, rn4_is, v4_is, che_is)
+                  , grind only not_upper )
+              | inr not_child ↦
+                  let at_cur_split : (x ≡ current.address) ⊎ (x ≢ current.address) = omega in
+                  elim at_cur_split [
+                    | inl same ↦
+                        ( ce'
+                        , grind only (same, at_cur5)
+                        , grind only (same, found, at_cur, rn5_is, ce_is)
+                        , grind only not_upper )
+                    | inr not_cur ↦ (e, others x not_upper not_child not_cur ∙ found, refl, grind only not_upper)
+                  ]
+            ] in
+      let (_, (re, r_found, _, _), _) = shape in
+      let (re2, r_found2, r_value, r_key) = kept root.address re r_found in
+      let bare5 : IsBare h5 root =
+          λ re' found'.
+            let (_, (_, _, _, r_parent), _) = shape in
+            let c_real = found_real h root key shape current.address ce at_cur in
+            let not_upper : root.address ≢ upper.address = λ same. absurd (grind only (same, r_found, fresh_upper)) in
+            let not_child : root.address ≢ child.address =
+                λ same. c_real (grind only (same, r_found, at_child, r_parent, ch_parent)) in
+            let split : (root.address ≡ current.address) ⊎ (root.address ≢ current.address) = omega in
+            elim split [
+              | inl same ↦
+                  let was = bare ce (ap (λ (x : ℕ). h x) same ∙ at_cur) in
+                  ( grind only (same, found', at_cur5, ce_is, rn5_is, was.0)
+                  , grind only (same, found', at_cur5, ce_is, rn5_is, was.1) )
+              | inr other ↦ bare re' (sym (others root.address not_upper not_child other) ∙ found')
+            ] in
+      let sorted5 : AreSorted h5 =
+          λ x e' found'.
+            let at_upper_split : (x ≡ upper.address) ⊎ (x ≢ upper.address) = omega in
+            elim at_upper_split [
+              | inl same ↦
+                  let is_one : entries e'.value.children ≡ [ (adopted, child) ] =
+                      grind only (same, found', at_upper5, upper_kids) in
+                  subst (λ (l : List (ℕ × Pointer)). Ascends nat_cmp l) (sym is_one) (tt, tt)
+              | inr not_upper ↦
+                  let at_child_split : (x ≡ child.address) ⊎ (x ≢ child.address) = omega in
+                  elim at_child_split [
+                    | inl same ↦
+                        let same_kids : entries e'.value.children ≡ entries che.value.children =
+                            grind only (same, found', at_child5, rn4_is, v4_is, che_is) in
+                        subst (λ (l : List (ℕ × Pointer)). Ascends nat_cmp l) (sym same_kids)
+                          (sorted child.address che at_child)
+                    | inr not_child ↦
+                        let at_cur_split : (x ≡ current.address) ⊎ (x ≢ current.address) = omega in
+                        elim at_cur_split [
+                          | inl same ↦
+                              let is_kids : entries e'.value.children ≡ entries kids5 =
+                                  grind only (same, found', at_cur5, rn5_is) in
+                              subst (λ (l : List (ℕ × Pointer)). Ascends nat_cmp l) (sym is_kids)
+                                alters5.0.1.ascends
+                          | inr not_cur ↦ sorted x e' (sym (others x not_upper not_child not_cur) ∙ found')
+                        ]
+                  ]
+            ] in
+      let listed5 : Listed h5 key' order es =
+          ( same_length
+          , λ j p at_j.
+              let (e, v', found, has_value, entry_j) = each j p at_j in
+              let (e', found', same_value, same_key) = kept p.address e found in
+              (e', v', found', same_value ∙ has_value, grind only (entry_j, same_key)) ) in
+      let c_found : Found h current = (ce, at_cur, c_is) in
+      let lacks : Lacks word es =
+          elim place [
+            | inl known ↦ known
+            | inr below_current ↦
+                lacks_if h key order es word (same_length, each)
+                  (λ x e found has_key _.
+                    let (m, at) = below_current x e found has_key in
+                    let (_, qe, rest, q_found, _, left, _) =
+                        seek_child h root key shape sorted current word remaining b c_found is_word at_first value
+                          read child got x e found has_key m at in
+                    not_start qe q_found rest left)
+          ] in
+      let upper_key : key' upper.address ≡ key current.address ++ take common remaining =
+          grind only (rn2_is, v2_is, prefix_is, same_start che at_child) in
+      ( λ is_whole.
+          let (value_is, all) = if_whole is_whole in
+          let word_upper : ue.value.value ≢ none = grind only (upper_has, value_is) in
+          ( key', order, shape5, r_key ∙ root_key, bare5, sorted5, list5
+          , (threaded5, out5, (ue, at_upper5, refl, word_upper))
+          , listed5
+          , ascending
+          , grind only (upper_key, is_word, all, take_whole remaining)
+          , (λ e found'. grind only (found', at_upper5, upper_has, value_is))
+          , lacks )
+      , λ not_whole.
+          let wordless : ue.value.value ≡ none = grind only (upper_has, if_not not_whole) in
+          ( ( key', order, shape5, r_key ∙ root_key, bare5, sorted5, list5
+            , ( threaded5.0
+              , λ x e' found' word_x real.
+                  let split : (x ≡ upper.address) ⊎ (x ≢ upper.address) = omega in
+                  elim split [
+                    | inl same ↦ absurd (word_x (grind only (same, found', at_upper5, wordless)))
+                    | inr other ↦ threaded5.1 x e' found' word_x other
+                  ] )
+            , listed5
+            , ascending
+            , grind only
+                ( upper_key, is_word, take_drop remaining common
+                , append_assoc (key current.address) (take common remaining) (drop common remaining) )
+            , inl lacks )
+          , lacks ) )
+
+  -- ---- The loop's state
+
+  -- The loop's state, said of the values that a way through the loop's body left.
+  pub moved_put : (root first0 : Pointer) (ms0 : List (Entry (Node Links (TreeNode V)))) (word : List ℕ) (v : V)
+      (first first' : Pointer) (ms ms' : List (Entry (Node Links (TreeNode V))))
+      (current current' : Pointer) (value value' : Option V) (inserted inserted' : Pointer)
+      (remaining remaining' : List ℕ)
+      → first ≡ first' → ms ≡ ms' → current ≡ current' → value ≡ value' → inserted ≡ inserted'
+      → remaining ≡ remaining'
+      → IsPutting root first0 first' ms0 ms' current' value' inserted' word remaining' v
+      → IsPutting root first0 first ms0 ms current value inserted word remaining v
+  moved_put root first0 ms0 word v first first' ms ms' current current' value value' inserted inserted' remaining
+      remaining' a b c d e f state =
+      subst (λ (x : Pointer). IsPutting root first0 x ms0 ms current value inserted word remaining v) (sym a)
+        (subst (λ (x : List (Entry (Node Links (TreeNode V)))).
+            IsPutting root first0 first' ms0 x current value inserted word remaining v) (sym b)
+          (subst (λ (x : Pointer). IsPutting root first0 first' ms0 ms' x value inserted word remaining v) (sym c)
+            (subst (λ (x : Option V). IsPutting root first0 first' ms0 ms' current' x inserted word remaining v)
+              (sym d)
+              (subst (λ (x : Pointer). IsPutting root first0 first' ms0 ms' current' value' x word remaining v)
+                (sym e)
+                (subst (λ (x : List ℕ). IsPutting root first0 first' ms0 ms' current' value' inserted' word x v)
+                  (sym f) state)))))
+
+  pub awaits_lacks : (root first : Pointer) (ms : List (Entry (Node Links (TreeNode V)))) (node : Pointer)
+      (es : Entries V) (word : List ℕ) (v : V) → Awaits root first ms node es word v → Lacks word es
+  awaits_lacks root first ms node es word v (_, _, _, _, _, _, _, _, _, _, _, _, lacks) = lacks
+
+  -- While a byte of the key is left, the key is not empty.
+  pub word_has : (root first : Pointer) (ms : List (Entry (Node Links (TreeNode V)))) (es : Entries V)
+      (current : Pointer) (word remaining : List ℕ) (b : ℕ)
+      → Seeks root first ms es current word remaining → get_elem? remaining 0 ≡ some b → word ≢ []
+  word_has root first ms es current word remaining b (key, _, _, _, _, _, _, _, _, _, is_word, _) at_first empty =
+      absurd (grind only (lengths, is_word, empty, at_bound remaining 0 at_first))
+
+  -- ---- When the loop ends
+
+  -- Nothing was put in: the key is empty or was there already, and the entries are as they were.
+  pub ended_out : (root first0 first : Pointer) (ms0 ms : List (Entry (Node Links (TreeNode V))))
+      (current : Pointer) (value : Option V) (inserted : Pointer) (word remaining : List ℕ) (v : V)
+      → IsPutting root first0 first ms0 ms current value inserted word remaining v
+      → remaining ≡ [] → inserted.address ≡ 0
+      → (es : Entries V) → Stands root first0 ms0 es
+      → Stands root first ms (added word v es) × (adds word es ≡ false)
+  ended_out root first0 first ms0 ms current value inserted word remaining v putting empty null es stands =
+      elim (putting es stands) [
+        | inl looking ↦
+            let (_, (key, order, shape, root_key, bare, sorted, list, threaded, listed_es, ascending, _, _), ended) =
+                looking in
+            let (same, told) = added_same es word v ascending (ended empty).1 in
+            ( subst (λ (l : Entries V). Stands root first ms l) (sym same)
+                (key, order, shape, root_key, bare, sorted, list, threaded, listed_es, ascending)
+            , told )
+        | inr done ↦ absurd (done.0 null)
+      ]
+
+  -- The entry was put in.
+  pub ended_in : (root first0 first : Pointer) (ms0 ms : List (Entry (Node Links (TreeNode V))))
+      (current : Pointer) (value : Option V) (inserted : Pointer) (word remaining : List ℕ) (v : V)
+      → IsPutting root first0 first ms0 ms current value inserted word remaining v
+      → remaining ≡ [] → inserted.address ≢ 0
+      → (es : Entries V) → Stands root first0 ms0 es
+      → Stands root first ms (added word v es) × (adds word es ≡ true)
+  ended_in root first0 first ms0 ms current value inserted word remaining v putting empty real es stands =
+      elim (putting es stands) [
+        | inl looking ↦ absurd (real (looking.2 empty).0)
+        | inr done ↦
+            let (_, _, stands', lacks, has_byte) = done in
+            let (same, told) = added_new es word v has_byte lacks in
+            (subst (λ (l : Entries V). Stands root first ms l) (sym same) stands', told)
+      ]
+
+  -- ---- `insert`, which makes the root again if the tree was cleared
+
+  pub stands_as : (root root' first : Pointer) (ms ms' : List (Entry (Node Links (TreeNode V)))) (es es' : Entries V)
+      → root ≡ root' → ms ≡ ms' → es ≡ es' → Stands root' first ms' es' → Stands root first ms es
+  stands_as root root' first ms ms' es es' a b c stands =
+      subst (λ (x : Pointer). Stands x first ms es) (sym a)
+        (subst (λ (x : List (Entry (Node Links (TreeNode V)))). Stands root' first x es) (sym b)
+          (subst (λ (x : Entries V). Stands root' first ms' x) (sym c) stands))

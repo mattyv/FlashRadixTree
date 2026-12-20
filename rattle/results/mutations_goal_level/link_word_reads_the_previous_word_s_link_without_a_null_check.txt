@@ -1,0 +1,51 @@
+MUTATION: link_word: reads the previous word's link without a null check
+--- replaced:
+    let prev = prev_word_node(nodes, node);
+
+--- with:
+    let prev = prev_word_node(nodes, node);
+    let _next = nodes.get_at(prev).links.next;
+
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8204 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8345 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 0s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:7:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 151 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `link_word` has goals that its tactic doesn't prove
+   --> flash_radix_tree/src/lib.rt:168:1
+    |
+168 | fn link_word<V>(nodes: &mut Blocks<Node<Links, TreeNode<V>>>, first_word: &mut Address, node: Address)
+    | ^
+      this-call : ThisCall
+      args : { nodes : MutValue (Blocks-Value (Node-Value Links-Value (TreeNode-Value generics.V.Value))); first_word : MutValue PointerValue; node : PointerValue; }
+      requires : ⟦apart : specs.apart.AreApart nodes.old; shaped : specs.tree.Shaped (specs.tree.heap nodes.old); full : specs.tree.AreFull (specs.tree.heap nodes.old) 0; listed : (order : List specs.words.Pointer) × specs.words.WordList nodes.old first_word.old order × specs.tree.CanThread (specs.tree.heap nodes.old) order node⟧ where nodes = args.nodes, first_word = args.first_word, node = args.node
+      prev_word_node-prev : { result : PointerValue; ensures : { value : ⟦specs.tree.IsWordBefore (specs.tree.heap nodes.now) node result⟧ where nodes = { now = args.nodes.old; }, node = args.node, result = prev_word_node-prev.result; }; }
+    goal get_at-_next-requires-clause-held, line 186 : ⟦(index : ℕ) × specs.linked.IsAt self.now index at⟧ where self = { now = args.nodes.old; }, at = prev_word_node-prev.result
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.flash_radix_tree.crate.needs use link_word-get_at-_next-requires-clause-held-goal
+      from Rattle.std.contracts use collections-btree_map-BTreeMap-read-Hidden
+      from Rattle.edge.contracts use Edge-read-Hidden
+      pub link_word-get_at-_next-requires-clause-held {𝓁} : ⦃the-collections-btree_map-BTreeMap-read : collections-btree_map-BTreeMap-read-Hidden {𝓁}⦄ → ⦃the-Edge-read : Edge-read-Hidden {𝓁}⦄ → link_word-get_at-_next-requires-clause-held-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      link_word-get_at-_next-requires-clause-held generics known = grind_qf
+
+found 1 error
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.029s, Critical Path: 6.03s
+INFO: 8 processes: 77 action cache hit, 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

@@ -1,0 +1,66 @@
+MUTATION: NEGATIVE Represents without the root having no value
+--- replaced:
+      × ((re : Entry (TreeNode V)) → heap ms root.address ≡ some re → re.value.value ≡ none)
+      × AreSorted (heap ms)
+      × WordList
+--- with:
+      × AreSorted (heap ms)
+      × WordList
+--- build output:
+OpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+Analyzing: target //flash_radix_tree:flash_radix_tree (5 packages loaded, 6 targets configured)
+
+Analyzing: target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8207 targets configured)
+
+INFO: Analyzed target //flash_radix_tree:flash_radix_tree (176 packages loaded, 8348 targets configured).
+[74 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree.tests
+[84 / 86] [Prepa] Checking the theorem of //flash_radix_tree:flash_radix_tree
+[84 / 86] Checking the theorem of //flash_radix_tree:flash_radix_tree; 1s processwrapper-sandbox
+ERROR: <repo>/rattle/flash_radix_tree/BUILD.bazel:6:15: Checking the theorem of //flash_radix_tree:flash_radix_tree failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //flash_radix_tree:flash_radix_tree) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name flash_radix_tree --output bazel-out/k8-fastbuild/bin/flash_radix_tree/flash_radix_tree.theorem --threads 12 --logic-hashes ... (remaining 155 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: this tuple pattern has 10 components, but `Stands known.args.self.now.root known.args.self.now.first_word known.args.self.now.nodes es` has 9; write a tuple pattern of 9 components
+    --> flash_radix_tree/proofs/Tree.antt:2247:16
+     |
+2247 |         | inr (key, order, shape, empty, bare, sorted, words, threaded, listed_es, ascending) ↦
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use Stands)
+
+error: this tuple pattern has 10 components, but `Stands known.args.self.now.root known.args.self.now.first_word known.args.self.now.nodes es` has 9; write a tuple pattern of 9 components
+    --> flash_radix_tree/proofs/Tree.antt:2279:16
+     |
+2279 |         | inr (key, order, shape, empty, bare, sorted, words, threaded, listed_es, ascending) ↦
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use Stands)
+
+error: this tuple pattern has 10 components, but `Stands known.args.self.now.root known.args.self.now.first_word known.args.self.now.nodes es` has 9; write a tuple pattern of 9 components
+    --> flash_radix_tree/proofs/Tree.antt:2322:16
+     |
+2322 |         | inr (key, order, shape, empty, bare, sorted, words, threaded, listed_es, ascending) ↦
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use Stands)
+
+error: this tuple pattern has 10 components, but `Stands known.args.self.now.root known.args.self.now.first_word known.args.self.now.nodes es` has 9; write a tuple pattern of 9 components
+    --> flash_radix_tree/proofs/Tree.antt:2372:16
+     |
+2372 |         | inr (key, order, shape, empty, bare, sorted, words, threaded, listed_es, ascending) ↦
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use Stands)
+
+error: this tuple pattern has 10 components, but `Stands known.args.self.now.root known.args.self.now.first_word known.args.self.now.nodes es` has 9; write a tuple pattern of 9 components
+    --> flash_radix_tree/proofs/Tree.antt:2435:16
+     |
+2435 |         | inr (key, order, shape, empty, bare, sorted, words, threaded, listed_es, ascending) ↦
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      (to paste this, add: from Rattle.flash_radix_tree.specs.Tree use Stands)
+
+found 5 errors
+Target //flash_radix_tree:flash_radix_tree failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 9.230s, Critical Path: 6.23s
+INFO: 4 processes: 81 action cache hit, 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully
