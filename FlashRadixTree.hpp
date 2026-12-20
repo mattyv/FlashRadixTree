@@ -125,33 +125,6 @@ private:
         : isEndOfWord(isEndOfWord), value(std::move(value)), prefix(std::move(prefix)), parent(parent)
         {};
         
-        //move and move assignment
-        FlashRadixTreeNodeBase(FlashRadixTreeNodeBase&& other) noexcept
-        {
-            isEndOfWord = other.isEndOfWord;
-            value = std::move(other.value);
-            prefix = std::move(other.prefix);
-            deleted = other.deleted;
-            next = other.next;
-            prev = other.prev;
-            other.next = nullptr;
-            other.prev = nullptr;
-        }
-        FlashRadixTreeNodeBase& operator=(FlashRadixTreeNodeBase&& other) noexcept
-        {
-            if(this != &other)
-            {
-                isEndOfWord = other.isEndOfWord;
-                value = std::move(other.value);
-                prefix = std::move(other.prefix);
-                deleted = other.deleted;
-                next = other.next;
-                prev = other.prev;
-                other.next = nullptr;
-                other.prev = nullptr;
-            }
-            return *this;
-        }
         bool constexpr operator==(const FlashRadixTreeNodeBase& other) const
         {
             return (isEndOfWord == other.isEndOfWord)
@@ -179,25 +152,6 @@ private:
             return fullKey.value();
         }
         
-        void setDeleted()  noexcept
-        {
-            deleted = true;
-        }
-        
-        //must be called when this node's prefix or ancestry changes (e.g. it absorbs its only child)
-        void invalidateFullKey() noexcept
-        {
-            fullKey.reset();
-        }
-        
-        void clear()
-        {
-            isEndOfWord = false;
-            value = Value();
-            prefix = Key();
-            deleted = false;
-        }
-        
         bool isEndOfWord = false;
         Value value = Value();
         Key prefix = Key();
@@ -206,7 +160,8 @@ private:
         Parent* prev = nullptr;
         Parent* parent = nullptr;
     private:
-        mutable std::optional<std::string> fullKey;
+        //the cache is never stale: erase merges nodes without changing the key of any node which survives
+        mutable std::optional<std::basic_string<typename Key::value_type, typename Key::traits_type>> fullKey;
     };
     
     class FlashRadixTreeNode : public FlashRadixTreeNodeBase<FlashRadixTreeNode> {
@@ -231,28 +186,6 @@ private:
         
         FlashRadixTreeNode() = default;
         ~FlashRadixTreeNode() = default;
-        FlashRadixTreeNode( FlashRadixTreeNode&& other) noexcept
-        : BaseType(std::move(other))
-        {
-            children = std::move(other.children);
-        }
-        //operators
-        FlashRadixTreeNode& operator=(const FlashRadixTreeNode& ) = delete;
-        FlashRadixTreeNode& operator=(FlashRadixTreeNode&& other) noexcept
-        {
-            if(this != &other)
-            {
-                BaseType::operator=(std::move(other));
-                children = std::move(other.children);
-            }
-            return *this;
-        }
-
-        void clear()
-        {
-            children.clear();
-            FlashRadixTreeNodeBase<FlashRadixTreeNode>::clear();
-        }
     };
     
 public:
@@ -312,19 +245,28 @@ private:
         // Default copy assignment operator - used for same type
         XFlashRadixTreeIterator& operator=(const XFlashRadixTreeIterator& other) noexcept = default;
 
+        // An iterator converts to a const_iterator of the same direction
+        template<IteratorConstness OtherConstness>
+        requires (constness == IteratorConstness::CONST && OtherConstness == IteratorConstness::NON_CONST)
+        XFlashRadixTreeIterator(const XFlashRadixTreeIterator<Direction, OtherConstness>& other) noexcept
+        : _node(other._node), _tree(other._tree), _end(other._end)
+        {}
+        
         // Prevent cross-direction copying and assignment using a deleted function template
-        template<IteratorDirection OtherDirection>
-        XFlashRadixTreeIterator(const XFlashRadixTreeIterator<OtherDirection>&) = delete;
+        template<IteratorDirection OtherDirection, IteratorConstness OtherConstness>
+        requires (OtherDirection != Direction)
+        XFlashRadixTreeIterator(const XFlashRadixTreeIterator<OtherDirection, OtherConstness>&) = delete;
        
-        template<IteratorDirection OtherDirection>
-        XFlashRadixTreeIterator& operator=(const XFlashRadixTreeIterator<OtherDirection>&) = delete;
+        template<IteratorDirection OtherDirection, IteratorConstness OtherConstness>
+        requires (OtherDirection != Direction)
+        XFlashRadixTreeIterator& operator=(const XFlashRadixTreeIterator<OtherDirection, OtherConstness>&) = delete;
         
         //converter functions to convert form forward to reverse and vice versa
         auto get_other_direction() const  noexcept {
             if constexpr (Direction == IteratorDirection::FORWARD) {
-                return XFlashRadixTreeIterator<IteratorDirection::REVERSE>(_node, _tree);
+                return XFlashRadixTreeIterator<IteratorDirection::REVERSE, constness>(_node, _tree);
             } else {
-                return XFlashRadixTreeIterator<IteratorDirection::FORWARD>(_node, _tree);
+                return XFlashRadixTreeIterator<IteratorDirection::FORWARD, constness>(_node, _tree);
             }
         }
 
@@ -388,10 +330,11 @@ private:
             return tmp;
         }
         
+        //Equality is by node, not by tree, so an iterator stays equal to the one the tree it was moved to gives for the
+        //same element. (No member operator!=: C++20 derives it, and a member one would stop it also trying the reversed
+        //operands, which iterator == const_iterator needs.)
         bool operator==(const XFlashRadixTreeIterator& other) const
         {
-            if(_tree != other._tree)
-                return false;
             if(_end && other._end)
                 return true;
             if(_node == nullptr && other._node == nullptr)
@@ -400,20 +343,16 @@ private:
                 return false;
             return _node == other._node; //identity: distinct nodes can have equal prefixes
         }
-        bool operator!=(const XFlashRadixTreeIterator& other) const
-        {
-            return !(*this == other);
-        }
-        
-        constexpr value_type_pointer operator->()
+        constexpr value_type_pointer operator->() const
         {
             return _node;
         }
-        constexpr value_type_reference operator*()
+        constexpr value_type_reference operator*() const
         {
             return *_node;
         }
         friend class FlashRadixTree;
+        template<IteratorDirection, IteratorConstness> friend class XFlashRadixTreeIterator;
     };
 public:
     
@@ -437,9 +376,9 @@ private:
     size_type _size = 0;
 public:
     
+    //The root is created by the first insert, so constructing a tree does not allocate
     FlashRadixTree(const Allocator& alloc = Allocator())  noexcept
-    : _nodeAllocator(alloc),
-    _root(make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator))
+    : _nodeAllocator(alloc)
     {
     }
     ~FlashRadixTree() {
@@ -627,11 +566,35 @@ public:
     
     //delete all items non recursively
     void clear()  {
-        if(_root != nullptr)
-            _root->clear();
-        _root = nullptr;
+        //The nodes still to be freed are threaded through their 'next' pointers (nothing uses the list of words once it
+        //is dropped), so a deep tree does not recurse through the destructors of its nodes, and nothing is allocated.
+        //A node with children goes back on the list below its children, which are taken out of its map, so it is freed
+        //after them (and does not free them in turn), in the order the destructors would have.
+        //Reset first, so that a value's destructor which calls back into the tree sees a valid empty tree.
         _size = 0;
         _firstWord = nullptr;
+        FlashRadixTreeNode* pending = _root.release();
+        if(pending != nullptr)
+            pending->next = nullptr;
+        while(pending != nullptr)
+        {
+            FlashRadixTreeNode* node = pending;
+            pending = node->next;
+            if(node->children.empty())
+            {
+                _root.get_deleter()(node);
+                continue;
+            }
+            node->next = pending;
+            FlashRadixTreeNode** link = &pending;
+            for(auto& child : node->children)
+            {
+                *link = child.second.release();
+                link = &(*link)->next;
+            }
+            *link = node;
+            node->children.clear();
+        }
     }
         
 private:
@@ -644,6 +607,9 @@ private:
         //string_view keys only: the old child's prefix view, for the undo. (A string is restored from the split node.)
         std::conditional_t<IsBasicStringView<Key>, Key, char> splitEdge{};
         typename Key::value_type splitEdgeKey = typename Key::value_type();
+        
+        if (key.empty())
+            return nullptr; //an empty key is not stored (and must not make the root)
         
         if (_root == nullptr) {
             // If the root doesn't exist, create it.
@@ -681,7 +647,7 @@ private:
                         
                         // Create a new node for the common prefix (the one owning string this split needs; the old
                         // child keeps its buffer and just drops the front of its prefix below)
-                        auto newChild = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, _ownedKey(KeyView(edge).substr(0, commonPrefixLength)), std::move((lineIsWholePrefix ? std::forward<Value>(value) : Value())), lineIsWholePrefix, currentNode);
+                        auto newChild = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, _ownedKey(KeyView(edge).substr(0, commonPrefixLength)), Value(), lineIsWholePrefix, currentNode);
                         inserted = newChild.get();
                         
                         // The new node should adopt the existing child node.
@@ -714,6 +680,9 @@ private:
                             //undo can put the front back without allocating
                             childNode->prefix.erase(0, commonPrefixLength);
                         }
+                        //Nothing below can throw, so now is the time to take the caller's value
+                        if(lineIsWholePrefix)
+                            newChild->value = std::move(value);
                         adoptSlot->second = std::move(it->second);
                         childNode->parent = newChild.get();
                         
@@ -764,17 +733,18 @@ private:
                     remaining.remove_prefix(commonPrefixLength);
                 } else {
                     // No common prefix found, create a new edge for the remaining part of the key
-                    auto newNode = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, _ownedKey(remaining), std::forward<Value>(value), currentNode);
+                    auto newNode = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, _ownedKey(remaining), Value(), currentNode);
                     const auto newKey = remaining[0];
 #if defined( USE_SPLAY_TREE)
                     auto itNewNode = currentNode->children.insert(newKey, std::move(newNode));
                     inserted = itNewNode->second.get();
-                    itNewNode->second->isEndOfWord = true;
 #else
                     auto itNewNode = currentNode->children.emplace(newKey, std::move(newNode));
                     inserted = itNewNode.first->second.get();
-                    itNewNode.first->second->isEndOfWord = true;
 #endif
+                    //the caller's value is only taken once the allocation which could fail is done
+                    inserted->isEndOfWord = true;
+                    inserted->value = std::move(value);
                     _linkWord(inserted);
                     
                     
@@ -944,7 +914,7 @@ private:
         
     bool _mark_erase(const Key& key)
     {
-        auto found = get(key);
+        auto found = _findExact(key); //the key itself, whatever the match mode finds for it
         if (found == nullptr) {
             return false;
         }
@@ -998,31 +968,34 @@ private:
             return false;
         }
 
-        // Step 2: unmark the end of the word and take the node out of the linked list of words
+        // Step 2: work out which node (if any) the erase leaves with a single child and no word, as it is then merged
+        // into that child. This is the only step which allocates (it makes room in the child for the merged prefix), so it
+        // is done before anything is changed: if it throws the tree is as it was.
+        FlashRadixTreeNode* merged = nullptr;
+        if (currentNode->children.size() == 1)
+            merged = currentNode;
+        else if (currentNode->children.empty() && parentNode != _root.get() && !parentNode->isEndOfWord
+                 && parentNode->children.size() == 2)
+            merged = parentNode;
+        if (merged != nullptr)
+        {
+            FlashRadixTreeNode* survivor = _survivingChild(merged, currentNode);
+            survivor->prefix.reserve(merged->prefix.size() + survivor->prefix.size());
+        }
+        
+        // Step 3: unmark the end of the word and take the node out of the linked list of words
         _unlinkWord(currentNode);
         currentNode->isEndOfWord = false;
         --_size;
-
-        // If the current node has has more than one child then we're done
-        if (currentNode->children.size() > 1) {
-            return true;
-        }
-
-        // Step 3: Clean up the tree
+        
+        // Step 4: clean up the tree. A node with more children than one stays as it is.
         if (currentNode->children.empty())
         {
             // Remove the leaf node (this frees it, so currentNode must not be used afterwards)
             parentNode->children.erase(currentNode->prefix[0]);
-            
-            // If the parent is left with a single child and is not a word (and is not the root) we can compress
-            if (parentNode != _root.get() && !parentNode->isEndOfWord && parentNode->children.size() == 1)
-                _absorbOnlyChild(parentNode);
         }
-        else
-        {
-            // One child left, which can be merged into this node
-            _absorbOnlyChild(currentNode);
-        }
+        if (merged != nullptr)
+            _absorbOnlyChild(merged);
         return true;
     }
     
@@ -1102,36 +1075,39 @@ private:
         return node;
     }
     
-    //'node' is not a word and has exactly one child: merge the child into it (the child is freed)
-    void _absorbOnlyChild(FlashRadixTreeNode* node)
+    //the child of 'node' (which has one or two children) other than 'excluded'
+    FlashRadixTreeNode* _survivingChild(FlashRadixTreeNode* node, const FlashRadixTreeNode* excluded) const noexcept
     {
 #if defined( USE_SPLAY_TREE)
-        auto remainingChild = std::move(node->children.getMinimum()->second);
+        auto* first = node->children.getMinimum()->second.get();
+        return first != excluded ? first : node->children.getMaximum()->second.get();
 #else
-        auto remainingChild = std::move(node->children.begin()->second);
+        auto* first = node->children.begin()->second.get();
+        return first != excluded ? first : node->children.rbegin()->second.get();
 #endif
-        //the merged node takes the word list position of the child
-        if(remainingChild->isEndOfWord)
-        {
-            node->prev = remainingChild->prev;
-            node->next = remainingChild->next;
-            if(node->prev)
-                node->prev->next = node;
-            else if(_firstWord == remainingChild.get())
-                _firstWord = node;
-            if(node->next)
-                node->next->prev = node;
-        }
-        
-        node->prefix.append(remainingChild->prefix);
-        node->value = std::move(remainingChild->value);
-        node->isEndOfWord = remainingChild->isEndOfWord;
-        node->deleted = remainingChild->deleted;
-        node->children.clear(); //drops the emptied slot of the child we took (SplayTree move assignment does not free)
-        node->children = std::move(remainingChild->children); //overrride children.
-        for(auto& child : node->children)
-            child.second->parent = node;
-        node->invalidateFullKey();
+    }
+    
+    //'node' is not a word, is not the root and has exactly one child: the child takes the place of the node in the
+    //node's parent, with the node's prefix put in front of its own, and the node is freed. The child (and everything
+    //below it) stays where it is in memory, so pointers and iterators to it stay valid. The prefix has to have been
+    //reserved for the merged length (before the erase changed anything), as this must not throw.
+    void _absorbOnlyChild(FlashRadixTreeNode* node) noexcept
+    {
+        FlashRadixTreeNode* parent = node->parent;
+#if defined( USE_SPLAY_TREE)
+        auto& childSlot = node->children.getMinimum()->second;
+        auto& nodeSlot = parent->children.get(static_cast<std::make_unsigned_t<typename Key::value_type>>(node->prefix[0]))->second;
+#else
+        auto& childSlot = node->children.begin()->second;
+        auto& nodeSlot = parent->children.find(node->prefix[0])->second;
+#endif
+        //The pointers are swapped over without moving the (std::function) deleters: all the nodes of a tree free the
+        //same way. The child's slot is left empty in the node, which is freed with it.
+        FlashRadixTreeNode* child = childSlot.release();
+        child->prefix.insert(0, node->prefix); //the child keeps its place in the list of words, as the node was not a word
+        child->parent = parent;
+        nodeSlot.get_deleter()(nodeSlot.release()); //frees the node
+        nodeSlot.reset(child);
     }
     
     FlashRadixTreeNode* _getMinimum() const  noexcept
@@ -1174,7 +1150,8 @@ class FlashRadixTreeSerializer {
     
 public:
     std::string serialize(const FlashRadixTree<Key, Value, FindMode, Allocator>& tree) {
-        return serializeNode(&(*tree.getRoot()));
+        const auto root = tree.getRoot(); //there is no root until the first insert
+        return root == tree.end() ? std::string() : serializeNode(&*root);
     }
     
     std::string format(const std::string& serialized) {

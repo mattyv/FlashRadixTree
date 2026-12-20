@@ -7,6 +7,11 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <set>
+#include <type_traits>
+#if defined(__SANITIZE_ADDRESS__)
+#include <sanitizer/lsan_interface.h>
+#endif
 #include "FlashRadixTree.hpp"
 
 //custom allocator to limit construction to 1 element
@@ -369,9 +374,6 @@ bool AliasedKeyTest()
 template <class Key, MatchMode Mode>
 bool LongKeyTest()
 {
-    //(a string_view tree in Prefix mode marks the node get() finds, which can be a longer key's node when a
-    //prefix is erased, so erase is not checked for it; this is how it behaved before)
-    constexpr bool canErase = !(std::is_same_v<Key, std::string_view> && Mode == MatchMode::Prefix);
     const std::string base = "the-quick-brown-fox-jumps-over-the-lazy-dog/0123456789"; //54 bytes
     for(unsigned seed = 1; seed <= 30; ++seed)
     {
@@ -398,7 +400,7 @@ bool LongKeyTest()
             for(const auto& k : keys)
             {
                 const std::string& stored = storage.emplace_back(k);
-                if(canErase && rng() % 3 == 0)
+                if(rng() % 3 == 0)
                 {
                     const bool exists = ref.erase(k) == 1;
                     REGRESSION_CHECK(tree.erase(Key(stored)) == exists, "long key erase result");
@@ -431,7 +433,7 @@ bool LongKeyTest()
             }
         }
         //erase everything which is left
-        for(const auto& kv : canErase ? std::map<std::string, int>(ref) : std::map<std::string, int>())
+        for(const auto& kv : std::map<std::string, int>(ref))
         {
             REGRESSION_CHECK(tree.erase(Key(kv.first)), "long key final erase");
             ref.erase(kv.first);
@@ -447,6 +449,305 @@ bool LongKeyTests()
         && LongKeyTest<std::string, MatchMode::Prefix>()
         && LongKeyTest<std::string_view, MatchMode::Exact>()
         && LongKeyTest<std::string_view, MatchMode::Prefix>();
+}
+
+
+#ifdef USE_SPLAY_TREE
+//counts the nodes handed out and not yet given back, to find nodes a SplayTree has lost
+static long countedLiveNodes = 0;
+template <typename T>
+struct CountingAllocator {
+    using value_type = T;
+    CountingAllocator() = default;
+    template <class U> constexpr CountingAllocator(const CountingAllocator<U>&) noexcept {}
+    T* allocate(std::size_t n) { ++countedLiveNodes; return static_cast<T*>(::operator new(n * sizeof(T))); }
+    void deallocate(T* p, std::size_t) noexcept { --countedLiveNodes; ::operator delete(p); }
+};
+template <class T, class U>
+bool operator==(const CountingAllocator<T>&, const CountingAllocator<U>&) { return true; }
+template <class T, class U>
+bool operator!=(const CountingAllocator<T>&, const CountingAllocator<U>&) { return false; }
+
+template <class Tree>
+bool SplayMatchesSet(Tree& t, const std::set<int>& ref, const char* what)
+{
+    REGRESSION_CHECK(t.size() == ref.size(), what);
+    std::vector<int> got;
+    for(auto it = t.begin(); it != t.end(); ++it)
+    {
+        got.push_back(it->first);
+        REGRESSION_CHECK(got.size() <= ref.size(), what);
+    }
+    REGRESSION_CHECK(got == std::vector<int>(ref.begin(), ref.end()), what);
+    got.clear();
+    for(auto it = t.rbegin(); it != t.rend(); ++it)
+    {
+        got.push_back(it->first);
+        REGRESSION_CHECK(got.size() <= ref.size(), what);
+    }
+    REGRESSION_CHECK(got == std::vector<int>(ref.rbegin(), ref.rend()), what);
+    return true;
+}
+
+bool SplayTreeTests()
+{
+    //iteration visits every element, in order, whatever shape the inserts and gets left the tree in
+    for(unsigned seed = 1; seed <= 300; ++seed)
+    {
+        std::mt19937 rng(seed);
+        SplayTree<int, int> t;
+        std::set<int> ref;
+        for(size_t i = 1 + rng() % 60; i > 0; --i)
+        {
+            const int k = int(rng() % 200);
+            const bool isNew = ref.insert(k).second;
+            t.insert(k, int(k));
+            REGRESSION_CHECK(isNew || t.size() == ref.size(), "splay size after duplicate insert");
+        }
+        for(size_t i = rng() % 30; i > 0; --i)
+            t.get(int(rng() % 200));
+        REGRESSION_CHECK(SplayMatchesSet(t, ref, "splay iteration"), "splay iteration");
+        
+        //use of the tree between steps of an iterator (the iterator's node is then no longer the root)
+        auto it = t.begin();
+        for(auto expect = ref.begin(); expect != ref.end(); ++expect, ++it)
+        {
+            REGRESSION_CHECK(it != t.end() && it->first == *expect, "splay iterator step with gets in between");
+            t.get(int(rng() % 200));
+        }
+        REGRESSION_CHECK(it == t.end(), "splay iterator reaches end");
+        
+        //stepping back and forth
+        auto fwd = t.begin();
+        if(ref.size() > 1)
+        {
+            ++fwd;
+            --fwd;
+            REGRESSION_CHECK(fwd->first == *ref.begin(), "splay ++ then --");
+        }
+        
+        //erase
+        for(size_t i = rng() % 20; i > 0; --i)
+        {
+            const int k = int(rng() % 200);
+            t.erase(k);
+            ref.erase(k);
+        }
+        REGRESSION_CHECK(SplayMatchesSet(t, ref, "splay iteration after erase"), "splay iteration after erase");
+    }
+    
+    //iterators compare by element
+    {
+        SplayTree<int, int> t;
+        t.insert(1, int(1));
+        t.insert(2, int(2));
+        t.insert(3, int(3));
+        auto a = t.find(1);
+        auto b = t.find(3);
+        REGRESSION_CHECK(!(a == b) && a != b, "splay iterators to different elements");
+        REGRESSION_CHECK(a == t.find(1) && !(a != t.find(1)), "splay iterators to the same element");
+        REGRESSION_CHECK(t.find(7) == t.end() && a != t.end() && !(a == t.end()) && t.end() == t.end(), "splay iterators and end");
+    }
+    
+    //move assignment frees what it replaces
+    {
+        using Counted = SplayTree<int, int, CountingAllocator<int>>;
+        countedLiveNodes = 0;
+        {
+            Counted a, b;
+            for(int i = 0; i < 5; ++i)
+                a.insert(i, int(i));
+            for(int i = 10; i < 13; ++i)
+                b.insert(i, int(i));
+            a = std::move(b);
+            REGRESSION_CHECK(countedLiveNodes == 3, "splay move assignment frees the old nodes");
+            REGRESSION_CHECK(a.size() == 3 && b.size() == 0 && b.empty(), "splay move assignment sizes");
+            REGRESSION_CHECK(a.get(11) != nullptr && a.get(1) == nullptr, "splay move assignment contents");
+            b.insert(1, int(1));
+            REGRESSION_CHECK(b.size() == 1, "splay moved from tree is usable");
+            Counted& same = a;
+            a = std::move(same); //self assignment does nothing
+            REGRESSION_CHECK(a.size() == 3, "splay self move assignment");
+        }
+        REGRESSION_CHECK(countedLiveNodes == 0, "splay frees every node");
+        //the same, for LeakSanitizer to see
+        SplayTree<int, int> a, b;
+        for(int i = 0; i < 5; ++i)
+            a.insert(i, int(i));
+        b.insert(10, int(10));
+        a = std::move(b);
+#if defined(__SANITIZE_ADDRESS__)
+        REGRESSION_CHECK(__lsan_do_recoverable_leak_check() == 0, "LeakSanitizer found a leak after splay move assignment");
+#endif
+    }
+    return true;
+}
+#endif
+
+//Erasing a key must not move or free any other key's node: pointers and iterators held to the others stay valid and
+//right (ASan catches a use of freed memory). Checked for the shapes where a node merges into its only child, and for
+//random erase orders.
+template <class Key>
+bool StableAfterEraseTest()
+{
+    for(unsigned seed = 0; seed <= 40; ++seed)
+    {
+        std::mt19937 rng(seed);
+        std::deque<std::string> storage; //keeps string_view keys alive at stable addresses
+        std::vector<std::string> keys;
+        if(seed == 0)
+            keys = {"ab", "abc"}; //erasing ab merges it into abc
+        else if(seed == 1)
+            keys = {"abcdefghX", "abcdefghijklmnopqrstuvwxyz", "zz"}; //erasing the leaf merges its parent into the other child
+        else
+        {
+            for(const auto& k : RandomKeys(rng, 10 + seed, false))
+                if(std::find(keys.begin(), keys.end(), k) == keys.end())
+                    keys.push_back(k);
+        }
+        FlashRadixTree<Key, int> tree;
+        std::map<std::string, int> ref;
+        int value = 0;
+        for(const auto& k : keys)
+        {
+            REGRESSION_CHECK(tree.insert(Key(storage.emplace_back(k)), int(value)) != tree.end(), "stable erase insert");
+            ref[k] = value++;
+        }
+        using Node = typename FlashRadixTree<Key, int>::value_type;
+        std::map<std::string, std::pair<const Node*, typename FlashRadixTree<Key, int>::iterator>> held;
+        for(const auto& kv : ref)
+            held.emplace(kv.first, std::make_pair(tree.get(Key(kv.first)), tree.find(Key(kv.first))));
+        std::vector<std::string> order = keys;
+        std::shuffle(order.begin(), order.end(), rng);
+        for(const auto& victim : order)
+        {
+            REGRESSION_CHECK(tree.erase(Key(victim)), "stable erase result");
+            ref.erase(victim);
+            held.erase(victim);
+            for(const auto& h : held)
+            {
+                const std::string& k = h.first;
+                REGRESSION_CHECK(tree.get(Key(k)) == h.second.first, "pointer to another key moved by erase");
+                REGRESSION_CHECK(h.second.first->value == ref.at(k), "value of another key changed by erase");
+                REGRESSION_CHECK(std::string(h.second.first->getFullKey()) == k, "full key of another key changed by erase");
+                auto it = h.second.second;
+                REGRESSION_CHECK(it != tree.end() && std::string(it->getFullKey()) == k, "iterator to another key invalid after erase");
+                ++it;
+                auto next = ref.upper_bound(k);
+                REGRESSION_CHECK((it == tree.end()) == (next == ref.end()), "iterator step after erase");
+                REGRESSION_CHECK(it == tree.end() || std::string(it->getFullKey()) == next->first, "iterator step after erase");
+            }
+            REGRESSION_CHECK(CheckAgainstMap(tree, ref, "stable erase"), "stable erase");
+        }
+    }
+    return true;
+}
+
+//A chain of nodes 100000 deep must be freed without recursion (it overflows the stack otherwise, most easily at -O0).
+//The keys are views, the longest first, so each insert only splits the top of the chain. (Every insert still compares
+//its whole length, so building the chain takes quadratic time: under a sanitizer it is made shorter, which is still far
+//deeper than the stack allows for recursion.)
+//Only a Debug or ASan build (or a Splay one) overflows the stack with a recursive destructor at this depth: an optimised std::map
+//build survives the recursive version, so this test catches a regression only in the others.
+bool DeepChainTest()
+{
+#if defined(__SANITIZE_ADDRESS__)
+    constexpr size_t depth = 20000;
+#else
+    constexpr size_t depth = 100000;
+#endif
+    const std::string all(depth, 'a');
+    FlashRadixTree<std::string_view, int> tree;
+    for(size_t n = depth; n >= 1; --n)
+        REGRESSION_CHECK(tree.insert(std::string_view(all).substr(0, n), int(n)) != tree.end(), "deep chain insert");
+    REGRESSION_CHECK(tree.size() == depth, "deep chain size");
+    tree.clear();
+    REGRESSION_CHECK(tree.empty() && tree.begin() == tree.end(), "deep chain clear");
+    return true; //(the destructor is clear())
+}
+
+//Lazy root: an empty tree allocates nothing and every member copes with there being no root
+bool EmptyTreeTest()
+{
+    static_assert(std::is_nothrow_default_constructible_v<FlashRadixTree<std::string, int>>);
+    FlashRadixTree<std::string, int> tree;
+    const FlashRadixTree<std::string, int>& ctree = tree;
+    REGRESSION_CHECK(tree.empty() && tree.size() == 0, "empty tree size");
+    REGRESSION_CHECK(tree.begin() == tree.end() && ctree.begin() == ctree.end(), "empty tree begin");
+    REGRESSION_CHECK(tree.rbegin() == tree.rend() && ctree.rbegin() == ctree.rend(), "empty tree rbegin");
+    REGRESSION_CHECK(tree.find("a") == tree.end() && tree.get("a") == nullptr && !tree.contains("a"), "empty tree find");
+    REGRESSION_CHECK(!tree.erase("a"), "empty tree erase");
+    REGRESSION_CHECK(tree.getRoot() == tree.end(), "empty tree root");
+    REGRESSION_CHECK((FlashRadixTreeSerializer<std::string, int>().serialize(tree).empty()), "empty tree serialize");
+    auto last = tree.end();
+    --last; //decrementing end() of an empty tree stays at the end
+    REGRESSION_CHECK(last == tree.end(), "empty tree decrement");
+    REGRESSION_CHECK(tree.insert("", 1) == tree.end() && tree.empty() && tree.find("") == tree.end(), "empty key");
+    REGRESSION_CHECK(tree.getRoot() == tree.end(), "empty key does not make the root");
+    tree.clear();
+    FlashRadixTree<std::string, int> moved(std::move(tree));
+    REGRESSION_CHECK(moved.empty() && moved.insert("a", 1) != moved.end(), "empty tree moved");
+    return true;
+}
+
+//An iterator to an element stays valid, and equal to the new tree's, when the tree is moved
+bool IteratorAcrossMoveTest()
+{
+    FlashRadixTree<std::string, int> a;
+    a.insert("k1", 1);
+    a.insert("k2", 2);
+    auto it = a.begin();
+    auto rit = a.rbegin();
+    FlashRadixTree<std::string, int> b(std::move(a));
+    REGRESSION_CHECK(it == b.begin() && it == b.find("k1"), "iterator equal after move construction");
+    REGRESSION_CHECK(rit == b.rbegin(), "reverse iterator equal after move construction");
+    int n = 0;
+    for(; it != b.end() && n < 10; ++it)
+        ++n;
+    REGRESSION_CHECK(n == 2, "iterator reaches the new tree's end");
+    FlashRadixTree<std::string, int> c;
+    c.insert("x", 0);
+    auto cit = b.find("k2");
+    c = std::move(b);
+    REGRESSION_CHECK(cit == c.find("k2") && ++cit == c.end(), "iterator equal after move assignment");
+    return true;
+}
+
+//Things which used to fail to compile: const iterator objects, const_iterator::get_other_direction, iterator to
+//const_iterator conversion and keys which are not made of char
+bool ApiCompileTest()
+{
+    using Tree = FlashRadixTree<std::string, int>;
+    static_assert(std::is_convertible_v<Tree::iterator, Tree::const_iterator>);
+    static_assert(std::is_convertible_v<Tree::reverse_iterator, Tree::const_reverse_iterator>);
+    static_assert(!std::is_convertible_v<Tree::const_iterator, Tree::iterator>);
+    static_assert(!std::is_constructible_v<Tree::iterator, Tree::reverse_iterator>);
+    static_assert(!std::is_constructible_v<Tree::const_iterator, Tree::reverse_iterator>);
+    Tree t;
+    t.insert("ab", 1);
+    const auto constIt = t.find("ab"); //a const iterator object
+    REGRESSION_CHECK(constIt->value == 1 && (*constIt).value == 1, "operator-> on a const iterator object");
+    const Tree& ct = t;
+    auto cit = ct.begin();
+    auto crit = cit.get_other_direction();
+    REGRESSION_CHECK(crit->value == 1 && crit == ct.rbegin(), "const_iterator get_other_direction");
+    Tree::const_iterator converted = t.begin();
+    REGRESSION_CHECK(converted == t.begin() && converted == ct.begin() && converted->value == 1, "iterator to const_iterator");
+    //mixed comparisons, with either on the left
+    REGRESSION_CHECK(t.begin() == cit && cit == t.begin() && !(t.begin() != cit) && !(cit != t.begin()), "iterator == const_iterator");
+    REGRESSION_CHECK(t.begin() != ct.end() && ct.end() != t.begin() && t.end() == ct.end() && ct.end() == t.end(), "iterator != const_iterator");
+    Tree::const_reverse_iterator rconverted = t.rbegin();
+    REGRESSION_CHECK(rconverted == ct.rbegin(), "reverse_iterator to const_reverse_iterator");
+    
+    FlashRadixTree<std::wstring, int> w;
+    w.insert(L"ab", 1);
+    w.insert(L"abc", 2);
+    REGRESSION_CHECK(w.begin()->getFullKey() == L"ab" && w.find(L"abc")->getFullKey() == L"abc", "wstring full key");
+    REGRESSION_CHECK(w.erase(L"ab") && w.size() == 1 && w.find(L"abc")->getFullKey() == L"abc", "wstring erase");
+    FlashRadixTree<std::wstring_view, int> wv;
+    wv.insert(L"ab", 1);
+    REGRESSION_CHECK(wv.begin()->getFullKey() == L"ab", "wstring_view full key");
+    return true;
 }
 
 bool RunRegressionTests()
@@ -636,6 +937,35 @@ bool RunRegressionTests()
     //bytes >= 0x80 must also iterate in std::string order
     if(!RandomOrderTest<MatchMode::Exact>(true) || !RandomOrderTest<MatchMode::Prefix>(true))
         return false;
+    
+    //erase merges node 'a' into its child 'b', which has five children (re-parenting them used to skip some under
+    //USE_SPLAY_TREE)
+    {
+        FlashRadixTree<std::string, int> tree;
+        std::map<std::string, int> ref;
+        tree.insert("aX", 0);
+        ref["aX"] = 0;
+        for(char c : std::string("13425"))
+        {
+            tree.insert(std::string("ab") + c, int(c));
+            ref[std::string("ab") + c] = int(c);
+        }
+        tree.get("ab5");
+        REGRESSION_CHECK(tree.erase("aX"), "merge with many children erase");
+        ref.erase("aX");
+        REGRESSION_CHECK(tree.find("ab3")->getFullKey() == "ab3", "merge with many children full key");
+        REGRESSION_CHECK(tree.insert("ab3x", 9) != tree.end(), "merge with many children insert");
+        ref["ab3x"] = 9;
+        REGRESSION_CHECK(CheckAgainstMap(tree, ref, "merge with many children"), "merge with many children");
+    }
+    if(!StableAfterEraseTest<std::string>() || !StableAfterEraseTest<std::string_view>())
+        return false;
+    if(!DeepChainTest() || !EmptyTreeTest() || !IteratorAcrossMoveTest() || !ApiCompileTest())
+        return false;
+#ifdef USE_SPLAY_TREE
+    if(!SplayTreeTests())
+        return false;
+#endif
     
     //getFullKey must stay right (and not touch freed parents) after nodes are merged by erase
     {
