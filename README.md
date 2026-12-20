@@ -7,10 +7,32 @@ Fast key value pair data structure with ordered traversal. On par with std::map 
 If you have keys such as "go" "google" "goggles", "hell", "hello" "hollow" and you need to keep them in an ordered container, it turns out a nice way to find the key is to break the keys up into prefixes and store them in a tree structure. If you know you keys will be there i.e your keys space doesn't change after you fill the container, you can search even faster by checking the first letter of parts of the tree... see below for details.
 
 ## Performance Overview
-### Apple M2 (ARM 64), Somoma 14.3.1 (23D60) CPU Cycles Comparison
-![Find() performance Flash Radix Tree](Performance/Performance/tree_prefix_match_cycles_metrics_find().png)
-![Find() performance map](Performance/Performance/map_cycles_metrics_find().png)
-![Find() performance unordered_map](Performance/Performance/hash_map_cycles_metrics_find().png)
+Measured on an Intel i7-13700 (one P-core, isolated), Rocky Linux 10, GCC 14.4, `-O3`. Median nanoseconds per
+operation from [Google Benchmark](#google-benchmark-suite-optional), on `sample_data.txt` (288 unique keys, 10,388
+lookups with a skewed distribution), keys 1 byte per character (`m1`) and repeated 17 times (`m17`):
+
+| m1 | insert | find | iterate | erase |
+|---|---:|---:|---:|---:|
+| `std::map` | 69.2 | 37.3 | 2.1 | 56.0 |
+| `std::unordered_map` | 17.9 | 8.0 | 1.0 | 15.1 |
+| FlashRadixTree, exact match | 77.2 | 23.2 | 1.2 | 61.0 |
+| FlashRadixTree, prefix match | 78.4 | 16.2 | 1.3 | 66.4 |
+| FlashRadixTree with splay children, exact | 81.7 | 29.5 | 1.6 | 58.2 |
+| FlashRadixTree with splay children, prefix | 80.6 | 23.4 | 1.4 | 56.9 |
+
+| m17 | insert | find | iterate | erase |
+|---|---:|---:|---:|---:|
+| `std::map` | 55.6 | 35.9 | 2.3 | 52.7 |
+| `std::unordered_map` | 35.2 | 15.2 | 1.2 | 31.5 |
+| FlashRadixTree, exact match | 98.7 | 25.9 | 1.4 | 83.8 |
+| FlashRadixTree, prefix match | 97.2 | 16.5 | 1.4 | 84.3 |
+| FlashRadixTree with splay children, exact | 124.5 | 32.6 | 1.7 | 107.3 |
+| FlashRadixTree with splay children, prefix | 121.6 | 24.0 | 1.8 | 105.7 |
+
+Lookups in prefix mode are about 2x faster than `std::map` and stay flat as keys grow; `std::unordered_map` is
+faster still, but unordered. Three passes of three repetitions each; passes agree within a few percent (ranges and
+`m51` in [bench/results](bench/results)). Under GCC `-O3` the tree's insert is sensitive to code layout: the same
+insert measured by `bench/bench_linux.cpp`, or built with `-O2` or Clang, is 15-20% faster.
 
 ## Overview
 It's hard to beat STL's' unordered_map for raw speed. Especially lookup speed.
@@ -139,11 +161,34 @@ A lot of research has been done into this data structure and to this day it rema
 So in the FlashRadixTree i offer two options. To use the use of the Splay tree or the use of the map. The Splay tree or map is used to populate the child nodes of reach level of our radix tree. As for which is better? It may depend on your key set, and I leave it to you to test which one works better. 
 
 
-## Example Timings (Apple M2 (ARM 64), Somoma 14.3.1 (23D60)) 
-... will aim to get some linux test soon. Sorry for now we timings can only be done on apple silicon. Will add intel soon hopefully.
+## Example Timings
+Per-call distributions (min, 10th, 50th and 90th percentile, max) in CPU cycles, for key sizes from 6 to 1,806
+bytes, from `FlashRadixTreeWithSplay -t` on the same i7-13700 core. Each sample includes the counter read itself:
+43 instructions and 105 cycles, constant, not subtracted. To rerun: `cd Performance && RUN_PREFIX="taskset -c 4"
+./RunPerformance.bash`, then `python3 Performance/Performance.py` (needs pandas and matplotlib).
 
-Large messages FlashRadixTree performs well against unordered_map and map for find() in these tests. (again i encourage your own testing).
-I also focus on the top 10% of keys used to find as typically you may want them to be performant.
+![find() FlashRadixTree, prefix match](Performance/Performance/tree_prefix_match_cycles_metrics_find().png)
+![find() std::map](Performance/Performance/map_cycles_metrics_find().png)
+![find() std::unordered_map](Performance/Performance/hash_map_cycles_metrics_find().png)
+
+Large keys: FlashRadixTree performs well against unordered_map and map for find() in these tests (again, I encourage
+your own testing). I also look at the top 10% of keys used by find, as typically you want those to be fast.
+
+### As a curiosity: Rattle
+[`rattle/`](rattle/README.md) is a port of this tree to [Rattle](https://github.com/anthropics/rattle), a language whose
+programs carry machine-checked proofs: the port is proved memory safe and proved to behave as a sorted map. Same core,
+same workload (`bench/bench_linux.cpp` and its Rattle twin, identical checksums), median ns per op of 5 interleaved
+passes, exact match (C++ built with `g++ -O3 -march=x86-64-v3`):
+
+| | m1 insert | m1 find | m1 erase | m17 insert | m17 find | m17 erase |
+|---|---:|---:|---:|---:|---:|---:|
+| C++ (this header), glibc malloc | 62.3 | 22.9 | 60.7 | 87.5 | 24.6 | 80.9 |
+| C++ (this header), mimalloc | 46.4 | 23.0 | 46.0 | 52.5 | 24.2 | 45.9 |
+| Rattle | 32.8 | 19.6 | 28.6 | 48.6 | 30.9 | 43.4 |
+
+Rattle's default allocator is a verified port of mimalloc, which explains most of the gap; the rest is node layout
+(this header keeps each node's children in a `std::map` and frees them through a `std::function` deleter). Raw data:
+[bench/results/bench_linux-vs-rattle-2026-12-20.tsv](bench/results/bench_linux-vs-rattle-2026-12-20.tsv).
 
 [Benchmark Graphs](./Performance/Performance/Performance.md) and
 [Raw Benchmark Data](./Performance/benchmarks)
@@ -160,6 +205,24 @@ ctest --test-dir build --output-on-failure
 `alloc_fail_test` and `alloc_fail_test_splay` make every heap allocation inside `insert()` and `erase()` fail in turn and check that
 the tree is unchanged afterwards. They replace the global `operator new`, so they are separate programs. For a
 sanitizer run add `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"` (use a Debug build).
+
+### Google Benchmark suite (optional)
+
+`bench/gbench.cpp` times insert, find, iterate and erase of `std::map`, `std::unordered_map` and the tree (exact and
+prefix match, plus the splay variant) on the key workload of `bench/bench_linux.cpp` (find over the file's lines, insert/iterate/erase over the unique keys). Like that harness, insert and erase reuse one container, inserting and erasing every key each iteration; each times only its own half. It is off by default; turning it on
+uses an installed Google Benchmark or downloads v1.9.5.
+
+```
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFRT_BENCHMARKS=ON
+cmake --build build -j8 --target frt_gbench frt_gbench_splay
+FRT_KEYS=sample_data.txt FRT_MULT=1,17,51 build/frt_gbench --benchmark_format=json --benchmark_out=a.json
+FRT_KEYS=sample_data.txt FRT_MULT=1,17,51 build/frt_gbench_splay --benchmark_format=json --benchmark_out=b.json
+python3 bench/gbench_table.py a.json b.json      # Markdown tables, ns per op, one per multiplier
+```
+
+`FRT_KEYS` (default `sample_data.txt`) and `FRT_MULT` (default `1,17,51`) pick the key file and multipliers. The splay
+variant is a separate program because `USE_SPLAY_TREE` changes the tree's types. The JSON, via `gbench_table.py`, is the source of truth (it uses the median when `--benchmark_repetitions` is given); the console output uses Google Benchmark's own time unit. The usual Google Benchmark flags
+(`--benchmark_filter`, `--benchmark_repetitions`, `--benchmark_min_time`) work.
 
 ## Usage
 

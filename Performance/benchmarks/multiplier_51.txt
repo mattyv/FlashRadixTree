@@ -1,184 +1,184 @@
 size of one line in bytes: 306b
 hash map insert time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"hash map/Instructions/insert()", 1087.00   , 1168.05   , 8166.00   , 1130.00         , 1099.00         , 1087.00         
-"hash map/Cycles/insert()", 300.00    , 493.85    , 5388.00   , 549.00          , 450.00          , 336.00          
-"hash map/Instructions/Cycle", 3.62      
-"hash map/Branches/insert()", 143.00    , 164.46    , 1880.00   , 161.00          , 145.00          , 143.00          
-"hash map/Missed Branches/insert()", 0.00      , 2.34      , 73.00     , 3.00            , 1.00            , 0.00            
+"hash map/Instructions/insert()", 1181.00   , 1291.81   , 6946.00   , 1307.00         , 1221.00         , 1215.00         
+"hash map/Cycles/insert()", 461.00    , 749.81    , 8581.00   , 1055.00         , 605.00          , 520.00          
+"hash map/Instructions/Cycle", 2.56      
+"hash map/Branches/insert()", 188.00    , 210.75    , 1338.00   , 220.00          , 194.00          , 192.00          
+"hash map/Missed Branches/insert()", 0.00      , 2.64      , 96.00     , 5.00            , 1.00            , 0.00            
 map insert time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"map/Instructions/insert()", 790.00    , 1894.27   , 2706.00   , 2107.00         , 1936.00         , 1639.00         
-"map/Cycles/insert()"   , 387.00    , 553.68    , 1418.00   , 636.00          , 538.00          , 478.00          
-"map/Instructions/Cycle", 2.04      
-"map/Branches/insert()" , 134.00    , 387.00    , 591.00    , 435.00          , 396.00          , 328.00          
-"map/Missed Branches/insert()", 0.00      , 3.69      , 12.00     , 6.00            , 3.00            , 2.00            
+"map/Instructions/insert()", 588.00    , 1237.95   , 1634.00   , 1321.00         , 1254.00         , 1127.00         
+"map/Cycles/insert()"   , 449.00    , 718.36    , 3149.00   , 1320.00         , 618.00          , 524.00          
+"map/Instructions/Cycle", 1.31      
+"map/Branches/insert()" , 122.00    , 300.23    , 420.00    , 324.00          , 305.00          , 268.00          
+"map/Missed Branches/insert()", 0.00      , 4.39      , 19.00     , 8.00            , 4.00            , 2.00            
 tree insert time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"tree/Instructions/insert()", 2159.00   , 4662.94   , 8749.00   , 7133.00         , 3687.00         , 3467.00         
-"tree/Cycles/insert()"  , 605.00    , 1237.86   , 4358.00   , 1760.00         , 997.00          , 827.00          
-"tree/Instructions/Cycle", 3.57      
-"tree/Branches/insert()", 364.00    , 925.82    , 1855.00   , 1452.00         , 713.00          , 680.00          
-"tree/Missed Branches/insert()", 1.00      , 5.66      , 93.00     , 10.00           , 3.00            , 1.00            
+"tree/Instructions/insert()", 1442.00   , 2723.03   , 5210.00   , 4037.00         , 2277.00         , 2114.00         
+"tree/Cycles/insert()"  , 554.00    , 1124.98   , 5939.00   , 1730.00         , 891.00          , 674.00          
+"tree/Instructions/Cycle", 2.60      
+"tree/Branches/insert()", 284.00    , 585.49    , 1221.00   , 879.00          , 486.00          , 451.00          
+"tree/Missed Branches/insert()", 0.00      , 3.66      , 84.00     , 6.00            , 3.00            , 0.00            
 tree exact match insert time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"tree exact match/Instructions/insert()", 2183.00   , 4678.20   , 8553.00   , 7137.00         , 3693.00         , 3467.00         
-"tree exact match/Cycles/insert()", 597.00    , 1218.77   , 3967.00   , 1793.00         , 992.00          , 809.00          
-"tree exact match/Instructions/Cycle", 3.66      
-"tree exact match/Branches/insert()", 367.00    , 928.78    , 1827.00   , 1453.00         , 714.00          , 680.00          
-"tree exact match/Missed Branches/insert()", 1.00      , 5.22      , 87.00     , 9.00            , 3.00            , 1.00            
+"tree exact match/Instructions/insert()", 1575.00   , 2749.45   , 5198.00   , 4176.00         , 2194.00         , 2047.00         
+"tree exact match/Cycles/insert()", 548.00    , 1088.37   , 5287.00   , 1851.00         , 853.00          , 682.00          
+"tree exact match/Instructions/Cycle", 2.87      
+"tree exact match/Branches/insert()", 304.00    , 589.24    , 1214.00   , 905.00          , 468.00          , 436.00          
+"tree exact match/Missed Branches/insert()", 0.00      , 3.28      , 50.00     , 5.00            , 2.00            , 1.00            
 splay insert time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"splay/Instructions/insert()", 819.00    , 1206.22   , 1988.00   , 1294.00         , 1174.00         , 1168.00         
-"splay/Cycles/insert()" , 285.00    , 362.95    , 1207.00   , 416.00          , 344.00          , 297.00          
-"splay/Instructions/Cycle", 2.87      
-"splay/Branches/insert()", 138.00    , 221.07    , 418.00    , 243.00          , 213.00          , 212.00          
-"splay/Missed Branches/insert()", 0.00      , 1.21      , 20.00     , 2.00            , 1.00            , 0.00            
+"splay/Instructions/insert()", 724.00    , 967.96    , 1243.00   , 1002.00         , 954.00          , 926.00          
+"splay/Cycles/insert()" , 350.00    , 492.30    , 1940.00   , 1100.00         , 411.00          , 361.00          
+"splay/Instructions/Cycle", 2.07      
+"splay/Branches/insert()", 152.00    , 201.71    , 287.00    , 210.00          , 198.00          , 198.00          
+"splay/Missed Branches/insert()", 0.00      , 1.08      , 21.00     , 2.00            , 1.00            , 0.00            
 
 hash map iterate time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"hash map/Instructions/++it", 140.00    , 140.00    , 140.00    , 140.00          , 140.00          , 140.00          
-"hash map/Cycles/++it"  , 120.00    , 130.33    , 443.00    , 133.00          , 128.00          , 124.00          
-"hash map/Instructions/Cycle", 1.17      
-"hash map/Branches/++it", 25.00     , 25.00     , 25.00     , 25.00           , 25.00           , 25.00           
-"hash map/Missed Branches/++it", 0.00      , 0.01      , 3.00      , 0.00            , 0.00            , 0.00            
+"hash map/Instructions/++it", 75.00     , 75.00     , 75.00     , 75.00           , 75.00           , 75.00           
+"hash map/Cycles/++it"  , 117.00    , 133.60    , 731.00    , 136.00          , 128.00          , 127.00          
+"hash map/Instructions/Cycle", 0.64      
+"hash map/Branches/++it", 21.00     , 21.00     , 21.00     , 21.00           , 21.00           , 21.00           
+"hash map/Missed Branches/++it", 0.00      , 0.01      , 2.00      , 0.00            , 0.00            , 0.00            
 map iterate time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"map/Instructions/++it" , 145.00    , 149.43    , 211.00    , 156.00          , 146.00          , 145.00          
-"map/Cycles/++it"       , 131.00    , 176.41    , 600.00    , 229.00          , 163.00          , 145.00          
-"map/Instructions/Cycle", 1.11      
-"map/Branches/++it"     , 27.00     , 28.48     , 40.00     , 30.00           , 28.00           , 27.00           
-"map/Missed Branches/++it", 0.00      , 2.03      , 11.00     , 4.00            , 2.00            , 1.00            
+"map/Instructions/++it" , 88.00     , 96.66     , 954.00    , 102.00          , 94.00           , 88.00           
+"map/Cycles/++it"       , 130.00    , 213.12    , 2458.00   , 269.00          , 194.00          , 167.00          
+"map/Instructions/Cycle", 0.68      
+"map/Branches/++it"     , 26.00     , 27.47     , 167.00    , 29.00           , 27.00           , 26.00           
+"map/Missed Branches/++it", 0.00      , 2.11      , 14.00     , 3.00            , 2.00            , 1.00            
 tree iterate time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"tree/Instructions/++it", 143.00    , 146.99    , 147.00    , 147.00          , 147.00          , 147.00          
-"tree/Cycles/++it"      , 125.00    , 140.86    , 533.00    , 138.00          , 134.00          , 131.00          
-"tree/Instructions/Cycle", 1.14      
-"tree/Branches/++it"    , 26.00     , 28.99     , 29.00     , 29.00           , 29.00           , 29.00           
-"tree/Missed Branches/++it", 0.00      , 0.01      , 3.00      , 0.00            , 0.00            , 0.00            
+"tree/Instructions/++it", 81.00     , 84.99     , 85.00     , 85.00           , 85.00           , 85.00           
+"tree/Cycles/++it"      , 132.00    , 138.96    , 199.00    , 146.00          , 135.00          , 132.00          
+"tree/Instructions/Cycle", 0.61      
+"tree/Branches/++it"    , 22.00     , 23.99     , 24.00     , 24.00           , 24.00           , 24.00           
+"tree/Missed Branches/++it", 0.00      , 0.01      , 2.00      , 0.00            , 0.00            , 0.00            
 tree exact match iterate time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"tree exact match/Instructions/++it", 143.00    , 146.99    , 147.00    , 147.00          , 147.00          , 147.00          
-"tree exact match/Cycles/++it", 123.00    , 140.14    , 530.00    , 144.00          , 136.00          , 132.00          
-"tree exact match/Instructions/Cycle", 1.16      
-"tree exact match/Branches/++it", 26.00     , 28.99     , 29.00     , 29.00           , 29.00           , 29.00           
-"tree exact match/Missed Branches/++it", 0.00      , 0.01      , 3.00      , 0.00            , 0.00            , 0.00            
+"tree exact match/Instructions/++it", 81.00     , 84.99     , 85.00     , 85.00           , 85.00           , 85.00           
+"tree exact match/Cycles/++it", 132.00    , 137.41    , 221.00    , 142.00          , 134.00          , 134.00          
+"tree exact match/Instructions/Cycle", 0.61      
+"tree exact match/Branches/++it", 22.00     , 23.99     , 24.00     , 24.00           , 24.00           , 24.00           
+"tree exact match/Missed Branches/++it", 0.00      , 0.01      , 2.00      , 0.00            , 0.00            , 0.00            
 splay iterate time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"splay/Instructions/++it", 165.00    , 807.24    , 815.00    , 815.00          , 804.00          , 804.00          
-"splay/Cycles/++it"     , 144.00    , 255.60    , 956.00    , 277.00          , 251.00          , 227.00          
-"splay/Instructions/Cycle", 1.15      
-"splay/Branches/++it"   , 32.00     , 186.46    , 188.00    , 188.00          , 186.00          , 186.00          
-"splay/Missed Branches/++it", 0.00      , 0.71      , 15.00     , 1.00            , 1.00            , 0.00            
+"splay/Instructions/++it", 444.00    , 452.28    , 470.00    , 458.00          , 457.00          , 445.00          
+"splay/Cycles/++it"     , 226.00    , 274.07    , 1125.00   , 281.00          , 272.00          , 233.00          
+"splay/Instructions/Cycle", 1.96      
+"splay/Branches/++it"   , 95.00     , 100.27    , 102.00    , 102.00          , 99.00           , 99.00           
+"splay/Missed Branches/++it", 0.00      , 0.98      , 19.00     , 1.00            , 1.00            , 0.00            
 
 Tree forwards iterator matches unique keys
 Tree reverse iterator matches unique keys
 hash map find time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"hash map/Instructions/find()", 638.00    , 645.09    , 668.00    , 666.00          , 638.00          , 638.00          
-"hash map/Cycles/find()", 264.00    , 311.56    , 2540.00   , 351.00          , 303.00          , 274.00          
-"hash map/Instructions/Cycle", 2.42      
-"hash map/Branches/find()", 87.00     , 90.04     , 99.00     , 99.00           , 87.00           , 87.00           
-"hash map/Missed Branches/find()", 0.00      , 0.34      , 28.00     , 1.00            , 0.00            , 0.00            
+"hash map/Instructions/find()", 679.00    , 684.21    , 709.00    , 692.00          , 679.00          , 679.00          
+"hash map/Cycles/find()", 345.00    , 390.41    , 23126.00  , 438.00          , 386.00          , 352.00          
+"hash map/Instructions/Cycle", 1.97      
+"hash map/Branches/find()", 87.00     , 89.04     , 94.00     , 91.00           , 88.00           , 88.00           
+"hash map/Missed Branches/find()", 0.00      , 0.33      , 6.00      , 1.00            , 0.00            , 0.00            
 hash map top 10% find time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"hash map top 10%/Instructions/find()", 638.00    , 641.34    , 666.00    , 652.00          , 638.00          , 638.00          
-"hash map top 10%/Cycles/find()", 266.00    , 350.84    , 1078.00   , 389.00          , 333.00          , 294.00          
-"hash map top 10%/Instructions/Cycle", 2.40      
-"hash map top 10%/Branches/find()", 87.00     , 88.43     , 99.00     , 93.00           , 87.00           , 87.00           
-"hash map top 10%/Missed Branches/find()", 0.00      , 0.29      , 2.00      , 1.00            , 0.00            , 0.00            
+"hash map top 10%/Instructions/find()", 679.00    , 685.67    , 705.00    , 692.00          , 683.00          , 679.00          
+"hash map top 10%/Cycles/find()", 370.00    , 454.03    , 676.00    , 521.00          , 450.00          , 394.00          
+"hash map top 10%/Instructions/Cycle", 1.84      
+"hash map top 10%/Branches/find()", 87.00     , 89.31     , 94.00     , 91.00           , 88.00           , 87.00           
+"hash map top 10%/Missed Branches/find()", 0.00      , 0.53      , 4.00      , 1.00            , 0.00            , 0.00            
 map find time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"map/Instructions/find()", 854.00    , 998.15    , 1120.00   , 1055.00         , 989.00          , 927.00          
-"map/Cycles/find()"     , 247.00    , 337.28    , 22929.00  , 410.00          , 326.00          , 273.00          
-"map/Instructions/Cycle", 3.46      
-"map/Branches/find()"   , 191.00    , 224.40    , 253.00    , 238.00          , 222.00          , 209.00          
-"map/Missed Branches/find()", 0.00      , 1.33      , 22.00     , 3.00            , 1.00            , 0.00            
+"map/Instructions/find()", 470.00    , 554.33    , 667.00    , 596.00          , 547.00          , 504.00          
+"map/Cycles/find()"     , 221.00    , 340.46    , 3245.00   , 427.00          , 332.00          , 259.00          
+"map/Instructions/Cycle", 2.13      
+"map/Branches/find()"   , 122.00    , 147.22    , 182.00    , 161.00          , 145.00          , 132.00          
+"map/Missed Branches/find()", 0.00      , 1.40      , 18.00     , 3.00            , 1.00            , 0.00            
 map top 10% find time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"map top 10%/Instructions/find()", 916.00    , 980.02    , 1055.00   , 1038.00         , 987.00          , 918.00          
-"map top 10%/Cycles/find()", 279.00    , 433.73    , 933.00    , 515.00          , 420.00          , 359.00          
-"map top 10%/Instructions/Cycle", 3.28      
-"map top 10%/Branches/find()", 203.00    , 220.02    , 238.00    , 235.00          , 220.00          , 205.00          
-"map top 10%/Missed Branches/find()", 0.00      , 3.55      , 9.00      , 5.00            , 3.00            , 2.00            
+"map top 10%/Instructions/find()", 504.00    , 544.14    , 571.00    , 563.00          , 544.00          , 526.00          
+"map top 10%/Cycles/find()", 300.00    , 450.42    , 776.00    , 531.00          , 446.00          , 362.00          
+"map top 10%/Instructions/Cycle", 1.68      
+"map top 10%/Branches/find()", 134.00    , 143.95    , 150.00    , 149.00          , 145.00          , 138.00          
+"map top 10%/Missed Branches/find()", 1.00      , 3.64      , 12.00     , 5.00            , 3.00            , 2.00            
 tree prefix match find time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"tree prefix match/Instructions/find()", 242.00    , 449.02    , 920.00    , 547.00          , 422.00          , 367.00          
-"tree prefix match/Cycles/find()", 170.00    , 310.78    , 10950.00  , 409.00          , 288.00          , 241.00          
-"tree prefix match/Instructions/Cycle", 1.42      
-"tree prefix match/Branches/find()", 42.00     , 76.47     , 148.00    , 90.00           , 74.00           , 62.00           
-"tree prefix match/Missed Branches/find()", 0.00      , 2.48      , 30.00     , 5.00            , 2.00            , 0.00            
+"tree prefix match/Instructions/find()", 121.00    , 268.90    , 780.00    , 366.00          , 254.00          , 207.00          
+"tree prefix match/Cycles/find()", 147.00    , 294.37    , 2570.00   , 457.00          , 263.00          , 173.00          
+"tree prefix match/Instructions/Cycle", 0.82      
+"tree prefix match/Branches/find()", 28.00     , 50.98     , 138.00    , 66.00           , 48.00           , 40.00           
+"tree prefix match/Missed Branches/find()", 0.00      , 2.59      , 20.00     , 6.00            , 2.00            , 0.00            
 tree top 10% prefix match find time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"tree top 10% prefix match/Instructions/find()", 367.00    , 510.30    , 703.00    , 653.00          , 492.00          , 416.00          
-"tree top 10% prefix match/Cycles/find()", 190.00    , 404.08    , 3792.00   , 520.00          , 366.00          , 276.00          
-"tree top 10% prefix match/Instructions/Cycle", 1.93      
-"tree top 10% prefix match/Branches/find()", 62.00     , 83.10     , 114.00    , 102.00          , 82.00           , 69.00           
-"tree top 10% prefix match/Missed Branches/find()", 1.00      , 4.54      , 13.00     , 7.00            , 4.00            , 2.00            
+"tree top 10% prefix match/Instructions/find()", 236.00    , 359.33    , 599.00    , 470.00          , 348.00          , 254.00          
+"tree top 10% prefix match/Cycles/find()", 220.00    , 488.30    , 1190.00   , 698.00          , 473.00          , 309.00          
+"tree top 10% prefix match/Instructions/Cycle", 1.07      
+"tree top 10% prefix match/Branches/find()", 44.00     , 63.11     , 101.00    , 79.00           , 61.00           , 48.00           
+"tree top 10% prefix match/Missed Branches/find()", 1.00      , 5.51      , 20.00     , 9.00            , 5.00            , 3.00            
 tree exact match find time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"tree exact match/Instructions/find()", 1601.00   , 2528.48   , 4101.00   , 2789.00         , 2667.00         , 2208.00         
-"tree exact match/Cycles/find()", 389.00    , 650.01    , 28410.00  , 756.00          , 640.00          , 543.00          
-"tree exact match/Instructions/Cycle", 4.12      
-"tree exact match/Branches/find()", 300.00    , 476.21    , 774.00    , 524.00          , 508.00          , 412.00          
-"tree exact match/Missed Branches/find()", 0.00      , 2.56      , 68.00     , 6.00            , 2.00            , 0.00            
+"tree exact match/Instructions/find()", 280.00    , 431.23    , 946.00    , 535.00          , 416.00          , 353.00          
+"tree exact match/Cycles/find()", 183.00    , 348.48    , 5102.00   , 520.00          , 314.00          , 222.00          
+"tree exact match/Instructions/Cycle", 1.53      
+"tree exact match/Branches/find()", 67.00     , 96.73     , 190.00    , 113.00          , 93.00           , 80.00           
+"tree exact match/Missed Branches/find()", 0.00      , 2.57      , 27.00     , 6.00            , 2.00            , 0.00            
 tree exact match top 10% find time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"tree exact match top 10%/Instructions/find()", 2126.00   , 2515.35   , 2950.00   , 2904.00         , 2384.00         , 2253.00         
-"tree exact match top 10%/Cycles/find()", 457.00    , 720.93    , 2997.00   , 867.00          , 685.00          , 569.00          
-"tree exact match top 10%/Instructions/Cycle", 4.65      
-"tree exact match top 10%/Branches/find()", 401.00    , 467.74    , 543.00    , 536.00          , 435.00          , 419.00          
-"tree exact match top 10%/Missed Branches/find()", 1.00      , 4.82      , 16.00     , 7.00            , 5.00            , 2.00            
+"tree exact match top 10%/Instructions/find()", 382.00    , 517.02    , 771.00    , 616.00          , 516.00          , 413.00          
+"tree exact match top 10%/Cycles/find()", 294.00    , 554.76    , 1454.00   , 787.00          , 532.00          , 373.00          
+"tree exact match top 10%/Instructions/Cycle", 1.30      
+"tree exact match top 10%/Branches/find()", 84.00     , 107.92    , 152.00    , 127.00          , 108.00          , 89.00           
+"tree exact match top 10%/Missed Branches/find()", 2.00      , 5.41      , 19.00     , 8.00            , 5.00            , 3.00            
 splay find time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"splay/Instructions/find()", 763.00    , 1158.70   , 13168.00  , 1691.00         , 1094.00         , 763.00          
-"splay/Cycles/find()"   , 203.00    , 416.86    , 37464.00  , 638.00          , 375.00          , 241.00          
-"splay/Instructions/Cycle", 3.76      
-"splay/Branches/find()" , 170.00    , 256.44    , 2783.00   , 371.00          , 240.00          , 170.00          
-"splay/Missed Branches/find()", 0.00      , 3.00      , 43.00     , 7.00            , 2.00            , 0.00            
+"splay/Instructions/find()", 391.00    , 672.11    , 10839.00  , 1064.00         , 574.00          , 391.00          
+"splay/Cycles/find()"   , 188.00    , 438.47    , 23103.00  , 721.00          , 385.00          , 233.00          
+"splay/Instructions/Cycle", 2.08      
+"splay/Branches/find()" , 84.00     , 155.76    , 2700.00   , 253.00          , 132.00          , 87.00           
+"splay/Missed Branches/find()", 0.00      , 3.18      , 51.00     , 7.00            , 3.00            , 0.00            
 splay top 10% find time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"splay top 10%/Instructions/find()", 763.00    , 1678.84   , 2658.00   , 2255.00         , 1678.00         , 1242.00         
-"splay top 10%/Cycles/find()", 254.00    , 682.18    , 1354.00   , 953.00          , 667.00          , 407.00          
-"splay top 10%/Instructions/Cycle", 3.00      
-"splay top 10%/Branches/find()", 170.00    , 369.49    , 581.00    , 493.00          , 374.00          , 273.00          
-"splay top 10%/Missed Branches/find()", 1.00      , 7.54      , 19.00     , 12.00           , 7.00            , 3.00            
+"splay top 10%/Instructions/find()", 573.00    , 1134.44   , 1618.00   , 1469.00         , 1130.00         , 791.00          
+"splay top 10%/Cycles/find()", 339.00    , 815.63    , 1416.00   , 1162.00         , 797.00          , 511.00          
+"splay top 10%/Instructions/Cycle", 1.69      
+"splay top 10%/Branches/find()", 131.00    , 271.86    , 393.00    , 353.00          , 270.00          , 187.00          
+"splay top 10%/Missed Branches/find()", 1.00      , 7.81      , 16.00     , 12.00           , 8.00            , 4.00            
 
 hash map erase time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"hash map/Instructions/erase()", 1428.00   , 1545.48   , 1573.00   , 1551.00         , 1545.00         , 1541.00         
-"hash map/Cycles/erase()", 379.00    , 605.87    , 4618.00   , 1037.00         , 456.00          , 404.00          
-"hash map/Instructions/Cycle", 3.77      
-"hash map/Branches/erase()", 238.00    , 256.50    , 266.00    , 259.00          , 256.00          , 256.00          
-"hash map/Missed Branches/erase()", 0.00      , 0.79      , 21.00     , 2.00            , 0.00            , 0.00            
+"hash map/Instructions/erase()", 465.00    , 970.50    , 1023.00   , 994.00          , 990.00          , 986.00          
+"hash map/Cycles/erase()", 235.00    , 615.47    , 4913.00   , 994.00          , 455.00          , 406.00          
+"hash map/Instructions/Cycle", 1.98      
+"hash map/Branches/erase()", 115.00    , 163.22    , 245.00    , 164.00          , 162.00          , 161.00          
+"hash map/Missed Branches/erase()", 0.00      , 1.22      , 13.00     , 2.00            , 1.00            , 0.00            
 map erase time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"map/Instructions/erase()", 1424.00   , 1724.09   , 1941.00   , 1830.00         , 1735.00         , 1601.00         
-"map/Cycles/erase()"    , 353.00    , 510.82    , 5396.00   , 584.00          , 467.00          , 401.00          
-"map/Instructions/Cycle", 4.03      
-"map/Branches/erase()"  , 284.00    , 351.77    , 412.00    , 379.00          , 352.00          , 324.00          
-"map/Missed Branches/erase()", 0.00      , 2.85      , 44.00     , 6.00            , 2.00            , 0.00            
+"map/Instructions/erase()", 592.00    , 1001.00   , 2095.00   , 1093.00         , 1020.00         , 873.00          
+"map/Cycles/erase()"    , 338.00    , 649.69    , 12410.00  , 910.00          , 553.00          , 458.00          
+"map/Instructions/Cycle", 1.75      
+"map/Branches/erase()"  , 143.00    , 271.10    , 472.00    , 297.00          , 277.00          , 234.00          
+"map/Missed Branches/erase()", 0.00      , 4.06      , 49.00     , 7.00            , 3.00            , 1.00            
 tree erase time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"tree/Instructions/erase()", 2569.00   , 3951.01   , 5921.00   , 5640.00         , 3462.00         , 2759.00         
-"tree/Cycles/erase()"   , 614.00    , 1147.00   , 12980.00  , 1569.00         , 985.00          , 703.00          
-"tree/Instructions/Cycle", 4.18      
-"tree/Branches/erase()" , 479.00    , 755.31    , 1120.00   , 1092.00         , 656.00          , 543.00          
-"tree/Missed Branches/erase()", 0.00      , 4.55      , 83.00     , 11.00           , 3.00            , 1.00            
+"tree/Instructions/erase()", 960.00    , 1736.29   , 37198.00  , 2440.00         , 1305.00         , 1218.00         
+"tree/Cycles/erase()"   , 402.00    , 890.03    , 11953.00  , 1337.00         , 767.00          , 467.00          
+"tree/Instructions/Cycle", 2.39      
+"tree/Branches/erase()" , 231.00    , 409.28    , 9106.00   , 572.00          , 307.00          , 292.00          
+"tree/Missed Branches/erase()", 0.00      , 4.10      , 78.00     , 8.00            , 3.00            , 1.00            
 tree exact match erase time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"tree exact match/Instructions/erase()", 2553.00   , 3312.57   , 4643.00   , 4372.00         , 2842.00         , 2754.00         
-"tree exact match/Cycles/erase()", 617.00    , 931.82    , 4032.00   , 1235.00         , 844.00          , 681.00          
-"tree exact match/Instructions/Cycle", 4.14      
-"tree exact match/Branches/erase()", 476.00    , 652.05    , 922.00    , 888.00          , 554.00          , 542.00          
-"tree exact match/Missed Branches/erase()", 0.00      , 3.52      , 46.00     , 8.00            , 2.00            , 1.00            
+"tree exact match/Instructions/erase()", 870.00    , 1397.64   , 2408.00   , 2293.00         , 1085.00         , 941.00          
+"tree exact match/Cycles/erase()", 318.00    , 679.11    , 5002.00   , 1131.00         , 518.00          , 355.00          
+"tree exact match/Instructions/Cycle", 2.74      
+"tree exact match/Branches/erase()", 208.00    , 326.06    , 556.00    , 535.00          , 252.00          , 224.00          
+"tree exact match/Missed Branches/erase()", 0.00      , 2.97      , 50.00     , 6.00            , 2.00            , 0.00            
 splay erase time
 "Metric"                , "Min"     , "Average" , "Max"     , "90th Percentile", "50th Percentile", "10th Percentile"
-"splay/Instructions/erase()", 2609.00   , 2833.71   , 3573.00   , 3094.00         , 2840.00         , 2609.00         
-"splay/Cycles/erase()"  , 489.00    , 646.13    , 4422.00   , 767.00          , 596.00          , 525.00          
-"splay/Instructions/Cycle", 5.34      
-"splay/Branches/erase()", 484.00    , 535.92    , 701.00    , 600.00          , 536.00          , 485.00          
-"splay/Missed Branches/erase()", 0.00      , 1.90      , 36.00     , 4.00            , 1.00            , 0.00            
+"splay/Instructions/erase()", 923.00    , 1064.50   , 1554.00   , 1248.00         , 1079.00         , 925.00          
+"splay/Cycles/erase()"  , 337.00    , 510.40    , 2841.00   , 676.00          , 459.00          , 351.00          
+"splay/Instructions/Cycle", 2.74      
+"splay/Branches/erase()", 213.00    , 250.19    , 374.00    , 294.00          , 255.00          , 216.00          
+"splay/Missed Branches/erase()", 0.00      , 2.21      , 30.00     , 5.00            , 1.00            , 0.00            
 Number of runs for insert() 288
 
 Number of runs for find() 103880

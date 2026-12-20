@@ -17,13 +17,17 @@
 #include <map>
 #include <iostream>
 #include <fstream>
+#include <iomanip>
+#include <sstream>
+#include <functional>
+#include <algorithm>
 #include <vector>
 #include <string>
 #include <optional>
 #include <memory>
 #include <string.h>
-#ifdef __APPLE__
-#include "M1-Cycles/m1cycles.h"
+#if defined(__linux__)
+#include "perf/linux_counters.h"
 #endif
 
 //struct to simulate a payload
@@ -42,7 +46,7 @@ struct Data
 };
 
 
-#ifdef __APPLE__
+#if defined(__linux__)
 std::string paddedString(const std::string& str, size_t minWidth) {
     if (str.length() >= minWidth) return str;
     return str + std::string(minWidth - str.length(), ' ');
@@ -186,7 +190,7 @@ bool runTest(int numOfRuns, performance_counters_holder& stats, performance_coun
 
 bool runPerformance(int messageSize, const std::string& sampled_data_file)
 {
-#ifdef __APPLE__
+#if defined(__linux__)
     std::vector<std::string> symbols;
     std::ifstream file;
     file.open(sampled_data_file);
@@ -203,6 +207,10 @@ bool runPerformance(int messageSize, const std::string& sampled_data_file)
         symbols.push_back(newLine);
     }
     file.close();
+    if (symbols.empty()) {
+        std::cerr << "No symbols read from '" << sampled_data_file << "' (missing or empty file); use -f to name the sample data file" << std::endl;
+        return false;
+    }
     
     //find the count of top 10% of keys used to give an idea of the distribution
     std::unordered_map<std::string, unsigned int> counts;
@@ -552,13 +560,21 @@ bool runPerformance(int messageSize, const std::string& sampled_data_file)
     for (unsigned int i = 0; i < topKeys.size(); ++i) {
         std::cout << sorted[i].second << std::endl;
     }
+#else
+    (void)messageSize; (void)sampled_data_file;
+    std::cerr << "timings need Linux perf_event" << std::endl;
+    return false;
 #endif
     return true;
 }
 
 int main(int argc, const char * argv[]) {
     
-    std::string sample_data_file = "/Users/matthew/Documents/Code/CPP/FlashRadixTree/FlashRadixTree/sample_data.txt";
+#if defined(FRT_SAMPLE_DATA)
+    std::string sample_data_file = FRT_SAMPLE_DATA;   // set by CMake: sample_data.txt in the source tree
+#else
+    std::string sample_data_file = "sample_data.txt";
+#endif
     int messageMultiplier = 1;
     bool runUnitTests = true;
     //parse out the sample data file and message size multiplier both are optional.
@@ -573,6 +589,9 @@ int main(int argc, const char * argv[]) {
             if (i + 1 < argc) {
                 i++;
                 sample_data_file = argv[i];
+            } else {
+                std::cerr << "-f needs a file name" << std::endl;
+                return 1;
             }
         }
         else if (strcmp(argv[i], "-t") == 0) {
@@ -582,8 +601,8 @@ int main(int argc, const char * argv[]) {
             std::cout << "Usage: " << argv[0] << " [-m messageMultiplier] [-f sample_data_file] [-t] [-h]" << std::endl;
             std::cout << "Options:" << std::endl;
             std::cout << "-m messageMultiplier: The number of times to repeat the sample data file. Default is 1." << std::endl;
-            std::cout << "-f sample_data_file: The file to read the sample data from. Default is sample_data.txt." << std::endl;
-            std::cout << "-t: Do not run unit tests." << std::endl;
+            std::cout << "-f sample_data_file: The file to read the sample data from. Default is the sample_data.txt of the source tree." << std::endl;
+            std::cout << "-t: Run the per-operation timings instead of the unit tests (Linux only; needs perf_event_open access and a process pinned to one core type, e.g. taskset -c 2)." << std::endl;
             std::cout << "-h: Display this help message." << std::endl;
             return 0;
         }
@@ -593,6 +612,10 @@ int main(int argc, const char * argv[]) {
     if(runUnitTests && !RunTests())
         return 1;
     
+    // The timings need Linux perf_event_open access, so they only run when asked for with -t
+    // (without -t only the unit tests run, which keeps ctest independent of perf_event_paranoid).
+    if(runUnitTests)
+        return 0;
     if(!runPerformance(messageMultiplier, sample_data_file))
         return 1;
  
