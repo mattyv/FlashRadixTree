@@ -238,7 +238,7 @@ inline uint64_t hybrid_pmu_type_checked(const char *&pmu_name) {
           for (std::string *l : {&core_list, &atom_list}) l->erase(l->find_last_not_of(" \n") + 1);
           const std::vector<int> core_cpus = parse_cpu_list(core_list);
           fprintf(stderr,
-                  "linux_counters: this is a hybrid CPU and the process may run on CPU %d, which is not a %s core.\n"
+                  "linux_counters: this is a hybrid CPU and the process may run on both core types (CPU %d is not a %s core).\n"
                   "  The counters only work on one core type. cpu_core (P) CPUs: %s; cpu_atom (E) CPUs: %s.\n"
                   "  Pin the process to one P-core, e.g. taskset -c %d ./FlashRadixTree ...\n",
                   c, pmu, core_list.c_str(), atom_list.c_str(), core_cpus.empty() ? cpus.front() : core_cpus.front());
