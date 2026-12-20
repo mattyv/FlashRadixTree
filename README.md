@@ -178,13 +178,23 @@ your own testing). I also look at the top 10% of keys used by find, as typically
 [`rattle/`](rattle/README.md) is a port of this tree to [Rattle](https://github.com/anthropics/rattle), a language whose
 programs carry machine-checked proofs: the port is proved memory safe and proved to behave as a sorted map. Same core,
 same workload (`bench/bench_linux.cpp` and its Rattle twin, identical checksums), median ns per op of 5 interleaved
-passes, exact match (C++ built with `g++ -O3 -march=x86-64-v3`):
+passes. The C++ is built with the same CMake Release flags as the tables above (`-O3`), with glibc malloc and with
+mimalloc:
 
 | | m1 insert | m1 find | m1 erase | m17 insert | m17 find | m17 erase |
 |---|---:|---:|---:|---:|---:|---:|
-| C++ (this header), glibc malloc | 62.3 | 22.9 | 60.7 | 87.5 | 24.6 | 80.9 |
-| C++ (this header), mimalloc | 46.4 | 23.0 | 46.0 | 52.5 | 24.2 | 45.9 |
-| Rattle | 32.8 | 19.6 | 28.6 | 48.6 | 30.9 | 43.4 |
+| C++, exact match, glibc malloc | 63.7 | 22.9 | 61.1 | 87.8 | 24.5 | 80.9 |
+| C++, exact match, mimalloc | 46.5 | 23.0 | 46.1 | 53.3 | 24.1 | 46.5 |
+| Rattle, exact match | 33.3 | 19.6 | 28.6 | 49.3 | 31.0 | 43.4 |
+| C++, prefix match, glibc malloc | 73.0 | 18.9 | 66.4 | 98.6 | 19.4 | 84.7 |
+| C++, prefix match, mimalloc | 54.5 | 18.8 | 53.2 | 65.4 | 19.4 | 53.5 |
+| Rattle, prefix match | 33.4 | 14.6 | 28.4 | 50.1 | 14.7 | 45.6 |
+
+These C++ numbers come from a different harness than the tables above. Exact-match find and both erases agree within
+about 1%; three numbers do not: insert (63.7 here against 77.2 for exact match, 73.0 against 78.4 for prefix) and
+prefix-match find (18.9 against 16.2). For insert the cause is GCC `-O3` laying the code out differently in the two
+programs (with `-O2` or Clang they agree); the prefix-find difference is unexplained, and is likely the same kind of
+effect. Compare rows within one table, not across them.
 
 Rattle's default allocator is a verified port of mimalloc, which explains most of the gap; the rest is node layout
 (this header keeps each node's children in a `std::map` and frees them through a `std::function` deleter). Raw data:
