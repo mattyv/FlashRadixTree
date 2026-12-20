@@ -158,6 +158,24 @@ ctest --test-dir build --output-on-failure
 the tree is unchanged afterwards. They replace the global `operator new`, so they are separate programs. For a
 sanitizer run add `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"` (use a Debug build).
 
+### Google Benchmark suite (optional)
+
+`bench/gbench.cpp` times insert, find, iterate and erase of `std::map`, `std::unordered_map` and the tree (exact and
+prefix match, plus the splay variant) on the key workload of `bench/bench_linux.cpp` (find over the file's lines, insert/iterate/erase over the unique keys). Like that harness, insert and erase reuse one container, inserting and erasing every key each iteration; each times only its own half. It is off by default; turning it on
+uses an installed Google Benchmark or downloads v1.9.5.
+
+```
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFRT_BENCHMARKS=ON
+cmake --build build -j8 --target frt_gbench frt_gbench_splay
+FRT_KEYS=sample_data.txt FRT_MULT=1,17,51 build/frt_gbench --benchmark_format=json --benchmark_out=a.json
+FRT_KEYS=sample_data.txt FRT_MULT=1,17,51 build/frt_gbench_splay --benchmark_format=json --benchmark_out=b.json
+python3 bench/gbench_table.py a.json b.json      # Markdown tables, ns per op, one per multiplier
+```
+
+`FRT_KEYS` (default `sample_data.txt`) and `FRT_MULT` (default `1,17,51`) pick the key file and multipliers. The splay
+variant is a separate program because `USE_SPLAY_TREE` changes the tree's types. The JSON, via `gbench_table.py`, is the source of truth (it uses the median when `--benchmark_repetitions` is given); the console output uses Google Benchmark's own time unit. The usual Google Benchmark flags
+(`--benchmark_filter`, `--benchmark_repetitions`, `--benchmark_min_time`) work.
+
 ## Usage
 
 The container comes with many standard map like functions. 
