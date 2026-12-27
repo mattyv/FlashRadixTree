@@ -23,14 +23,17 @@ private:
 public:
     using value_type = T;
 
+    // A sweep shares one counter across all rebinds, including std::map's private node type.
+    int* sharedCount = nullptr;
     ThrowingAllocationAllocator() = default;
+    explicit ThrowingAllocationAllocator(int& counter) noexcept : sharedCount(&counter) {}
 
     template <class U>
-    constexpr ThrowingAllocationAllocator(const ThrowingAllocationAllocator<U>&) noexcept {}
+    constexpr ThrowingAllocationAllocator(const ThrowingAllocationAllocator<U>& other) noexcept : sharedCount(other.sharedCount) {}
 
     T* allocate(std::size_t n) {
-        ++count;
-        if (count > throwOnAllocCount ){
+        int& allocations = sharedCount ? *sharedCount : count;
+        if (++allocations > throwOnAllocCount ){
             throw std::bad_alloc();
         }
         return static_cast<T*>(::operator new(n * sizeof(T)));
@@ -39,8 +42,6 @@ public:
     void deallocate(T* p, std::size_t) noexcept {
         ::operator delete(p);
     }
-    
-    static void resetCount() noexcept{ count = 0; }
 };
 
 template <typename T>
@@ -280,7 +281,8 @@ bool StringViewMarkEraseTest()
 template <class Key>
 bool OutOfMemorySweepTest(const std::vector<std::string>& keys)
 {
-    using OOMTree = FlashRadixTree<Key, int, MatchMode::Exact, ThrowingAllocationAllocator<typename FlashRadixTree<Key, int>::value_type>>;
+    using Alloc = ThrowingAllocationAllocator<int>;
+    using OOMTree = FlashRadixTree<Key, int, MatchMode::Exact, Alloc>;
     bool sawFailure = false;
     //Two passes. With retry, each insert is retried until it succeeds (every allocation index is tried). Without,
     //a failed insert is not repeated and the next key goes on from the tree it left behind: a retry re-splits the
@@ -291,7 +293,8 @@ bool OutOfMemorySweepTest(const std::vector<std::string>& keys)
         const int order = pass % 6;
         std::deque<std::string> storage; //keeps string_view keys alive at stable addresses
         throwOnAllocCount = 1000000;
-        OOMTree tree;
+        int allocations = 0;
+        OOMTree tree{Alloc(allocations)};
         std::map<std::string, int> ref;
         std::vector<std::string> ordered = keys;
         std::mt19937 rng(order);
@@ -305,10 +308,7 @@ bool OutOfMemorySweepTest(const std::vector<std::string>& keys)
             for(int threshold = retry ? 0 : (value + order) % 5; ; ++threshold)
             {
                 throwOnAllocCount = threshold;
-                OOMTree::TreeNodeAllocator::resetCount();
-#ifdef USE_SPLAY_TREE
-                OOMTree::value_type::Children::allocator_type::resetCount();
-#endif
+                allocations = 0;
                 bool threw = false;
                 try
                 {
@@ -752,6 +752,18 @@ bool ApiCompileTest()
 
 bool RunRegressionTests()
 {
+    // The root, split and leaf nodes must all pass the supplied allocator to their children.
+    {
+        using Alloc = ThrowingAllocationAllocator<int>;
+        int allocations = 0;
+        FlashRadixTree<std::string, int, MatchMode::Exact, Alloc> tree{Alloc(allocations)};
+        throwOnAllocCount = 1000000;
+        tree.insert("ab", 1);
+        tree.insert("ac", 2);
+        tree.insert("abc", 3);
+        REGRESSION_CHECK(allocations >= 9, "allocator for five radix nodes and four child edges");
+    }
+
     //iteration order must not depend on insertion order (it used to follow insertion order of unsorted keys)
     {
         FlashRadixTree<std::string, int> tree;

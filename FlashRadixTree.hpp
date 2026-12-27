@@ -170,21 +170,24 @@ private:
         using TreeNodePtr = std::unique_ptr<FlashRadixTreeNode, std::function<void(FlashRadixTreeNode*)>>;
 #ifdef USE_SPLAY_TREE
         using Children = SplayTree<std::make_unsigned_t<typename Key::value_type>, TreeNodePtr, Allocator>; //unsigned: bytes order like std::string
-        Children children = Children(Allocator());
 #else
-        using Children = std::map<typename Key::value_type, TreeNodePtr, FlashRadixTreeChildLess<typename Key::value_type>>;
-        Children children;
+        using EdgeKey = typename Key::value_type;
+        using EdgeAllocator = typename std::allocator_traits<Allocator>::template rebind_alloc<std::pair<const EdgeKey, TreeNodePtr>>;
+        using Children = std::map<EdgeKey, TreeNodePtr, FlashRadixTreeChildLess<EdgeKey>, EdgeAllocator>;
 #endif
+        using ChildAllocator = typename Children::allocator_type;
+        Children children;
         
-        FlashRadixTreeNode(Key prefix, Value&& value, FlashRadixTreeNode* parent)
-        : BaseType(false, std::forward<Value>(value), std::move(prefix), parent)
+        FlashRadixTreeNode(Key prefix, Value&& value, FlashRadixTreeNode* parent, const ChildAllocator& alloc = ChildAllocator())
+        : BaseType(false, std::forward<Value>(value), std::move(prefix), parent), children(alloc)
         {};
         
-        FlashRadixTreeNode(Key prefix, Value&& value, bool isEndOfWord, FlashRadixTreeNode* parent)
-        : BaseType(isEndOfWord, std::forward<Value>(value), std::move(prefix), parent)
+        FlashRadixTreeNode(Key prefix, Value&& value, bool isEndOfWord, FlashRadixTreeNode* parent, const ChildAllocator& alloc = ChildAllocator())
+        : BaseType(isEndOfWord, std::forward<Value>(value), std::move(prefix), parent), children(alloc)
         {};
         
         FlashRadixTreeNode() = default;
+        explicit FlashRadixTreeNode(const ChildAllocator& alloc) : children(alloc) {}
         ~FlashRadixTreeNode() = default;
     };
     
@@ -374,6 +377,13 @@ private:
     const reverse_iterator _rendIt = reverse_iterator(nullptr, this);
     const const_reverse_iterator _crendIt = const_reverse_iterator(nullptr, this);
     size_type _size = 0;
+
+    // Use the same allocator state for the node itself and for its child container.
+    template <typename... Args>
+    UniquePtrAlloc _makeNode(Args&&... args)
+    {
+        return make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, std::forward<Args>(args)..., _nodeAllocator);
+    }
 public:
     
     //The root is created by the first insert, so constructing a tree does not allocate
@@ -613,7 +623,7 @@ private:
         
         if (_root == nullptr) {
             // If the root doesn't exist, create it.
-            _root = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator);
+            _root = _makeNode();
         }
         
         try
@@ -647,7 +657,7 @@ private:
                         
                         // Create a new node for the common prefix (the one owning string this split needs; the old
                         // child keeps its buffer and just drops the front of its prefix below)
-                        auto newChild = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, _ownedKey(KeyView(edge).substr(0, commonPrefixLength)), Value(), lineIsWholePrefix, currentNode);
+                        auto newChild = _makeNode(_ownedKey(KeyView(edge).substr(0, commonPrefixLength)), Value(), lineIsWholePrefix, currentNode);
                         inserted = newChild.get();
                         
                         // The new node should adopt the existing child node.
@@ -733,7 +743,7 @@ private:
                     remaining.remove_prefix(commonPrefixLength);
                 } else {
                     // No common prefix found, create a new edge for the remaining part of the key
-                    auto newNode = make_unique_alloc<FlashRadixTreeNode>(_nodeAllocator, _ownedKey(remaining), Value(), currentNode);
+                    auto newNode = _makeNode(_ownedKey(remaining), Value(), currentNode);
                     const auto newKey = remaining[0];
 #if defined( USE_SPLAY_TREE)
                     auto itNewNode = currentNode->children.insert(newKey, std::move(newNode));
